@@ -26,6 +26,10 @@ npm run dev      # http://localhost:5173
 | `npm run format` / `format:check` | Prettier로 고치기 / 검사만         |
 | `npm test` / `test:watch`         | 테스트 (Vitest)                    |
 
+## CI
+
+PR과 main 푸시마다 GitHub Actions(`.github/workflows/ci.yml`)가 검사를 돌린다. Node 24에서 `npm ci`(잠금 파일 그대로 설치) 후 형식 검사, 린트, 타입 검사, 테스트, 빌드를 차례로 실행하며, **앞 단계가 실패해도 나머지를 계속 실행해** 고칠 것을 한 번에 보여 준다. PR은 CI가 통과한 뒤에 머지한다. 로컬에서는 `npm run check`로 같은 검사를 돌릴 수 있다.
+
 ## 환경변수
 
 `.env.example`을 `.env.local`로 복사해 쓴다 (`.env.local`은 커밋하지 않는다).

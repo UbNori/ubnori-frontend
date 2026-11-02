@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# 같은 PR에 새 커밋이 올라오면 이전 실행은 취소한다. main 푸시는 취소하지 않는다.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          # package.json의 engines(>=22.22.0)를 만족하는 LTS 버전
+          node-version: '24'
+          cache: npm
+
+      # package-lock.json에 적힌 버전 그대로 설치한다. 잠금 파일과 package.json이 어긋나면 여기서 실패한다.
+      - name: 의존성 설치
+        run: npm ci
+
+      # 아래 검사는 앞 단계가 실패해도 계속 실행해서, 고쳐야 할 것을 한 번에 모두 보여 준다.
+      - name: 형식 검사 (Prettier)
+        if: ${{ !cancelled() }}
+        run: npm run format:check
+
+      - name: 린트 (oxlint)
+        if: ${{ !cancelled() }}
+        run: npm run lint
+
+      - name: 타입 검사
+        if: ${{ !cancelled() }}
+        run: npm run typecheck
+
+      - name: 테스트 (Vitest)
+        if: ${{ !cancelled() }}
+        run: npm test
+
+      - name: 빌드
+        if: ${{ !cancelled() }}
+        run: npm run build
