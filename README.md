@@ -47,6 +47,7 @@ src/
 ├── app/          앱 골격: 라우터(router.tsx), 화면 주소(paths.ts), 공통 틀(RootLayout.tsx)
 ├── pages/        화면 하나당 파일 하나 (지금은 자리표시 화면)
 ├── shared/       여러 화면이 함께 쓰는 코드
+│   ├── api/      서버 통신 (api 클라이언트, ApiError, 로그인 세션, QueryClient)
 │   ├── config/   환경변수
 │   ├── theme/    학교 컬러 테마 (SchoolTheme, 글자색 대비 계산)
 │   └── ui/       공통 컴포넌트 (Button, TextField, Modal, Toast, Spinner)
@@ -80,6 +81,22 @@ src/
 - 컴포넌트는 `@/shared/ui`에서 가져온다. 토스트는 앱 최상단(`RootLayout`)에 `ToastProvider`가 있어 어디서든 `useToast().show('메시지', 'success' | 'error' | 'info')`로 쓴다.
 - **모바일 우선**: 기본 스타일이 모바일 기준이고 `40rem`(640px) 이상에서 넓게 조정한다. 버튼·입력은 터치하기 편한 최소 높이(2.75rem)를 지키고, 입력 글자는 16px 이상(iOS 확대 방지).
 - 화면 본문은 `<main className="ub-page">`(넓은 화면 최대 64rem), 가입·로그인처럼 좁은 화면은 `ub-page ub-page--narrow`.
+
+## 서버 통신
+
+`@/shared/api`의 `api`로만 서버를 부른다(`fetch`를 직접 쓰지 않는다).
+
+```ts
+const universities = await api.get<University[]>('/api/universities', { auth: false });
+await api.post('/api/auth/login', { email, password }, { auth: false });
+```
+
+- 응답의 공통 형식(`{success, data | error}`)을 벗겨 **data만** 돌려주고, 실패는 `ApiError`(`status`, `code`, `message`, `fieldErrors()`)로 던진다. `message`는 사용자에게 그대로 보여 줘도 되는 한국어이고, 서버에 닿지 못하면 `NETWORK_ERROR`/`TIMEOUT`(status 0)이다. 어떤 오류든 `errorMessage(error)`로 화면용 문장을 얻는다.
+- 로그인·가입처럼 토큰이 필요 없는 API는 `{ auth: false }`로 부른다. 그 외에는 Access 토큰을 자동으로 붙인다.
+- **401(`UNAUTHORIZED`)이면 쿠키의 Refresh 토큰으로 재발급한 뒤 원래 요청을 한 번만 다시 보낸다.** 재발급은 동시에 하나만 보낸다(Refresh 토큰은 한 번 쓰면 폐기되므로, 요청마다 따로 재발급하면 멀쩡한 로그인이 풀린다). Refresh 토큰까지 못 쓰면 `api.session.expire()`로 로그아웃 처리하고 `api.session.onExpired()` 구독자에게 알린다. 네트워크·서버 오류로 재발급이 실패한 것은 로그인을 풀지 않는다.
+- 403(`VERIFICATION_REQUIRED`, `ACCOUNT_SUSPENDED` 등)은 재발급 없이 그대로 던진다. 어느 화면으로 안내할지는 라우트 가드가 정한다.
+- Access 토큰은 XSS를 피하려고 **메모리에만** 둔다(`api.session`). 새로고침 직후에는 `api.restoreSession()`을 한 번 불러 로그인 상태를 복원한다(없거나 만료면 `null`).
+- 조회는 TanStack Query로 한다. `createQueryClient()`가 4xx는 재시도하지 않고 네트워크·5xx만 두 번 재시도하며, 변경(mutation)은 자동 재시도하지 않는다. 취소 신호는 `queryFn: ({ signal }) => api.get(path, { signal })`로 넘긴다.
 
 ## 알아둘 점
 
