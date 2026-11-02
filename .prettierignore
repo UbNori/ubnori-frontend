@@ -1,0 +1,6 @@
+dist
+coverage
+node_modules
+package-lock.json
+# 브랜드 가이드는 별도 문서라서 포맷 검사에서 뺀다
+docs
