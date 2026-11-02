@@ -45,7 +45,9 @@ PR과 main 푸시마다 GitHub Actions(`.github/workflows/ci.yml`)가 검사를 
 ```
 src/
 ├── app/          앱 골격: 라우터(router.tsx), 화면 주소(paths.ts), 공통 틀(RootLayout.tsx)
-├── pages/        화면 하나당 파일 하나 (지금은 자리표시 화면)
+├── features/     기능 단위 코드
+│   └── auth/     가입·로그인 폼, 입력 검사, 인증 API, 로그인 상태(AuthProvider·useAuth)
+├── pages/        화면 하나당 파일 하나 (아직 만들지 않은 화면은 자리표시)
 ├── shared/       여러 화면이 함께 쓰는 코드
 │   ├── api/      서버 통신 (api 클라이언트, ApiError, 로그인 세션, QueryClient)
 │   ├── config/   환경변수
@@ -97,6 +99,13 @@ await api.post('/api/auth/login', { email, password }, { auth: false });
 - 403(`VERIFICATION_REQUIRED`, `ACCOUNT_SUSPENDED` 등)은 재발급 없이 그대로 던진다. 어느 화면으로 안내할지는 라우트 가드가 정한다.
 - Access 토큰은 XSS를 피하려고 **메모리에만** 둔다(`api.session`). 새로고침 직후에는 `api.restoreSession()`을 한 번 불러 로그인 상태를 복원한다(없거나 만료면 `null`).
 - 조회는 TanStack Query로 한다. `createQueryClient()`가 4xx는 재시도하지 않고 네트워크·5xx만 두 번 재시도하며, 변경(mutation)은 자동 재시도하지 않는다. 취소 신호는 `queryFn: ({ signal }) => api.get(path, { signal })`로 넘긴다.
+
+## 로그인 상태
+
+- `AuthProvider`(`main.tsx`)가 앱을 열 때 한 번 `api.restoreSession()`으로 로그인 상태를 복원하고, 이후 변화를 `useAuth()`로 전한다: `{ status: 'loading' | 'ready', auth, restoreError }`. **`loading`인 동안 `auth`가 null이어도 비회원이 아니다.** 화면 접근 제한은 `ready`가 된 뒤에 판단해야 한다.
+- 서버·네트워크 오류로 복원에 실패하면 `restoreError`에 담겨 "로그인 안 됨"과 구분된다.
+- 가입·로그인·로그아웃은 `features/auth/authApi.ts`. 가입은 이어서 자동 로그인하고, 로그인 후 화면은 `homePathFor(accountStatus)`가 정한다(ACTIVE → 로비, 인증 전·심사 중·반려 → 학적 인증).
+- 입력 검사(`validation.ts`)는 백엔드 규칙을 그대로 따른다. 서버가 더 엄격히 거절하면 응답의 필드 오류가 같은 칸에 표시된다.
 
 ## 알아둘 점
 
