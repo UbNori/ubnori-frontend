@@ -1,0 +1,212 @@
+/* 랜딩 화면. 값은 tokens.css의 변수를 쓴다. 모바일 기준이고 넓은 화면(40rem, 64rem 이상)에서 넓힌다. */
+.landing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.landing-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  text-align: center;
+}
+
+.landing-hero__logo {
+  width: min(100%, 18rem);
+  height: auto;
+}
+
+.landing-hero h1 {
+  margin: 0;
+}
+
+.landing-hero__lead {
+  margin: 0;
+  max-width: 34rem;
+  color: var(--color-text-muted);
+}
+
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: var(--tap-size);
+}
+
+.landing-section h2,
+.landing-closing h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-xl);
+}
+
+.landing-section__lead,
+.landing-note {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.landing-note {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+}
+
+.landing-cards {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-card {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.landing-card h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.landing-card p {
+  margin: 0;
+}
+
+/* 규칙 단계에는 번호를 붙인다 */
+.landing-steps {
+  counter-reset: step;
+}
+
+.landing-steps .landing-card {
+  counter-increment: step;
+}
+
+.landing-steps .landing-card h3::before {
+  content: counter(step) '. ';
+  color: var(--school-primary);
+}
+
+.landing-schools {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-school {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.landing-school__name {
+  font-weight: var(--weight-bold);
+}
+
+.landing-school__mascot {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.landing-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+}
+
+.landing-badge--fallback {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+}
+
+.landing-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+}
+
+.landing-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-ranking__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.landing-ranking__rank {
+  min-width: 1.5rem;
+  font-weight: var(--weight-bold);
+}
+
+.landing-ranking__name {
+  flex: 1;
+}
+
+.landing-ranking__score {
+  font-weight: var(--weight-bold);
+}
+
+.landing-closing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-8) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-navy);
+  color: var(--color-white);
+  text-align: center;
+}
+
+.landing-closing h2 {
+  margin: 0;
+}
+
+@media (min-width: 40rem) {
+  .landing-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 64rem) {
+  .landing-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .landing-steps {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

@@ -46,7 +46,9 @@ PR과 main 푸시마다 GitHub Actions(`.github/workflows/ci.yml`)가 검사를 
 src/
 ├── app/          앱 골격: 라우터(router.tsx), 화면 주소(paths.ts), 공통 틀(RootLayout.tsx)
 ├── features/     기능 단위 코드
-│   └── auth/     가입·로그인 폼, 입력 검사, 인증 API, 로그인 상태(AuthProvider·useAuth)
+│   ├── auth/       가입·로그인 폼, 입력 검사, 인증 API, 로그인 상태(AuthProvider·useAuth), 접근 규칙
+│   ├── landing/    랜딩 화면의 구역들(소개·규칙·참여 학교·랭킹 미리보기)
+│   └── university/ 참여 학교 조회(useUniversities)
 ├── pages/        화면 하나당 파일 하나 (아직 만들지 않은 화면은 자리표시)
 ├── shared/       여러 화면이 함께 쓰는 코드
 │   ├── api/      서버 통신 (api 클라이언트, ApiError, 로그인 세션, QueryClient)

@@ -18,6 +18,10 @@
   transition: filter 0.15s;
 }
 
+.ub-btn {
+  text-decoration: none;
+}
+
 .ub-btn:hover:not(:disabled) {
   filter: brightness(0.92);
 }
