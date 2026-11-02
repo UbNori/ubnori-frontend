@@ -1,10 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { vi } from 'vitest';
 import { routes } from '@/app/router';
 import { AuthContext, type AuthState } from '@/features/auth/authContext';
 import type { Role } from '@/features/auth/role';
-import { createQueryClient, type AccountStatus, type AuthResponse } from '@/shared/api';
+import { api, createQueryClient, type AccountStatus, type AuthResponse } from '@/shared/api';
 
 export function member(accountStatus: AccountStatus): AuthResponse {
   return {
@@ -22,6 +23,10 @@ export function renderRoutes(
   path: string,
   who: { auth?: AuthResponse | null; role?: Role | null; status?: AuthState['status'] } = {},
 ) {
+  // 랜딩이 학교 목록을 부른다. 테스트가 따로 정해 두지 않았다면 빈 목록으로 막아 실제 네트워크로 나가지 않게 한다.
+  if (!vi.isMockFunction(api.get)) {
+    vi.spyOn(api, 'get').mockResolvedValue([]);
+  }
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const state: AuthState = {
     status: who.status ?? 'ready',

@@ -1,0 +1,163 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { University } from '@/features/university/api';
+import { api, ApiError } from '@/shared/api';
+import { member, renderRoutes } from '@/test/renderRoutes';
+import { RankingPreview } from './RankingPreview';
+import { SchoolBadge } from './SchoolBadge';
+
+const schools: University[] = [
+  {
+    id: 1,
+    name: '샘플대학교 한울',
+    shortName: '한울',
+    primaryColor: '#C1272D',
+    mascot: { name: '한울이', imageUrl: '/mascots/hanul.png', pieceSpriteUrl: null },
+  },
+  {
+    id: 2,
+    name: '샘플대학교 새빛',
+    shortName: '새빛',
+    primaryColor: '#1D4ED8',
+    mascot: null,
+  },
+];
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('랜딩 소개', () => {
+  it('서비스 소개와 규칙 요약(입학·진급·휴학·졸업)을 보여 준다', () => {
+    renderRoutes('/');
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: '우리 학교 마스코트를 졸업시켜라' }),
+    ).toBeInTheDocument();
+    const rules = screen.getByRole('region', { name: '이렇게 놀아요' });
+    const steps = within(rules)
+      .getAllByRole('heading', { level: 3 })
+      .map((h) => h.textContent);
+    expect(steps).toEqual(['입학', '진급', '휴학', '졸업']);
+  });
+
+  it('비회원에게는 가입과 로그인으로 가는 링크를 보여 준다', () => {
+    renderRoutes('/');
+
+    expect(screen.getAllByRole('link', { name: '가입하고 시작하기' })[0]).toHaveAttribute(
+      'href',
+      '/signup',
+    );
+    expect(screen.getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login');
+  });
+
+  it('인증을 마친 회원에게는 로비로 가는 링크만 보여 준다', () => {
+    renderRoutes('/', { auth: member('ACTIVE') });
+
+    expect(screen.getByRole('link', { name: '로비로 가기' })).toHaveAttribute('href', '/lobby');
+    expect(screen.queryByRole('link', { name: '가입하고 시작하기' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '로그인' })).not.toBeInTheDocument();
+  });
+
+  it('인증 전 회원에게는 학적 인증을 이어가라고 안내한다', () => {
+    renderRoutes('/', { auth: member('UNDER_REVIEW') });
+
+    expect(screen.getByRole('link', { name: '학적 인증 이어가기' })).toHaveAttribute(
+      'href',
+      '/onboarding',
+    );
+  });
+
+  it('로그인 상태를 확인하는 동안은 가입 링크를 보여 주지 않는다', () => {
+    renderRoutes('/', { status: 'loading' });
+
+    expect(screen.queryByRole('link', { name: '가입하고 시작하기' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '로그인' })).not.toBeInTheDocument();
+  });
+});
+
+describe('참여 학교', () => {
+  it('학교 목록을 로그인 없이 부르고 학교 이름과 마스코트를 보여 준다', async () => {
+    const get = vi.spyOn(api, 'get').mockResolvedValue(schools);
+    renderRoutes('/');
+
+    const section = await screen.findByRole('region', { name: '참여 학교' });
+    expect(await within(section).findByText('샘플대학교 한울')).toBeInTheDocument();
+    expect(within(section).getByText('한울이')).toBeInTheDocument();
+    expect(within(section).getByText('샘플대학교 새빛')).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith('/api/universities', expect.objectContaining({ auth: false }));
+  });
+
+  it('학교가 없으면 준비 중이라고 안내한다', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue([]);
+    renderRoutes('/');
+
+    expect(await screen.findByText(/참여 학교를 준비하고 있어요/)).toBeInTheDocument();
+  });
+
+  it('불러오지 못하면 이유를 알리고 다시 시도할 수 있다', async () => {
+    const get = vi
+      .spyOn(api, 'get')
+      .mockRejectedValueOnce(new ApiError(400, 'INVALID_INPUT', '불러오지 못했습니다.'))
+      .mockResolvedValue(schools);
+    renderRoutes('/');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('불러오지 못했습니다.');
+    await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    expect(await screen.findByText('샘플대학교 한울')).toBeInTheDocument();
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('학교 배지', () => {
+  it('마스코트 이미지가 있으면 보여 준다', () => {
+    render(<SchoolBadge school={schools[0]!} />);
+
+    expect(screen.getByRole('img', { name: '샘플대학교 한울 마스코트 한울이' })).toHaveAttribute(
+      'src',
+      '/mascots/hanul.png',
+    );
+  });
+
+  it('마스코트가 없으면 학교 컬러 위에 약칭 첫 글자를 얹는다', () => {
+    const { container } = render(<SchoolBadge school={schools[1]!} />);
+
+    const badge = container.firstElementChild as HTMLElement;
+    expect(badge).toHaveTextContent('새');
+    expect(badge.style.background).not.toBe('');
+  });
+
+  it('이미지를 불러오지 못하면 같은 모양으로 대신한다', () => {
+    render(<SchoolBadge school={schools[0]!} />);
+
+    fireEvent.error(screen.getByRole('img'));
+
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.getByText('한')).toBeInTheDocument();
+  });
+});
+
+describe('학교 랭킹 미리보기', () => {
+  it('데이터가 없으면 곧 보인다고 안내한다', () => {
+    render(<RankingPreview entries={[]} />);
+
+    expect(screen.getByText(/대항전이 시작되면/)).toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  it('순위와 점수를 순서대로 보여 준다', () => {
+    render(
+      <RankingPreview
+        entries={[
+          { schoolId: 2, schoolName: '새빛', score: 1200 },
+          { schoolId: 1, schoolName: '한울', score: 980 },
+        ]}
+      />,
+    );
+
+    const rows = screen.getAllByRole('listitem').map((li) => li.textContent);
+    expect(rows).toEqual(['1새빛1,200점', '2한울980점']);
+  });
+});

@@ -1,13 +1,17 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { member, renderRoutes } from '@/test/renderRoutes';
 import { paths } from './paths';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const admin = { auth: member('ACTIVE'), role: 'ADMIN' as const };
 
 describe('라우팅', () => {
   it.each([
-    [paths.home, {}, '랜딩'],
+    [paths.home, {}, '우리 학교 마스코트를 졸업시켜라'],
     [paths.login, {}, '로그인'],
     [paths.signup, {}, '회원가입'],
     [paths.onboarding, { auth: member('PENDING_VERIFICATION') }, '학적 인증'],

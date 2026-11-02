@@ -1,6 +1,10 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { member, renderRoutes } from '@/test/renderRoutes';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('라우트 가드', () => {
   it('로그인 상태를 복원하는 동안은 판단을 미루고 로그인 화면으로 튕기지 않는다', () => {
@@ -49,6 +53,8 @@ describe('라우트 가드', () => {
 
   it('랜딩과 404는 누구나 볼 수 있다', () => {
     renderRoutes('/');
-    expect(screen.getByRole('heading', { level: 1, name: '랜딩' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: '우리 학교 마스코트를 졸업시켜라' }),
+    ).toBeInTheDocument();
   });
 });
