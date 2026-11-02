@@ -270,3 +270,18 @@
     padding-block: var(--space-8);
   }
 }
+
+/* 폼 */
+.ub-form-error {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.ub-form-footer {
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-muted);
+}
