@@ -312,7 +312,7 @@ describe('401 재발급', () => {
   });
 
   it.each([
-    ['403 접근 거부', 403, 'VERIFICATION_REQUIRED'],
+    ['일반 접근 거부', 403, 'FORBIDDEN'],
     ['잘못된 로그인 정보', 401, 'INVALID_CREDENTIALS'],
   ])('%s는 재발급하지 않고 그대로 던진다', async (_name, status, code) => {
     const { client, keys } = setup({ 'GET /api/x': [() => fail(status, code)] }, 'tok-1');
@@ -331,6 +331,95 @@ describe('401 재발급', () => {
   });
 });
 
+describe('도중에 바뀐 계정 상태', () => {
+  it('인증이 필요하다는 거부를 받으면 최신 상태를 받아 와 세션을 갱신하고, 오류는 그대로 던진다', async () => {
+    const reviewing: AuthResponse = { ...auth('tok-2'), accountStatus: 'UNDER_REVIEW' };
+    const { client, session, keys } = setup(
+      {
+        'GET /api/lobby': [() => fail(403, 'VERIFICATION_REQUIRED')],
+        'POST /api/auth/refresh': [() => ok(reviewing)],
+      },
+      'tok-1',
+    );
+
+    await expect(client.get('/api/lobby')).rejects.toMatchObject({ code: 'VERIFICATION_REQUIRED' });
+
+    await vi.waitFor(() => expect(session.getAuth()?.accountStatus).toBe('UNDER_REVIEW'));
+    expect(keys()).toEqual(['GET /api/lobby', 'POST /api/auth/refresh']);
+  });
+
+  it('여러 요청이 동시에 거부돼도 상태 갱신은 한 번만 보낸다', async () => {
+    const { client, keys } = setup(
+      {
+        'GET /api/a': [() => fail(403, 'VERIFICATION_REQUIRED')],
+        'GET /api/b': [() => fail(403, 'VERIFICATION_REQUIRED')],
+        'POST /api/auth/refresh': [() => ok(auth('tok-2'))],
+      },
+      'tok-1',
+    );
+
+    await Promise.all([client.get('/api/a').catch(() => {}), client.get('/api/b').catch(() => {})]);
+    await vi.waitFor(() => expect(keys()).toContain('POST /api/auth/refresh'));
+
+    expect(keys().filter((k) => k.includes('refresh'))).toHaveLength(1);
+  });
+
+  it('로그인하지 않은 채 받은 거부로는 상태 갱신을 시도하지 않는다', async () => {
+    const { client, keys } = setup({ 'GET /api/a': [() => fail(403, 'VERIFICATION_REQUIRED')] });
+
+    await client.get('/api/a').catch(() => {});
+
+    expect(keys()).toEqual(['GET /api/a']);
+  });
+
+  it('도중에 정지되면 로그인 상태를 끝내고 정지 사유로 알린다', async () => {
+    const { client, session } = setup(
+      { 'GET /api/a': [() => fail(403, 'ACCOUNT_SUSPENDED')] },
+      'tok-1',
+    );
+    const onExpired = vi.fn();
+    session.onExpired(onExpired);
+
+    await expect(client.get('/api/a')).rejects.toMatchObject({ code: 'ACCOUNT_SUSPENDED' });
+
+    expect(session.getAuth()).toBeNull();
+    expect(onExpired).toHaveBeenCalledWith('suspended');
+  });
+
+  it('재발급 때 정지된 계정으로 확인되면 로그인 상태를 끝내고 정지 사유로 알린다', async () => {
+    const { client, session } = setup(
+      {
+        'GET /api/a': [() => fail(401, 'UNAUTHORIZED')],
+        'POST /api/auth/refresh': [() => fail(403, 'ACCOUNT_SUSPENDED')],
+      },
+      'tok-1',
+    );
+    const onExpired = vi.fn();
+    session.onExpired(onExpired);
+
+    await client.get('/api/a').catch(() => {});
+
+    expect(session.getAuth()).toBeNull();
+    expect(onExpired).toHaveBeenCalledWith('suspended');
+  });
+
+  it('만료로 끝난 경우의 사유는 expired', async () => {
+    const { client, session } = setup(
+      {
+        'GET /api/a': [() => fail(401, 'UNAUTHORIZED')],
+        'POST /api/auth/refresh': [() => fail(401, 'INVALID_REFRESH_TOKEN')],
+      },
+      'tok-1',
+    );
+    const onExpired = vi.fn();
+    session.onExpired(onExpired);
+
+    await client.get('/api/a').catch(() => {});
+
+    expect(onExpired).toHaveBeenCalledWith('expired');
+  });
+});
+
 describe('로그인 상태 복원', () => {
   it('쿠키가 유효하면 회원 정보를 돌려주고 세션에 담는다', async () => {
     const { client, session } = setup({ 'POST /api/auth/refresh': [() => ok(auth('tok-9'))] });
@@ -344,6 +433,12 @@ describe('로그인 상태 복원', () => {
     const { client } = setup({
       'POST /api/auth/refresh': [() => fail(401, 'INVALID_REFRESH_TOKEN')],
     });
+
+    await expect(client.restoreSession()).resolves.toBeNull();
+  });
+
+  it('그 사이 정지된 계정이면 로그인되지 않은 것으로 본다', async () => {
+    const { client } = setup({ 'POST /api/auth/refresh': [() => fail(403, 'ACCOUNT_SUSPENDED')] });
 
     await expect(client.restoreSession()).resolves.toBeNull();
   });

@@ -1,5 +1,4 @@
-import { api, type AccountStatus, type AuthResponse } from '@/shared/api';
-import { paths } from '@/app/paths';
+import { api, type AuthResponse } from '@/shared/api';
 
 export interface Credentials {
   email: string;
@@ -49,18 +48,4 @@ export async function logout(): Promise<void> {
 
 function trimEmail<T extends Credentials>(value: T): T {
   return { ...value, email: value.email.trim() };
-}
-
-/** 로그인 직후, 그리고 이미 로그인한 사람이 가입·로그인 화면에 왔을 때 보낼 화면. */
-export function homePathFor(status: AccountStatus): string {
-  switch (status) {
-    case 'ACTIVE':
-      return paths.lobby;
-    case 'PENDING_VERIFICATION':
-    case 'UNDER_REVIEW':
-    case 'REJECTED':
-      return paths.onboarding;
-    case 'SUSPENDED':
-      return paths.home;
-  }
 }

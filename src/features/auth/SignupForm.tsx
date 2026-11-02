@@ -4,7 +4,8 @@ import { Link, useNavigate } from 'react-router';
 import { paths } from '@/app/paths';
 import { ApiError, errorMessage } from '@/shared/api';
 import { Button, TextField, useToast } from '@/shared/ui';
-import { homePathFor, signup } from './authApi';
+import { postLoginPath } from './access';
+import { signup } from './authApi';
 import { useFocusFirstInvalid } from './useFocusFirstInvalid';
 import { validateSignup, type FieldErrors, type SignupInput } from './validation';
 
@@ -27,7 +28,7 @@ export function SignupForm() {
     mutationFn: signup,
     onSuccess: (auth) => {
       if (auth) {
-        navigate(homePathFor(auth.accountStatus), { replace: true });
+        navigate(postLoginPath(auth.accountStatus), { replace: true });
       } else {
         // 가입은 됐지만 이어진 자동 로그인이 실패했다. 다시 가입하지 않도록 로그인 화면으로 안내한다.
         toast.show('가입이 완료되었습니다. 로그인해 주세요.', 'success');

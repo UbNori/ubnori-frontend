@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError, type AuthResponse } from '@/shared/api';
-import { homePathFor, login, logout, signup } from './authApi';
+import { login, logout, signup } from './authApi';
 
 const auth: AuthResponse = {
   userId: 1,
@@ -81,17 +81,5 @@ describe('로그아웃', () => {
     await expect(logout()).rejects.toBeInstanceOf(ApiError);
 
     expect(api.session.getAuth()).toBeNull();
-  });
-});
-
-describe('상태별 시작 화면', () => {
-  it.each([
-    ['ACTIVE', '/lobby'],
-    ['PENDING_VERIFICATION', '/onboarding'],
-    ['UNDER_REVIEW', '/onboarding'],
-    ['REJECTED', '/onboarding'],
-    ['SUSPENDED', '/'],
-  ] as const)('%s는 %s로 보낸다', (status, path) => {
-    expect(homePathFor(status)).toBe(path);
   });
 });

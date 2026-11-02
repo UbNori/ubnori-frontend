@@ -149,7 +149,10 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       .catch((error: unknown) => {
         // Refresh 토큰이 못 쓰게 된 경우에만 로그아웃 처리한다. 네트워크·서버 오류는 일시적일 수 있어 로그인을 유지한다.
         if (error instanceof ApiError && error.status === 401) {
-          session.expire();
+          session.expire('expired');
+        } else if (error instanceof ApiError && error.code === 'ACCOUNT_SUSPENDED') {
+          // 서버가 쿠키를 지웠고 이 계정은 더 이어갈 수 없다.
+          session.expire('suspended');
         }
         throw error;
       })
@@ -157,6 +160,24 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         refreshing = null;
       });
     return refreshing;
+  }
+
+  /**
+   * 로그인한 상태에서 403으로 거부됐을 때, 화면이 가진 계정 정보와 서버의 판단이 어긋난 것이므로 바로잡는다.
+   * - ACCOUNT_SUSPENDED: 도중에 정지됐다. 이 기기의 로그인 상태를 끝낸다.
+   * - VERIFICATION_REQUIRED: 인증 상태가 달라졌다(반려·재심사 등). 재발급으로 최신 상태를 받아 오면
+   *   화면의 상태가 바뀌어 라우트 가드가 알맞은 화면으로 보낸다.
+   * 오류 자체는 호출한 쪽에도 그대로 던져진다.
+   */
+  function handleDenied(error: ApiError) {
+    if (error.status !== 403) {
+      return;
+    }
+    if (error.code === 'ACCOUNT_SUSPENDED') {
+      session.expire('suspended');
+    } else if (error.code === 'VERIFICATION_REQUIRED' && session.getAuth()) {
+      refresh().catch(() => {});
+    }
   }
 
   async function request<T = void>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -168,6 +189,9 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
     try {
       return await send<T>(path, options, usedToken);
     } catch (error) {
+      if (error instanceof ApiError) {
+        handleDenied(error);
+      }
       if (!(error instanceof ApiError) || error.status !== 401 || error.code !== 'UNAUTHORIZED') {
         throw error;
       }
@@ -206,7 +230,11 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       try {
         return await refresh();
       } catch (error) {
-        if (error instanceof ApiError && error.status === 401) {
+        // 쿠키가 없거나 만료됐거나(401), 그 사이 정지된(403) 경우는 로그인되지 않은 것으로 본다.
+        if (
+          error instanceof ApiError &&
+          (error.status === 401 || error.code === 'ACCOUNT_SUSPENDED')
+        ) {
           return null;
         }
         throw error;

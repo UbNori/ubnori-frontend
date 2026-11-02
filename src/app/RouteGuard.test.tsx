@@ -1,0 +1,54 @@
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { member, renderRoutes } from '@/test/renderRoutes';
+
+describe('라우트 가드', () => {
+  it('로그인 상태를 복원하는 동안은 판단을 미루고 로그인 화면으로 튕기지 않는다', () => {
+    const router = renderRoutes('/lobby', { status: 'loading' });
+
+    expect(screen.getByRole('status', { name: '로그인 상태를 확인하는 중' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/lobby');
+  });
+
+  it('비회원이 보호된 화면에 가면 로그인 화면으로 보내고, 원래 가려던 화면을 기억한다', () => {
+    const router = renderRoutes('/ranking?week=3');
+
+    expect(router.state.location.pathname).toBe('/login');
+    expect(router.state.location.state).toEqual({ from: '/ranking?week=3' });
+    expect(screen.getByRole('heading', { level: 1, name: '로그인' })).toBeInTheDocument();
+  });
+
+  it('인증 전 회원은 로비 같은 화면 대신 학적 인증 화면으로 보낸다', () => {
+    const router = renderRoutes('/lobby', { auth: member('PENDING_VERIFICATION') });
+
+    expect(router.state.location.pathname).toBe('/onboarding');
+    expect(screen.getByRole('heading', { level: 1, name: '학적 인증' })).toBeInTheDocument();
+  });
+
+  it('이미 인증을 마친 회원이 학적 인증 화면에 오면 로비로 보낸다', () => {
+    const router = renderRoutes('/onboarding', { auth: member('ACTIVE') });
+
+    expect(router.state.location.pathname).toBe('/lobby');
+  });
+
+  it('로그인한 회원이 로그인·가입 화면에 오면 상태에 맞는 화면으로 보낸다', () => {
+    expect(renderRoutes('/login', { auth: member('ACTIVE') }).state.location.pathname).toBe(
+      '/lobby',
+    );
+    document.body.innerHTML = '';
+    expect(renderRoutes('/signup', { auth: member('UNDER_REVIEW') }).state.location.pathname).toBe(
+      '/onboarding',
+    );
+  });
+
+  it('일반 회원이 관리자 화면에 가면 로비로 보낸다', () => {
+    const router = renderRoutes('/admin/verifications', { auth: member('ACTIVE'), role: 'USER' });
+
+    expect(router.state.location.pathname).toBe('/lobby');
+  });
+
+  it('랜딩과 404는 누구나 볼 수 있다', () => {
+    renderRoutes('/');
+    expect(screen.getByRole('heading', { level: 1, name: '랜딩' })).toBeInTheDocument();
+  });
+});
