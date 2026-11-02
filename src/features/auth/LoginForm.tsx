@@ -1,15 +1,18 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { paths } from '@/app/paths';
 import { ApiError, errorMessage } from '@/shared/api';
 import { Button, TextField } from '@/shared/ui';
-import { homePathFor, login } from './authApi';
+import { postLoginPath } from './access';
+import { login } from './authApi';
 import { useFocusFirstInvalid } from './useFocusFirstInvalid';
 import { validateLogin, type FieldErrors, type LoginInput } from './validation';
 
 export function LoginForm() {
   const navigate = useNavigate();
+  // 로그인하라고 이 화면으로 보내진 경우 원래 가려던 화면(RouteGuard가 담아 둠).
+  const from = (useLocation().state as { from?: unknown } | null)?.from;
   const [values, setValues] = useState<LoginInput>({ email: '', password: '' });
   const [errors, setErrors] = useState<FieldErrors<keyof LoginInput>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -17,7 +20,7 @@ export function LoginForm() {
 
   const mutation = useMutation({
     mutationFn: login,
-    onSuccess: (auth) => navigate(homePathFor(auth.accountStatus), { replace: true }),
+    onSuccess: (auth) => navigate(postLoginPath(auth.accountStatus, from), { replace: true }),
     onError: (error) => {
       // 이메일·비밀번호 중 어느 쪽이 틀렸는지는 서버도 알려 주지 않는다(가입 여부 노출 방지). 폼 전체 오류로 보여 준다.
       const fields = error instanceof ApiError ? error.fieldErrors() : {};

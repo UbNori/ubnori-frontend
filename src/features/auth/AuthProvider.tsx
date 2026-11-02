@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { api } from '@/shared/api';
 import { AuthContext, type AuthState } from './authContext';
+import { roleFromAccessToken } from './role';
 
 /** 앱을 열 때 한 번 로그인 상태를 복원(쿠키의 Refresh 토큰으로 재발급)하고, 이후 로그인 상태 변화를 화면에 전한다. */
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -23,6 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       status: restored ? 'ready' : 'loading',
       auth,
+      role: roleFromAccessToken(auth?.accessToken),
       restoreError: restored?.error ?? null,
     }),
     [auth, restored],

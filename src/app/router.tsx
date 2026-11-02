@@ -10,24 +10,46 @@ import { OnboardingPage } from '@/pages/OnboardingPage';
 import { RankingPage } from '@/pages/RankingPage';
 import { SignupPage } from '@/pages/SignupPage';
 import { RootLayout } from './RootLayout';
+import { RouteGuard } from './RouteGuard';
 
 /**
- * 화면 구성. 로그인 상태에 따른 접근 제한(비회원 / 인증 전 / 인증 완료 / 관리자)은 라우트 가드 이슈에서 이 구조 위에 더한다.
+ * 화면 구성. 접근 수준별로 RouteGuard로 묶는다(계정 상태에 따른 이동 규칙은 features/auth/access.ts).
  * 관리자 화면은 하위 경로가 늘어날 수 있어 `admin/*`로 둔다.
  */
 export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
     children: [
+      // 누구나
       { index: true, element: <LandingPage /> },
-      { path: 'login', element: <LoginPage /> },
-      { path: 'signup', element: <SignupPage /> },
-      { path: 'onboarding', element: <OnboardingPage /> },
-      { path: 'lobby', element: <LobbyPage /> },
-      { path: 'game/:gameId', element: <GamePage /> },
-      { path: 'ranking', element: <RankingPage /> },
-      { path: 'me', element: <MyPage /> },
-      { path: 'admin/*', element: <AdminPage /> },
+      // 비회원만. 로그인한 사람은 상태에 맞는 화면으로 보낸다.
+      {
+        element: <RouteGuard access="guest" />,
+        children: [
+          { path: 'login', element: <LoginPage /> },
+          { path: 'signup', element: <SignupPage /> },
+        ],
+      },
+      // 로그인한 사람 누구나(인증 전 포함). 이미 인증을 마친 사람은 로비로 보낸다.
+      {
+        element: <RouteGuard access="signedIn" />,
+        children: [{ path: 'onboarding', element: <OnboardingPage /> }],
+      },
+      // 학적 인증을 마친 회원만
+      {
+        element: <RouteGuard access="active" />,
+        children: [
+          { path: 'lobby', element: <LobbyPage /> },
+          { path: 'game/:gameId', element: <GamePage /> },
+          { path: 'ranking', element: <RankingPage /> },
+          { path: 'me', element: <MyPage /> },
+        ],
+      },
+      // 관리자만
+      {
+        element: <RouteGuard access="admin" />,
+        children: [{ path: 'admin/*', element: <AdminPage /> }],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
