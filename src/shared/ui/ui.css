@@ -1,0 +1,272 @@
+/* 공통 컴포넌트 스타일. 값은 모두 tokens.css의 변수를 쓴다. */
+
+/* 버튼 */
+.ub-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--tap-size);
+  padding: var(--space-2) var(--space-6);
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  font: inherit;
+  /* 주홍 위 흰 글자는 19px 이상 굵은 글씨에서만 대비 기준을 만족한다. */
+  font-size: 1.1875rem;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.ub-btn:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.ub-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.ub-btn--primary {
+  background: var(--school-primary);
+  color: var(--school-on-primary);
+}
+
+.ub-btn--secondary {
+  background: var(--color-bg);
+  border-color: var(--color-navy);
+  color: var(--color-navy);
+}
+
+.ub-btn--danger {
+  background: var(--color-danger);
+  color: var(--color-white);
+}
+
+.ub-btn--full {
+  width: 100%;
+}
+
+/* 로딩 */
+.ub-spinner {
+  display: inline-block;
+  border: 3px solid currentcolor;
+  border-right-color: transparent;
+  border-radius: var(--radius-full);
+  animation: ub-spin 0.8s linear infinite;
+}
+
+.ub-spinner--sm {
+  width: 1.1em;
+  height: 1.1em;
+  border-width: 2px;
+}
+
+.ub-spinner--md {
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--school-primary);
+}
+
+.ub-loading-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 50vh;
+  color: var(--color-text-muted);
+}
+
+@keyframes ub-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 입력 */
+.ub-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ub-field__label {
+  font-weight: var(--weight-bold);
+}
+
+.ub-field__input {
+  min-height: var(--tap-size);
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  /* 16px 미만이면 iOS 사파리가 입력할 때 화면을 확대한다. */
+  font: inherit;
+  font-size: var(--text-md);
+}
+
+.ub-field__input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.ub-field__hint,
+.ub-field__error {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.ub-field__hint {
+  color: var(--color-text-muted);
+}
+
+.ub-field__error {
+  color: var(--color-danger);
+}
+
+/* 모달 */
+.ub-modal__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: rgb(20 33 61 / 0.55);
+}
+
+.ub-modal {
+  /* <dialog>의 브라우저 기본 위치·테두리를 지운다. 위치는 backdrop의 flex가 잡는다. */
+  position: static;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  width: 100%;
+  max-width: var(--container-narrow);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-lg);
+}
+
+.ub-modal__title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-lg);
+}
+
+.ub-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+/* 토스트: 모바일은 아래 가운데, 넓은 화면은 오른쪽 아래 */
+.ub-toasts {
+  position: fixed;
+  inset: auto var(--space-4) var(--space-4);
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.ub-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  pointer-events: auto;
+}
+
+.ub-toast--info {
+  background: var(--color-info-soft);
+  color: var(--color-info);
+}
+
+.ub-toast--success {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.ub-toast--error {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.ub-toast__close {
+  min-width: var(--tap-size);
+  min-height: var(--tap-size);
+  margin: calc(var(--space-3) * -1) calc(var(--space-4) * -1) calc(var(--space-3) * -1) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: var(--text-lg);
+  cursor: pointer;
+}
+
+@media (min-width: 40rem) {
+  .ub-toasts {
+    left: auto;
+    width: 22rem;
+  }
+}
+
+/* 레이아웃 */
+.ub-header {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ub-header__inner,
+.ub-page {
+  width: 100%;
+  max-width: var(--container-wide);
+  margin: 0 auto;
+  padding-inline: var(--space-4);
+}
+
+.ub-header__inner {
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+}
+
+.ub-header__logo {
+  display: block;
+  height: 2rem;
+}
+
+.ub-page {
+  padding-block: var(--space-6);
+}
+
+/* 가입·로그인처럼 좁게 보여 줄 화면 */
+.ub-page--narrow {
+  max-width: var(--container-narrow);
+}
+
+.ub-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+@media (min-width: 40rem) {
+  .ub-header__inner,
+  .ub-page {
+    padding-inline: var(--space-6);
+  }
+
+  .ub-page {
+    padding-block: var(--space-8);
+  }
+}

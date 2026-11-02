@@ -46,7 +46,11 @@ PR과 main 푸시마다 GitHub Actions(`.github/workflows/ci.yml`)가 검사를 
 src/
 ├── app/          앱 골격: 라우터(router.tsx), 화면 주소(paths.ts), 공통 틀(RootLayout.tsx)
 ├── pages/        화면 하나당 파일 하나 (지금은 자리표시 화면)
-├── shared/       여러 화면이 함께 쓰는 코드 (config, 이후 api·ui 등)
+├── shared/       여러 화면이 함께 쓰는 코드
+│   ├── config/   환경변수
+│   ├── theme/    학교 컬러 테마 (SchoolTheme, 글자색 대비 계산)
+│   └── ui/       공통 컴포넌트 (Button, TextField, Modal, Toast, Spinner)
+├── styles/       디자인 토큰(tokens.css)과 기본 스타일(base.css)
 ├── assets/brand/ 로고 SVG (사용 규칙은 docs/brand.md)
 └── test/         테스트 공통 설정
 ```
@@ -68,6 +72,14 @@ src/
 | `/me`               | 마이페이지       |
 | `/admin/*`          | 관리자           |
 | 그 밖               | 404 안내         |
+
+## 디자인 시스템
+
+- **값은 토큰으로만 쓴다.** 색·글꼴·간격·모양은 `src/styles/tokens.css`의 변수(`var(--space-4)` 등)로 정하고, 컴포넌트 CSS(`src/shared/ui/ui.css`)에 값을 직접 쓰지 않는다. 클래스 이름은 `ub-` 접두사.
+- **학교 컬러**: 학교 컬러가 필요한 화면은 `<SchoolTheme primaryColor={university.primaryColor}>`로 감싼다. `--school-primary`(주 버튼 등), `--school-on-primary`(그 위 글자색), `--school-primary-soft`(옅은 배경)가 바뀐다. 글자색은 흰색·남색·검정 중 **대비 4.5:1 이상**이 되는 쪽이 자동으로 정해진다. 감싸지 않으면 브랜드 주홍을 쓴다.
+- 컴포넌트는 `@/shared/ui`에서 가져온다. 토스트는 앱 최상단(`RootLayout`)에 `ToastProvider`가 있어 어디서든 `useToast().show('메시지', 'success' | 'error' | 'info')`로 쓴다.
+- **모바일 우선**: 기본 스타일이 모바일 기준이고 `40rem`(640px) 이상에서 넓게 조정한다. 버튼·입력은 터치하기 편한 최소 높이(2.75rem)를 지키고, 입력 글자는 16px 이상(iOS 확대 방지).
+- 화면 본문은 `<main className="ub-page">`(넓은 화면 최대 64rem), 가입·로그인처럼 좁은 화면은 `ub-page ub-page--narrow`.
 
 ## 알아둘 점
 
