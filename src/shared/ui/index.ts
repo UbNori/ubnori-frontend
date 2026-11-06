@@ -1,4 +1,5 @@
 export { Button } from './Button';
+export { Checkbox } from './Checkbox';
 export { ButtonLink } from './ButtonLink';
 export { Modal } from './Modal';
 export { LoadingScreen, Spinner } from './Spinner';
