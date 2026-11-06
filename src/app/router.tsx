@@ -1,6 +1,7 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { AdminPage } from '@/pages/AdminPage';
 import { GamePage } from '@/pages/GamePage';
+import { LegalPage } from '@/pages/LegalPage';
 import { LandingPage } from '@/pages/LandingPage';
 import { LobbyPage } from '@/pages/LobbyPage';
 import { LoginPage } from '@/pages/LoginPage';
@@ -22,6 +23,9 @@ export const routes: RouteObject[] = [
     children: [
       // 누구나
       { index: true, element: <LandingPage /> },
+      { path: 'terms', element: <LegalPage type="TERMS_OF_SERVICE" /> },
+      { path: 'privacy', element: <LegalPage type="PRIVACY_POLICY" /> },
+      { path: 'document-collection', element: <LegalPage type="DOCUMENT_COLLECTION" /> },
       // 비회원만. 로그인한 사람은 상태에 맞는 화면으로 보낸다.
       {
         element: <RouteGuard access="guest" />,
