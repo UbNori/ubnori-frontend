@@ -132,6 +132,12 @@ await api.post('/api/auth/login', { email, password }, { auth: false });
 - 화면은 서버가 준 **문서 버전을 그대로 돌려보낸다**(`POST /api/consents`). 열어 둔 사이 버전이 올라가 `INVALID_CONSENT`(409)가 오면 안내하고 현황을 새로 불러와 처음부터 다시 받는다. 신청 API가 `CONSENT_REQUIRED`(428)를 주면 이 화면으로 보내면 된다.
 - 약관 본문은 `features/consent/documents.ts`에 있다. **본문을 고쳐 다시 동의를 받아야 하면 그 문서의 `effectiveDate`와 백엔드 `ConsentPolicy`의 버전을 함께 올린다.**
 
+## 학교·학적 상태 선택
+
+- 약관 동의 다음 단계(`features/onboarding/SchoolStep`)다. 학교는 이름·줄임말로 검색하고(입력을 멈춘 250ms 뒤 서버 `GET /api/universities?query=`를 부른다, `useUniversitySearch`), 결과에서 라디오로 고른다. 학적 상태(재학·휴학·졸업)를 고르면 올려야 하는 서류를 안내한다.
+- 학교를 고르면 그 학교 컬러가 화면(`SchoolTheme`)에 입혀진다. 마스코트 이미지가 없으면 컬러 배지(`SchoolBadge`, 공용으로 `features/university`로 옮김)로 대신한다.
+- 고른 값(`SchoolSelection`: 학교, 학적 상태)은 `OnboardingFlow`가 화면 안에만 들고 있다가 증명서 올리기 단계(다음 이슈)에서 신청에 쓴다. 새로고침하면 처음부터다.
+
 ## 알아둘 점
 
 - **개발 서버는 5173 포트에서만 뜬다.** 백엔드가 `http://localhost:5173`만 CORS로 허용하기 때문이다. 포트가 이미 쓰이고 있으면 다른 포트로 넘어가지 않고 바로 실패한다 (조용히 5174로 뜨면 로그인이 막힌다).

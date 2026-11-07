@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/shared/api';
 
 export interface Mascot {
@@ -23,6 +23,25 @@ export function useUniversities() {
     queryKey: ['universities'],
     queryFn: ({ signal }) => api.get<University[]>('/api/universities', { auth: false, signal }),
     // 학교는 자주 바뀌지 않는다.
+    staleTime: 5 * 60_000,
+  });
+}
+
+/**
+ * 학교 이름·약칭으로 검색한다(서버가 최대 100개까지 이름순으로 준다). 비어 있으면 전체. 새 검색어의 결과가 오는 동안에는
+ * 이전 결과를 그대로 보여 줘 목록이 깜빡이지 않는다. 로그인 없이 부를 수 있다.
+ */
+export function useUniversitySearch(query: string) {
+  const trimmed = query.trim();
+  return useQuery({
+    queryKey: ['universities', 'search', trimmed],
+    queryFn: ({ signal }) =>
+      api.get<University[]>('/api/universities', {
+        auth: false,
+        signal,
+        query: { query: trimmed || undefined },
+      }),
+    placeholderData: keepPreviousData,
     staleTime: 5 * 60_000,
   });
 }

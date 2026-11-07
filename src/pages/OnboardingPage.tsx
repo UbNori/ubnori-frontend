@@ -1,13 +1,14 @@
 import { useAuth } from '@/features/auth/authContext';
 import { useConsents } from '@/features/consent/api';
 import { ConsentStep } from '@/features/consent/ConsentStep';
+import { OnboardingFlow } from '@/features/onboarding/OnboardingFlow';
 import { errorMessage } from '@/shared/api';
 import { Button, LoadingScreen } from '@/shared/ui';
 import { PlaceholderPage } from './PlaceholderPage';
 
 /**
- * 학적 인증 화면. 신청할 수 있는 회원(인증 전·반려)은 필수 약관 동의를 먼저 마쳐야 하고, 심사 중인 회원은
- * 동의를 이미 마쳤으므로 묻지 않는다. 이어지는 단계(학교·증명서·심사 현황)는 다음 이슈에서 이 자리에 붙는다.
+ * 학적 인증 화면. 신청할 수 있는 회원(인증 전·반려)은 필수 약관 동의를 먼저 마친 뒤 학교·학적 상태 선택으로
+ * 이어지고, 심사 중인 회원은 동의를 이미 마쳤으므로 묻지 않는다. 증명서·심사 현황 단계는 다음 이슈에서 붙는다.
  */
 export function OnboardingPage() {
   const { auth } = useAuth();
@@ -33,5 +34,9 @@ export function OnboardingPage() {
   if (canApply && consents.data && !consents.data.allAgreed) {
     return <ConsentStep items={consents.data.items} />;
   }
-  return <PlaceholderPage title="학적 인증" />;
+  // 심사 중인 회원은 신청 단계가 아니라 심사 현황을 보게 된다(다음 이슈). 지금은 자리표시.
+  if (!canApply) {
+    return <PlaceholderPage title="학적 인증" />;
+  }
+  return <OnboardingFlow />;
 }
