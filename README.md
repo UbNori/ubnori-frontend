@@ -138,6 +138,14 @@ await api.post('/api/auth/login', { email, password }, { auth: false });
 - 학교를 고르면 그 학교 컬러가 화면(`SchoolTheme`)에 입혀진다. 마스코트 이미지가 없으면 컬러 배지(`SchoolBadge`, 공용으로 `features/university`로 옮김)로 대신한다.
 - 고른 값(`SchoolSelection`: 학교, 학적 상태)은 `OnboardingFlow`가 화면 안에만 들고 있다가 증명서 올리기 단계(다음 이슈)에서 신청에 쓴다. 새로고침하면 처음부터다.
 
+## 증명서 올리기와 신청
+
+- 학교·학적 상태 다음 단계(`features/onboarding/UploadStep`)다. 파일마다 **업로드 URL 발급(`POST /api/verifications/upload-url`) → 브라우저가 S3에 직접 `PUT`** 하고, 모두 올리면 **인증 신청(`POST /api/verifications`)** 으로 학교·학적 상태·파일 키를 보낸다. 신청에 성공하면 계정이 심사 중(`UNDER_REVIEW`)이 되고, 화면의 로그인 상태도 같이 바꿔(`useApplyVerification`) 가드·학적 인증 화면이 심사 중으로 넘어간다.
+- 올리기 전에 종류(PDF/JPG/PNG), 크기(10MB), 개수(3개)를 사전 검사한다(`uploadPolicy.ts`, 백엔드 `UploadPolicy`와 같아야 하고 서버가 다시 검사한다). 진행률은 `fetch`가 알려 주지 않아 `XMLHttpRequest`로 올린다(`s3Upload.ts`).
+- 올리기에 실패하면 파일별로 "다시 시도"가 나오고, 다시 시도할 때마다 **새 업로드 URL**을 받는다(URL은 5분만 유효). 올리는 중에 지우면 요청을 중단한다.
+- 신청이 `CONSENT_REQUIRED`(428)로 거절되면 동의 현황을 새로 받아 약관 동의 화면으로 돌려보낸다.
+- 브라우저가 S3에 직접 올리려면 **버킷 CORS(출처·`PUT`·`Content-Type`)** 가 필요하다(인프라 레포 할 일, 로컬 S3Mock은 허용).
+
 ## 알아둘 점
 
 - **개발 서버는 5173 포트에서만 뜬다.** 백엔드가 `http://localhost:5173`만 CORS로 허용하기 때문이다. 포트가 이미 쓰이고 있으면 다른 포트로 넘어가지 않고 바로 실패한다 (조용히 5174로 뜨면 로그인이 막힌다).
