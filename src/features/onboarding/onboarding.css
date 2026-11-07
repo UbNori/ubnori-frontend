@@ -1,0 +1,105 @@
+/* 학교·학적 상태 선택 */
+.onb-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.onb-legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-weight: var(--weight-bold);
+  font-size: var(--text-lg);
+}
+
+.onb-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 2rem;
+}
+
+.onb-schools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 20rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.onb-school,
+.onb-status__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-size);
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.onb-school:has(input:checked),
+.onb-status__option:has(input:checked) {
+  border-color: var(--school-primary);
+  background: var(--school-primary-soft);
+}
+
+.onb-school:has(input:focus-visible),
+.onb-status__option:has(input:focus-visible) {
+  outline: 3px solid var(--school-focus);
+  outline-offset: 2px;
+}
+
+.onb-school input,
+.onb-status__option input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--school-primary);
+}
+
+.onb-school .ub-school-badge {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: var(--text-md);
+}
+
+.onb-school__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.onb-school__name {
+  font-weight: var(--weight-bold);
+}
+
+.onb-school__mascot,
+.onb-empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.onb-status {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.onb-status__option {
+  justify-content: center;
+}
+
+.onb-picked,
+.onb-doc {
+  margin: 0;
+}

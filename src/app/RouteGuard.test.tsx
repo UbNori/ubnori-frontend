@@ -25,11 +25,15 @@ describe('라우트 가드', () => {
 
   it('인증 전 회원은 로비 같은 화면 대신 학적 인증 화면으로 보낸다', async () => {
     // 학적 인증 화면은 약관 동의 현황을 먼저 확인한다(이미 동의한 회원으로 둔다).
-    vi.spyOn(api, 'get').mockResolvedValue({ allAgreed: true, items: [] });
+    vi.spyOn(api, 'get').mockImplementation(async (path) =>
+      path === '/api/consents/me' ? { allAgreed: true, items: [] } : [],
+    );
     const router = renderRoutes('/lobby', { auth: member('PENDING_VERIFICATION') });
 
     expect(router.state.location.pathname).toBe('/onboarding');
-    expect(await screen.findByRole('heading', { level: 1, name: '학적 인증' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '학교와 학적 상태' }),
+    ).toBeInTheDocument();
   });
 
   it('이미 인증을 마친 회원이 학적 인증 화면에 오면 로비로 보낸다', () => {

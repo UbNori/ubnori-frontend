@@ -121,21 +121,6 @@
   font-size: var(--text-sm);
 }
 
-.landing-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 4rem;
-  height: 4rem;
-  border-radius: var(--radius-full);
-  object-fit: cover;
-}
-
-.landing-badge--fallback {
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-}
-
 .landing-state {
   display: flex;
   flex-direction: column;

@@ -1,7 +1,7 @@
 import { errorMessage } from '@/shared/api';
 import { Button, Spinner } from '@/shared/ui';
 import { useUniversities } from '@/features/university/api';
-import { SchoolBadge } from './SchoolBadge';
+import { SchoolBadge } from '@/features/university/SchoolBadge';
 
 export function SchoolsSection() {
   const { data, isPending, isError, error, refetch, isRefetching } = useUniversities();

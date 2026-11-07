@@ -22,7 +22,9 @@ function openOnboarding(
   consents: ConsentStatus,
   accountStatus: AccountStatus = 'PENDING_VERIFICATION',
 ) {
-  const get = vi.spyOn(api, 'get').mockResolvedValue(consents);
+  const get = vi
+    .spyOn(api, 'get')
+    .mockImplementation(async (path) => (path === '/api/consents/me' ? consents : []));
   const router = renderRoutes('/onboarding', { auth: member(accountStatus) });
   return { get, router };
 }
@@ -43,7 +45,9 @@ describe('약관 동의 단계', () => {
   it('이미 동의했으면 동의 화면 없이 학적 인증 화면으로 간다', async () => {
     openOnboarding(status(true));
 
-    expect(await screen.findByRole('heading', { level: 1, name: '학적 인증' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '학교와 학적 상태' }),
+    ).toBeInTheDocument();
     expect(screen.queryByText('약관 동의')).not.toBeInTheDocument();
   });
 
@@ -96,7 +100,9 @@ describe('약관 동의 단계', () => {
         { type: 'DOCUMENT_COLLECTION', version: VERSION },
       ],
     });
-    expect(await screen.findByRole('heading', { level: 1, name: '학적 인증' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '학교와 학적 상태' }),
+    ).toBeInTheDocument();
   });
 
   it('전체 동의 뒤 하나를 풀면 전체 동의도 풀린다', async () => {

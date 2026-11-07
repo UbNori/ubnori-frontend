@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { readableTextOn } from '@/shared/theme/schoolColor';
-import type { University } from '@/features/university/api';
+import type { University } from './api';
+import './university.css';
 
 /**
  * 학교 마스코트 이미지. 마스코트가 없거나 이미지를 못 불러오면 학교 컬러 위에 학교 약칭을 얹은 원으로 대신한다
@@ -13,7 +14,7 @@ export function SchoolBadge({ school }: { school: University }) {
   if (imageUrl && !failed) {
     return (
       <img
-        className="landing-badge"
+        className="ub-school-badge"
         src={imageUrl}
         alt={`${school.name} 마스코트 ${school.mascot?.name ?? ''}`.trim()}
         onError={() => setFailed(true)}
@@ -22,7 +23,7 @@ export function SchoolBadge({ school }: { school: University }) {
   }
   return (
     <span
-      className="landing-badge landing-badge--fallback"
+      className="ub-school-badge ub-school-badge--fallback"
       style={{ background: school.primaryColor, color: readableTextOn(school.primaryColor) }}
       aria-hidden="true"
     >

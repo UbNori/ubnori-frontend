@@ -5,7 +5,7 @@ import type { University } from '@/features/university/api';
 import { api, ApiError } from '@/shared/api';
 import { member, renderRoutes } from '@/test/renderRoutes';
 import { RankingPreview } from './RankingPreview';
-import { SchoolBadge } from './SchoolBadge';
+import { SchoolBadge } from '@/features/university/SchoolBadge';
 
 const schools: University[] = [
   {
