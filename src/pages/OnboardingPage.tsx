@@ -36,7 +36,11 @@ export function OnboardingPage() {
   }
   // 심사 중인 회원은 신청 단계가 아니라 심사 현황을 보게 된다(다음 이슈). 지금은 자리표시.
   if (!canApply) {
-    return <PlaceholderPage title="학적 인증" />;
+    return (
+      <PlaceholderPage title="학적 인증">
+        <p>인증을 신청했어요. 심사 결과는 이메일로 알려 드려요.</p>
+      </PlaceholderPage>
+    );
   }
   return <OnboardingFlow />;
 }

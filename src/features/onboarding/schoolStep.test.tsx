@@ -128,7 +128,8 @@ describe('학교와 학적 상태 선택', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: '증명서 올리기' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/샘플대학교 새빛 · 졸업/)).toBeInTheDocument();
+    expect(screen.getByText('샘플대학교 새빛')).toBeInTheDocument();
+    expect(screen.getByText(/졸업증명서 \(학위증명서도/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: '이전' }));
 
