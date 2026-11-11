@@ -1,4 +1,5 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
+import { AdminMfaGate } from '@/features/admin/AdminMfaGate';
 import { AdminPage } from '@/pages/AdminPage';
 import { GamePage } from '@/pages/GamePage';
 import { LegalPage } from '@/pages/LegalPage';
@@ -52,7 +53,10 @@ export const routes: RouteObject[] = [
       // 관리자만
       {
         element: <RouteGuard access="admin" />,
-        children: [{ path: 'admin/*', element: <AdminPage /> }],
+        children: [
+          // 관리자는 비밀번호 로그인에 더해 인증 앱 코드(2단계 인증)까지 마쳐야 안쪽 화면이 열린다.
+          { element: <AdminMfaGate />, children: [{ path: 'admin/*', element: <AdminPage /> }] },
+        ],
       },
       { path: '*', element: <NotFoundPage /> },
     ],

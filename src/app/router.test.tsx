@@ -21,16 +21,17 @@ describe('라우팅', () => {
     [paths.ranking, admin, '랭킹'],
     [paths.me, admin, '마이페이지'],
     [paths.admin, admin, '관리자'],
-  ])('%s 주소는 알맞은 회원에게 "%s" 화면을 보여 준다', (path, who, heading) => {
+  ])('%s 주소는 알맞은 회원에게 "%s" 화면을 보여 준다', async (path, who, heading) => {
     renderRoutes(path, who);
 
-    expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+    // 관리자 화면은 2단계 인증 상태를 먼저 확인하므로 기다린다
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
   });
 
-  it('관리자 화면은 하위 주소에서도 같은 화면을 보여 준다', () => {
+  it('관리자 화면은 하위 주소에서도 같은 화면을 보여 준다', async () => {
     renderRoutes('/admin/verifications/12', admin);
 
-    expect(screen.getByRole('heading', { level: 1, name: '관리자' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: '관리자' })).toBeInTheDocument();
   });
 
   it('게임 화면은 주소의 게임 번호를 읽는다', () => {
