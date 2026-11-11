@@ -1,13 +1,8 @@
 import { errorMessage } from '@/shared/api';
+import { formatDateTime } from '@/shared/format/dateTime';
 import { Button, LoadingScreen } from '@/shared/ui';
 import { academicStatusOptions } from './academicStatus';
 import { useVerificationStatus } from './statusApi';
-
-const dateTime = new Intl.DateTimeFormat('ko-KR', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Seoul',
-});
 
 /** 심사 중 화면: 무엇을 신청했는지, 언제쯤 결과가 나오는지 알려 주고, 결과가 나오면 스스로 다음 화면으로 넘어간다. */
 export function ReviewPendingScreen() {
@@ -53,7 +48,7 @@ export function ReviewPendingScreen() {
           </div>
           <div>
             <dt>신청한 때</dt>
-            <dd>{dateTime.format(new Date(request.submittedAt))}</dd>
+            <dd>{formatDateTime(request.submittedAt)}</dd>
           </div>
         </dl>
       )}

@@ -1,0 +1,246 @@
+/* 관리자 인증 심사 */
+.adm-tabs {
+  display: flex;
+  gap: var(--space-2);
+  margin-block: var(--space-4);
+}
+
+.adm-tab {
+  min-height: var(--tap-size);
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.adm-tab[aria-current='page'] {
+  border-color: var(--color-navy);
+  background: var(--color-navy);
+  color: var(--color-white);
+}
+
+.adm-count,
+.adm-hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.adm-empty {
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.adm-list,
+.adm-docs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: var(--tap-size);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+.adm-row:hover {
+  background: var(--color-surface);
+}
+
+.adm-row__main,
+.adm-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.adm-row__meta {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.adm-badge {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-info-soft);
+  color: var(--color-info);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.adm-badge--approved {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.adm-badge--rejected {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.adm-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+/* 심사 화면: 좁은 화면에서는 위아래, 넓은 화면에서는 신청 정보와 증명서를 나란히 */
+.adm-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+@media (min-width: 64rem) {
+  .adm-review {
+    grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.adm-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.adm-actions .ub-btn {
+  flex: 1;
+}
+
+.adm-doc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--tap-size);
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.adm-doc[aria-pressed='true'] {
+  border-color: var(--color-navy);
+  background: var(--color-info-soft);
+}
+
+.adm-dup {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-info-soft);
+}
+
+.adm-dup--danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.adm-dup p {
+  margin: var(--space-1) 0;
+}
+
+.adm-dup ul {
+  margin: 0;
+  padding-left: var(--space-6);
+}
+
+.adm-viewer {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 12rem;
+}
+
+.adm-viewer__tools {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.adm-image-frame {
+  /* 폭이 안쪽 그림 크기를 따라 늘어나면 안 된다: 이 폭을 기준으로 그림 크기를 정하므로, 늘어나면 확대할 때마다
+     기준이 커지는 되먹임이 생긴다. 안쪽이 넘치면 폭을 키우지 않고 스크롤한다. */
+  min-width: 0;
+  max-width: 100%;
+  max-height: 75vh;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.adm-pdf {
+  width: 100%;
+  height: 75vh;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.adm-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+
+.adm-reasons legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: var(--weight-bold);
+}
+
+.adm-reason {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-size);
+}
+
+.adm-reason input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-danger);
+}
+
+/* 화면에는 보이지 않고 스크린리더만 읽는 글 */
+.adm-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
