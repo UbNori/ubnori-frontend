@@ -159,6 +159,15 @@ await api.post('/api/auth/login', { email, password }, { auth: false });
 - 현황은 `GET /api/verifications/me`(`useVerificationStatus`)로 받는다. **서버의 계정 상태가 화면의 로그인 상태와 다르면 로그인 상태를 서버 기준으로 맞춘다.** 그러면 라우트 가드가 알아서 옮겨 준다(승인되면 로비로).
 - 이 맞춤은 **방금 서버에서 받은 값일 때만** 한다(`refetchOnMount: 'always'` + 받는 중에는 건너뜀). 캐시에 남은 옛 값(예: 반려 현황)으로 되돌리면, 다시 신청한 직후 심사 중 화면이 반려로 튕긴다.
 
+## 관리자 2단계 인증 (TOTP)
+
+`/admin/*`은 비밀번호 로그인 말고도 인증 앱(구글 OTP, Authy 등)의 6자리 코드까지 마쳐야 열린다. `features/admin/AdminMfaGate`가 관리자 화면의 문이다(라우터에서 `admin/*`를 감싼다).
+
+- **상태는 서버에 물어서 안다.** 관리자 API(`GET /api/admin/verifications?size=1`)를 한 번 불러 보고 `MFA_SETUP_REQUIRED`면 등록 화면, `MFA_REQUIRED`면 코드 입력 화면, 성공이면 안쪽 화면을 연다(`useMfaState`). 토큰의 표시를 읽어 짐작하지 않는다: 서버가 요청마다 DB로 판단하므로(운영자가 등록을 초기화하면 받아 둔 토큰도 막힌다) 서버의 답이 진실이다. 10분마다 다시 확인하고, 안쪽 화면의 요청이 중간에 `MFA_REQUIRED`로 거절되면(12시간이 지났을 때 등) 코드 입력 화면으로 돌려보낸다.
+- **등록(처음 한 번)**: `POST /api/auth/mfa/setup`으로 비밀키를 받아 **QR**(`QrCode`)과 직접 입력용 키를 보여 주고, 앱의 코드를 `POST /api/auth/mfa/enable`로 보내 마친다. **QR은 이 브라우저 안에서 그린다**(비밀키가 든 주소를 외부 QR 서비스에 보내지 않는다, `qrcode-generator` 사용). 등록 시작은 서버의 비밀키를 새로 만드는 요청이라 **한 번만** 나가야 한다: 조회로 한 번만 요청하고 취소 신호를 연결하지 않는다(개발 모드에서 화면이 한 번 지워졌다 그려질 때 두 번 나가면 앱의 키와 서버의 키가 어긋난다).
+- **로그인마다**: 코드 입력 화면에서 `POST /api/auth/mfa/verify`.
+- `enable`/`verify`가 성공하면 받은 **새 Access 토큰으로 바꿔 쓴다**(`api.session.set`). 인증 표시는 이 토큰에 담긴다. 틀린 코드(`INVALID_MFA_CODE`)는 칸에 보이고 비워지며, 여러 번 틀려 잠기면(`MFA_LOCKED`) 안내한다.
+
 ## 알아둘 점
 
 - **개발 서버는 5173 포트에서만 뜬다.** 백엔드가 `http://localhost:5173`만 CORS로 허용하기 때문이다. 포트가 이미 쓰이고 있으면 다른 포트로 넘어가지 않고 바로 실패한다 (조용히 5174로 뜨면 로그인이 막힌다).
