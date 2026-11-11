@@ -51,11 +51,13 @@ describe('약관 동의 단계', () => {
     expect(screen.queryByText('약관 동의')).not.toBeInTheDocument();
   });
 
-  it('심사 중인 회원에게는 동의 현황을 묻지도 않는다', () => {
+  it('심사 중인 회원에게는 동의 현황을 묻지도 않는다', async () => {
     const { get } = openOnboarding(status(false), 'UNDER_REVIEW');
 
-    expect(screen.getByRole('heading', { level: 1, name: '학적 인증' })).toBeInTheDocument();
-    expect(get).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith('/api/verifications/me', expect.anything()),
+    );
+    expect(get).not.toHaveBeenCalledWith('/api/consents/me', expect.anything());
   });
 
   it('체크하지 않고 제출하면 서버에 보내지 않고 항목별 오류를 보인다', async () => {

@@ -1,25 +1,40 @@
+import { useState } from 'react';
 import { useAuth } from '@/features/auth/authContext';
 import { useConsents } from '@/features/consent/api';
 import { ConsentStep } from '@/features/consent/ConsentStep';
 import { OnboardingFlow } from '@/features/onboarding/OnboardingFlow';
+import { RejectedScreen } from '@/features/onboarding/RejectedScreen';
+import { ReviewPendingScreen } from '@/features/onboarding/ReviewPendingScreen';
 import { errorMessage } from '@/shared/api';
 import { Button, LoadingScreen } from '@/shared/ui';
-import { PlaceholderPage } from './PlaceholderPage';
 
 /**
- * 학적 인증 화면. 신청할 수 있는 회원(인증 전·반려)은 필수 약관 동의를 먼저 마친 뒤 학교·학적 상태 선택으로
- * 이어지고, 심사 중인 회원은 동의를 이미 마쳤으므로 묻지 않는다. 증명서·심사 현황 단계는 다음 이슈에서 붙는다.
+ * 학적 인증 화면. 계정 상태에 따라 단계가 달라진다.
+ * - 인증 전: 약관 동의 → 학교·학적 상태 → 증명서 올리기·신청
+ * - 심사 중: 심사 현황(결과가 나오면 스스로 넘어간다. 승인되면 라우트 가드가 로비로 보낸다)
+ * - 반려: 사유 안내 → 다시 신청(위 신청 단계를 처음부터)
  */
 export function OnboardingPage() {
   const { auth } = useAuth();
-  const canApply =
-    auth?.accountStatus === 'PENDING_VERIFICATION' || auth?.accountStatus === 'REJECTED';
-  const consents = useConsents(canApply);
+  const [reapplying, setReapplying] = useState(false);
 
-  if (canApply && consents.isPending) {
+  if (auth?.accountStatus === 'UNDER_REVIEW') {
+    return <ReviewPendingScreen />;
+  }
+  if (auth?.accountStatus === 'REJECTED' && !reapplying) {
+    return <RejectedScreen onReapply={() => setReapplying(true)} />;
+  }
+  return <ApplyGate />;
+}
+
+/** 신청 단계. 필수 약관에 모두 동의해야 증명서를 받는 단계로 들어간다. */
+function ApplyGate() {
+  const consents = useConsents();
+
+  if (consents.isPending) {
     return <LoadingScreen />;
   }
-  if (canApply && consents.isError) {
+  if (consents.isError) {
     return (
       <main className="ub-page ub-page--narrow ub-stack">
         <title>학적 인증 · 윱놀이</title>
@@ -31,16 +46,8 @@ export function OnboardingPage() {
       </main>
     );
   }
-  if (canApply && consents.data && !consents.data.allAgreed) {
+  if (!consents.data.allAgreed) {
     return <ConsentStep items={consents.data.items} />;
-  }
-  // 심사 중인 회원은 신청 단계가 아니라 심사 현황을 보게 된다(다음 이슈). 지금은 자리표시.
-  if (!canApply) {
-    return (
-      <PlaceholderPage title="학적 인증">
-        <p>인증을 신청했어요. 심사 결과는 이메일로 알려 드려요.</p>
-      </PlaceholderPage>
-    );
   }
   return <OnboardingFlow />;
 }

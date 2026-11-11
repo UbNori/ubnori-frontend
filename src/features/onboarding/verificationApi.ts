@@ -1,6 +1,7 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type AccountStatus } from '@/shared/api';
 import type { AcademicStatus } from './academicStatus';
+import { verificationKey } from './statusApi';
 
 export interface UploadUrl {
   uploadUrl: string;
@@ -34,6 +35,7 @@ export interface ApplyRequest {
  * 라우트 가드와 학적 인증 화면이 심사 중 상태로 넘어가게 한다.
  */
 export function useApplyVerification() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: ApplyRequest) =>
       api.post<VerificationStatus>('/api/verifications', request),
@@ -42,6 +44,8 @@ export function useApplyVerification() {
       if (auth) {
         api.session.set({ ...auth, accountStatus });
       }
+      // 반려 뒤 다시 신청한 경우 지난 현황(반려 사유)이 남아 있지 않도록 새로 받게 한다.
+      void queryClient.invalidateQueries({ queryKey: verificationKey });
     },
   });
 }

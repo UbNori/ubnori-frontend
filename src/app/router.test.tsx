@@ -14,7 +14,6 @@ describe('라우팅', () => {
     [paths.home, {}, '우리 학교 마스코트를 졸업시켜라'],
     [paths.login, {}, '로그인'],
     [paths.signup, {}, '회원가입'],
-    [paths.onboarding, { auth: member('UNDER_REVIEW') }, '학적 인증'],
     [paths.terms, {}, '이용약관'],
     [paths.privacy, {}, '개인정보처리방침'],
     [paths.documentCollection, {}, '증명서 수집·이용 동의'],
