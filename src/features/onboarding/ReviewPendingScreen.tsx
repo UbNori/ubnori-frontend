@@ -1,0 +1,72 @@
+import { errorMessage } from '@/shared/api';
+import { Button, LoadingScreen } from '@/shared/ui';
+import { academicStatusOptions } from './academicStatus';
+import { useVerificationStatus } from './statusApi';
+
+const dateTime = new Intl.DateTimeFormat('ko-KR', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Asia/Seoul',
+});
+
+/** 심사 중 화면: 무엇을 신청했는지, 언제쯤 결과가 나오는지 알려 주고, 결과가 나오면 스스로 다음 화면으로 넘어간다. */
+export function ReviewPendingScreen() {
+  const { data, isPending, isError, error, refetch, isRefetching } = useVerificationStatus({
+    poll: true,
+  });
+
+  if (isPending) {
+    return <LoadingScreen />;
+  }
+  if (isError) {
+    return (
+      <main className="ub-page ub-page--narrow ub-stack">
+        <title>심사 중 · 윱놀이</title>
+        <h1>심사 중이에요</h1>
+        <p role="alert" className="ub-form-error">
+          {errorMessage(error)}
+        </p>
+        <Button onClick={() => void refetch()}>다시 시도</Button>
+      </main>
+    );
+  }
+
+  const request = data.request;
+  const status = academicStatusOptions.find((o) => o.value === request?.academicStatus);
+  return (
+    <main className="ub-page ub-page--narrow ub-stack">
+      <title>심사 중 · 윱놀이</title>
+      <h1>심사 중이에요</h1>
+      <p>
+        증명서를 확인하고 있어요. 보통 <strong>24시간 안에</strong> 결과를 이메일로 알려 드려요.
+        결과가 나오면 이 화면이 자동으로 바뀌어요.
+      </p>
+      {request && (
+        <dl className="onb-summary">
+          <div>
+            <dt>학교</dt>
+            <dd>{request.universityName}</dd>
+          </div>
+          <div>
+            <dt>학적 상태</dt>
+            <dd>{status?.label}</dd>
+          </div>
+          <div>
+            <dt>신청한 때</dt>
+            <dd>{dateTime.format(new Date(request.submittedAt))}</dd>
+          </div>
+        </dl>
+      )}
+      <p>
+        기다리는 동안{' '}
+        <a href="/#landing-rules" target="_blank" rel="noopener">
+          윷놀이 규칙
+        </a>
+        을 미리 살펴보세요.
+      </p>
+      <Button variant="secondary" onClick={() => void refetch()} loading={isRefetching}>
+        결과 확인하기
+      </Button>
+    </main>
+  );
+}

@@ -1,0 +1,195 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { routes } from '@/app/router';
+import { AuthProvider } from '@/features/auth/AuthProvider';
+import { api, ApiError, createQueryClient, type AccountStatus } from '@/shared/api';
+import { member, renderRoutes } from '@/test/renderRoutes';
+import { rejectReasonText } from './rejectReason';
+import type { MyVerification, RejectReason } from './statusApi';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  api.session.clear();
+});
+
+const request = (over: Partial<NonNullable<MyVerification['request']>> = {}) => ({
+  id: 5,
+  status: 'SUBMITTED' as const,
+  universityId: 1,
+  universityName: '샘플대학교 한울',
+  academicStatus: 'ON_LEAVE' as const,
+  submittedAt: '2026-11-07T03:00:00Z',
+  reviewedAt: null,
+  rejectReason: null,
+  rejectMemo: null,
+  ...over,
+});
+
+function mockServer(me: MyVerification | ApiError) {
+  return vi.spyOn(api, 'get').mockImplementation(async (path) => {
+    if (path === '/api/verifications/me') {
+      if (me instanceof ApiError) throw me;
+      return me;
+    }
+    if (path === '/api/consents/me') return { allAgreed: true, items: [] };
+    return [];
+  });
+}
+
+describe('심사 중 화면', () => {
+  it('신청 내용과 예상 소요 시간, 규칙 링크를 보여 준다', async () => {
+    mockServer({ accountStatus: 'UNDER_REVIEW', request: request() });
+    renderRoutes('/onboarding', { auth: member('UNDER_REVIEW') });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '심사 중이에요' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('24시간 안에')).toBeInTheDocument();
+    expect(screen.getByText('샘플대학교 한울')).toBeInTheDocument();
+    expect(screen.getByText('휴학')).toBeInTheDocument();
+    // 신청 시각은 한국 시간으로 보여 준다(UTC 03:00 = 서울 12:00)
+    expect(screen.getByText(/2026\. 11\. 7\..*12:00/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '윷놀이 규칙' })).toHaveAttribute(
+      'href',
+      '/#landing-rules',
+    );
+  });
+
+  it('결과 확인하기를 누르면 현황을 다시 받아 온다', async () => {
+    const get = mockServer({ accountStatus: 'UNDER_REVIEW', request: request() });
+    renderRoutes('/onboarding', { auth: member('UNDER_REVIEW') });
+    await screen.findByRole('heading', { name: '심사 중이에요' });
+    get.mockClear();
+
+    await userEvent.click(screen.getByRole('button', { name: '결과 확인하기' }));
+
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith('/api/verifications/me', expect.anything()),
+    );
+  });
+
+  it('결과를 기다리는 동안 30초마다 현황을 다시 확인한다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const get = mockServer({ accountStatus: 'UNDER_REVIEW', request: request() });
+      renderRoutes('/onboarding', { auth: member('UNDER_REVIEW') });
+      await screen.findByRole('heading', { name: '심사 중이에요' });
+      const asked = () =>
+        get.mock.calls.filter(([path]) => path === '/api/verifications/me').length;
+      expect(asked()).toBe(1);
+
+      await vi.advanceTimersByTimeAsync(31_000);
+
+      expect(asked()).toBeGreaterThanOrEqual(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('현황을 불러오지 못하면 오류와 다시 시도 버튼을 보인다', async () => {
+    mockServer(new ApiError(400, 'INVALID_INPUT', '요청을 처리할 수 없습니다.'));
+    renderRoutes('/onboarding', { auth: member('UNDER_REVIEW') });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('요청을 처리할 수 없습니다.');
+    expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
+  });
+
+  it('서버의 계정 상태가 달라졌으면(심사가 끝났으면) 로그인 상태를 서버 기준으로 맞춘다', async () => {
+    mockServer({ accountStatus: 'ACTIVE', request: request({ status: 'APPROVED' }) });
+    api.session.set(member('UNDER_REVIEW'));
+    renderRoutes('/onboarding', { auth: member('UNDER_REVIEW') });
+
+    await waitFor(() => expect(api.session.getAuth()?.accountStatus).toBe('ACTIVE'));
+  });
+
+  it('승인되면 학적 인증 화면에서 로비로 저절로 넘어간다', async () => {
+    mockServer({ accountStatus: 'ACTIVE', request: request({ status: 'APPROVED' }) });
+    vi.spyOn(api, 'restoreSession').mockImplementation(async () => {
+      const auth = member('UNDER_REVIEW');
+      api.session.set(auth);
+      return auth;
+    });
+    const router = createMemoryRouter(routes, { initialEntries: ['/onboarding'] });
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <AuthProvider>
+          <RouterProvider router={router} />
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { level: 1, name: '로비' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/lobby');
+  });
+});
+
+describe('반려 화면', () => {
+  const rejected = (reason: RejectReason, memo: string | null = null): MyVerification => ({
+    accountStatus: 'REJECTED' as AccountStatus,
+    request: request({ status: 'REJECTED', rejectReason: reason, rejectMemo: memo }),
+  });
+
+  it.each(Object.keys(rejectReasonText) as RejectReason[])(
+    '반려 사유 %s를 안내한다',
+    async (reason) => {
+      mockServer(rejected(reason));
+      renderRoutes('/onboarding', { auth: member('REJECTED') });
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: '인증이 반려되었어요' }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(rejectReasonText[reason])).toBeInTheDocument();
+    },
+  );
+
+  it('관리자 메모가 있으면 함께 보여 준다', async () => {
+    mockServer(rejected('OTHER', '학과 직인이 없습니다.'));
+    renderRoutes('/onboarding', { auth: member('REJECTED') });
+
+    expect(await screen.findByText('관리자 메모: 학과 직인이 없습니다.')).toBeInTheDocument();
+  });
+
+  it('다시 신청하기를 누르면 약관 확인을 거쳐 학교 선택부터 다시 시작한다', async () => {
+    mockServer(rejected('UNREADABLE'));
+    renderRoutes('/onboarding', { auth: member('REJECTED') });
+
+    await userEvent.click(await screen.findByRole('button', { name: '다시 신청하기' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '학교와 학적 상태' }),
+    ).toBeInTheDocument();
+  });
+
+  it('다시 신청하려는데 약관 동의가 필요하면 동의 화면부터 보여 준다', async () => {
+    vi.spyOn(api, 'get').mockImplementation(async (path) =>
+      path === '/api/verifications/me'
+        ? rejected('UNREADABLE')
+        : path === '/api/consents/me'
+          ? {
+              allAgreed: false,
+              items: [{ type: 'TERMS_OF_SERVICE', version: 'v2', agreed: false, agreedAt: null }],
+            }
+          : [],
+    );
+    renderRoutes('/onboarding', { auth: member('REJECTED') });
+
+    await userEvent.click(await screen.findByRole('button', { name: '다시 신청하기' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: '약관 동의' })).toBeInTheDocument();
+  });
+});
+
+describe('신청 전 회원', () => {
+  it('현황을 묻지 않고 바로 약관·학교 선택 단계로 간다', async () => {
+    const get = mockServer({ accountStatus: 'PENDING_VERIFICATION', request: null });
+    renderRoutes('/onboarding', { auth: member('PENDING_VERIFICATION') });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '학교와 학적 상태' }),
+    ).toBeInTheDocument();
+    expect(get).not.toHaveBeenCalledWith('/api/verifications/me', expect.anything());
+  });
+});
