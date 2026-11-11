@@ -111,6 +111,11 @@
   font-size: var(--text-md);
 }
 
+.ub-field__textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
 .ub-field__input[aria-invalid='true'] {
   border-color: var(--color-danger);
 }

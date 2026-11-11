@@ -1,6 +1,7 @@
-import { createBrowserRouter, type RouteObject } from 'react-router';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { AdminMfaGate } from '@/features/admin/AdminMfaGate';
-import { AdminPage } from '@/pages/AdminPage';
+import { VerificationDetailPage } from '@/features/admin/verifications/VerificationDetailPage';
+import { VerificationListPage } from '@/features/admin/verifications/VerificationListPage';
 import { GamePage } from '@/pages/GamePage';
 import { LegalPage } from '@/pages/LegalPage';
 import { LandingPage } from '@/pages/LandingPage';
@@ -12,6 +13,7 @@ import { OnboardingPage } from '@/pages/OnboardingPage';
 import { RankingPage } from '@/pages/RankingPage';
 import { SignupPage } from '@/pages/SignupPage';
 import { RootLayout } from './RootLayout';
+import { paths } from './paths';
 import { RouteGuard } from './RouteGuard';
 
 /**
@@ -55,7 +57,20 @@ export const routes: RouteObject[] = [
         element: <RouteGuard access="admin" />,
         children: [
           // 관리자는 비밀번호 로그인에 더해 인증 앱 코드(2단계 인증)까지 마쳐야 안쪽 화면이 열린다.
-          { element: <AdminMfaGate />, children: [{ path: 'admin/*', element: <AdminPage /> }] },
+          {
+            element: <AdminMfaGate />,
+            children: [
+              {
+                path: 'admin',
+                children: [
+                  { index: true, element: <Navigate to={paths.adminVerifications} replace /> },
+                  { path: 'verifications', element: <VerificationListPage /> },
+                  { path: 'verifications/:id', element: <VerificationDetailPage /> },
+                  { path: '*', element: <NotFoundPage /> },
+                ],
+              },
+            ],
+          },
         ],
       },
       { path: '*', element: <NotFoundPage /> },

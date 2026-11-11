@@ -12,4 +12,6 @@ export const paths = {
   ranking: '/ranking',
   me: '/me',
   admin: '/admin',
+  adminVerifications: '/admin/verifications',
+  adminVerification: (id: number | string) => `/admin/verifications/${id}`,
 } as const;
