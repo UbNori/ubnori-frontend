@@ -19,6 +19,12 @@ h3 {
   line-height: var(--leading-tight);
 }
 
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-regular);
+}
+
 h1 {
   font-size: var(--text-xl);
 }

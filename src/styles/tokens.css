@@ -30,7 +30,10 @@
 
   /* 글꼴 */
   --font-sans:
-    system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    'IBM Plex Sans KR', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR',
+    'Malgun Gothic', sans-serif;
+  /* 제목 글꼴(로고와 같은 Black Han Sans). 굵기는 400 하나뿐이다. */
+  --font-display: 'Black Han Sans', var(--font-sans);
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
