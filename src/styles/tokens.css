@@ -32,7 +32,7 @@
   /* 학교 테마. 학교 컬러를 입히지 않은 화면은 남색을 쓴다. SchoolTheme·JacketHeader가 덮어쓴다. */
   --school-primary: var(--color-navy);
   --school-on-primary: var(--color-white);
-  --school-primary-soft: #e8ebf3;
+  --school-primary-soft: #dce3f1;
   --school-focus: var(--color-navy);
 
   /* 글꼴 */

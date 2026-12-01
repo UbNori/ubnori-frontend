@@ -33,6 +33,7 @@
   padding: var(--space-6) var(--space-4);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-lg);
+  background: var(--color-surface);
   color: var(--color-text-muted);
   text-align: center;
 }
@@ -55,6 +56,7 @@
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: inherit;
   text-decoration: none;
 }
@@ -71,6 +73,11 @@
   gap: var(--space-2) var(--space-4);
 }
 
+.adm-row__main > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .adm-row__meta {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
@@ -78,19 +85,23 @@
 
 .adm-badge {
   padding: 0 var(--space-2);
+  /* 흰 카드와 선택 색 위 어디에서도 표시가 보이게 테두리를 둔다. */
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-full);
-  background: var(--color-info-soft);
+  background: var(--school-primary-soft);
   color: var(--color-info);
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
 }
 
 .adm-badge--approved {
+  border-color: transparent;
   background: var(--color-success-soft);
   color: var(--color-success);
 }
 
 .adm-badge--rejected {
+  border-color: transparent;
   background: var(--color-danger-soft);
   color: var(--color-danger);
 }
@@ -146,7 +157,7 @@
 
 .adm-doc[aria-pressed='true'] {
   border-color: var(--color-navy);
-  background: var(--color-info-soft);
+  background: var(--school-primary-soft);
 }
 
 .adm-dup {

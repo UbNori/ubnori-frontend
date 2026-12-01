@@ -44,6 +44,19 @@ describe('색 토큰', () => {
     expect(contrastRatio(token(fg), token(bg))).toBeGreaterThanOrEqual(min);
   });
 
+  // 선택한 칸의 옅은 배경은 흰 카드와도, 화면 바탕과도 눈에 띄게 달라야 선택이 보인다.
+  it.each([
+    ['--color-surface', 1.2],
+    ['--color-bg', 1.05],
+  ] as const)('선택한 칸의 옅은 배경은 %s와 구별된다', (around, min) => {
+    expect(contrastRatio(token('--school-primary-soft'), token(around))).toBeGreaterThanOrEqual(
+      min,
+    );
+    expect(
+      contrastRatio(token('--color-text'), token('--school-primary-soft')),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('학교 색이 없으면 남색을 쓴다', () => {
     expect(token('--school-primary')).toBe('#14213d');
   });
