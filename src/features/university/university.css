@@ -8,8 +8,3 @@
   border-radius: var(--radius-full);
   object-fit: cover;
 }
-
-.ub-school-badge--fallback {
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-}
