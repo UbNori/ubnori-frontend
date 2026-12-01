@@ -54,7 +54,7 @@ src/
 │   ├── api/      서버 통신 (api 클라이언트, ApiError, 로그인 세션, QueryClient)
 │   ├── config/   환경변수
 │   ├── theme/    학교 컬러 테마 (SchoolTheme, 글자색 대비 계산)
-│   └── ui/       공통 컴포넌트 (Button, TextField, Modal, Toast, Spinner)
+│   └── ui/       공통 컴포넌트 (Button, TextField, Modal, Toast, Spinner, JacketHeader, SchoolPatch)
 ├── styles/       디자인 토큰(tokens.css)과 기본 스타일(base.css)
 ├── assets/brand/ 로고 SVG (사용 규칙은 docs/brand.md)
 └── test/         테스트 공통 설정
@@ -81,10 +81,16 @@ src/
 
 ## 디자인 시스템
 
-- **값은 토큰으로만 쓴다.** 색·글꼴·간격·모양은 `src/styles/tokens.css`의 변수(`var(--space-4)` 등)로 정하고, 컴포넌트 CSS(`src/shared/ui/ui.css`)에 값을 직접 쓰지 않는다. 클래스 이름은 `ub-` 접두사.
-- **학교 컬러**: 학교 컬러가 필요한 화면은 `<SchoolTheme primaryColor={university.primaryColor}>`로 감싼다. `--school-primary`(주 버튼 등), `--school-on-primary`(그 위 글자색), `--school-primary-soft`(옅은 배경)가 바뀐다. 글자색은 흰색·남색·검정 중 **대비 4.5:1 이상**이 되는 쪽이 자동으로 정해진다. 감싸지 않으면 브랜드 주홍을 쓴다.
+방향은 **과잠(학과 점퍼)과 와펜**이다. 설계는 `docs/superpowers/specs/2026-12-01-design-apply-design.md`.
+
+- **값은 토큰으로만 쓴다.** 색·글꼴·간격·모양은 `src/styles/tokens.css`의 변수(`var(--space-4)` 등)로 정하고, 컴포넌트 CSS(`src/shared/ui/*.css`)에 색값을 직접 쓰지 않는다. 클래스 이름은 `ub-` 접두사. 색 조합의 대비(글자 4.5:1, 큰 글씨·입력 테두리 3:1)는 `tokens.test.ts`가 지킨다. 화면 바탕은 `--color-bg`, 카드·입력·창은 `--color-surface`.
+- **글꼴**: 제목은 `--font-display`(Black Han Sans, 굵기 400 하나), 본문은 `--font-sans`(IBM Plex Sans KR 400·700). `@fontsource` 패키지로 앱에 담아 외부 글꼴 서버를 부르지 않고, 글자 묶음별로 나뉘어 있어 화면에 쓰인 것만 받는다. 두께를 늘리면 받는 크기가 늘어난다.
+- **버튼 종류**: `primary`(남색, 학교 테마 안에서는 학교 색), `brand`(주홍, **가입 전 화면의 주요 버튼만**), `secondary`, `danger`.
+- **과잠 머리** `<JacketHeader title schoolColor back steps />`: 남색 또는 학교 색 머리. 첫 화면으로 가는 로고, 제목(h1), 뒤로 가기, 단계 표시를 담는다. 머리 안의 초점 테두리는 머리 글자색이다. 화면이 자기 머리를 그리면 라우트에 `handle: { ownHeader: true }`를 줘서 공통 머리를 끈다. 모든 화면이 옮겨 가면 공통 머리는 없앤다.
+- **와펜** `<SchoolPatch letter color variant />`: 학교 첫 글자를 얹은 원. `home`(학교 색 바탕), `pending`(점선, 심사 중). 마스코트 그림이 있으면 `SchoolBadge`가 그림을 먼저 보여 준다.
+- **학교 컬러**: 학교 컬러가 필요한 화면은 `<SchoolTheme primaryColor={university.primaryColor}>`로 감싼다. `--school-primary`(주 버튼 등), `--school-on-primary`(그 위 글자색), `--school-primary-soft`(옅은 배경)가 바뀐다. 글자색은 흰색·남색·검정 중 **대비 4.5:1 이상**이 되는 쪽이 자동으로 정해진다. 감싸지 않으면 남색을 쓴다.
 - 컴포넌트는 `@/shared/ui`에서 가져온다. 토스트는 앱 최상단(`RootLayout`)에 `ToastProvider`가 있어 어디서든 `useToast().show('메시지', 'success' | 'error' | 'info')`로 쓴다.
-- **모바일 우선**: 기본 스타일이 모바일 기준이고 `40rem`(640px) 이상에서 넓게 조정한다. 버튼·입력은 터치하기 편한 최소 높이(2.75rem)를 지키고, 입력 글자는 16px 이상(iOS 확대 방지).
+- **모바일 우선**: 기본 스타일이 모바일 기준이고 `40rem`(640px) 이상에서 넓게 조정한다. 버튼·입력은 터치하기 편한 최소 높이(2.75rem)를 지키고, 입력 글자는 16px 이상(iOS 확대 방지). 한글은 띄어쓰기에서 줄을 바꾼다.
 - 화면 본문은 `<main className="ub-page">`(넓은 화면 최대 64rem), 가입·로그인처럼 좁은 화면은 `ub-page ub-page--narrow`.
 
 ## 서버 통신

@@ -113,7 +113,7 @@
 }
 
 .ub-field__input {
-  min-height: var(--tap-size);
+  min-height: 3rem;
   padding: var(--space-2) var(--space-3);
   border: 2px solid var(--color-border-input);
   border-radius: var(--radius-md);
@@ -208,7 +208,9 @@
 
 .ub-modal__title {
   margin: 0 0 var(--space-3);
-  font-size: var(--text-lg);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-regular);
 }
 
 .ub-modal__actions {
@@ -242,6 +244,8 @@
 }
 
 .ub-toast--info {
+  /* 흰 바탕이라 화면 위에서 구별되게 테두리를 둔다. */
+  border: 1px solid var(--color-border);
   background: var(--color-info-soft);
   color: var(--color-info);
 }
