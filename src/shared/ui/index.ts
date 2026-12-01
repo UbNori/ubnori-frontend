@@ -1,6 +1,7 @@
 export { Button } from './Button';
 export { Checkbox } from './Checkbox';
 export { ButtonLink } from './ButtonLink';
+export { JacketHeader } from './JacketHeader';
 export { Modal } from './Modal';
 export { LoadingScreen, Spinner } from './Spinner';
 export { TextArea } from './TextArea';

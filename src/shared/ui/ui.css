@@ -275,27 +275,11 @@
 }
 
 /* 레이아웃 */
-.ub-header {
-  border-bottom: 1px solid var(--color-border);
-}
-
-.ub-header__inner,
 .ub-page {
   width: 100%;
   max-width: var(--container-wide);
   margin: 0 auto;
   padding-inline: var(--space-4);
-}
-
-.ub-header__inner {
-  display: flex;
-  align-items: center;
-  min-height: 3.5rem;
-}
-
-.ub-header__logo {
-  display: block;
-  height: 2rem;
 }
 
 .ub-page {
@@ -314,7 +298,6 @@
 }
 
 @media (min-width: 40rem) {
-  .ub-header__inner,
   .ub-page {
     padding-inline: var(--space-6);
   }

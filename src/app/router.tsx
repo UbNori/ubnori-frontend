@@ -13,8 +13,12 @@ import { OnboardingPage } from '@/pages/OnboardingPage';
 import { RankingPage } from '@/pages/RankingPage';
 import { SignupPage } from '@/pages/SignupPage';
 import { RootLayout } from './RootLayout';
+import type { RouteHandle } from './routeHandle';
 import { paths } from './paths';
 import { RouteGuard } from './RouteGuard';
+
+/** 자기 과잠 머리를 그리는 화면. */
+const ownHeader = { ownHeader: true } satisfies RouteHandle;
 
 /**
  * 화면 구성. 접근 수준별로 RouteGuard로 묶는다(계정 상태에 따른 이동 규칙은 features/auth/access.ts).
@@ -46,10 +50,10 @@ export const routes: RouteObject[] = [
       {
         element: <RouteGuard access="active" />,
         children: [
-          { path: 'lobby', element: <LobbyPage /> },
-          { path: 'game/:gameId', element: <GamePage /> },
-          { path: 'ranking', element: <RankingPage /> },
-          { path: 'me', element: <MyPage /> },
+          { path: 'lobby', element: <LobbyPage />, handle: ownHeader },
+          { path: 'game/:gameId', element: <GamePage />, handle: ownHeader },
+          { path: 'ranking', element: <RankingPage />, handle: ownHeader },
+          { path: 'me', element: <MyPage />, handle: ownHeader },
         ],
       },
       // 관리자만
