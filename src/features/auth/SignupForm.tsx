@@ -121,7 +121,7 @@ export function SignupForm() {
           {formError}
         </p>
       )}
-      <Button type="submit" fullWidth loading={mutation.isPending}>
+      <Button type="submit" variant="brand" fullWidth loading={mutation.isPending}>
         가입하기
       </Button>
       <p className="ub-form-footer">

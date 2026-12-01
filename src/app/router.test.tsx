@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { member, renderRoutes } from '@/test/renderRoutes';
 import { paths } from './paths';
@@ -47,6 +47,25 @@ describe('라우팅', () => {
     renderRoutes(paths.login);
 
     expect(document.title).toBe('로그인 · 윱놀이');
+  });
+
+  // 공통 머리와 화면 자체 머리가 겹치거나, 둘 다 빠지지 않아야 한다.
+  it.each([
+    [paths.lobby, admin],
+    [paths.game('abc-123'), admin],
+    [paths.login, {}],
+  ])('%s 화면에는 첫 화면으로 가는 로고 링크가 하나다', (path, who) => {
+    renderRoutes(path, who);
+
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+  });
+
+  it('자리표시 화면의 제목은 과잠 머리 안에 있다', () => {
+    renderRoutes(paths.lobby, admin);
+
+    expect(
+      within(screen.getByRole('banner')).getByRole('heading', { level: 1, name: '로비' }),
+    ).toBeInTheDocument();
   });
 
   it('화면 주소 상수가 실제 라우트와 맞는다', () => {

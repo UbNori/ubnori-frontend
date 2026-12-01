@@ -42,6 +42,7 @@
   padding: var(--space-2) var(--space-3);
   border: 2px solid var(--color-border);
   border-radius: var(--radius-md);
+  background: var(--color-surface);
   cursor: pointer;
 }
 
@@ -73,9 +74,12 @@
   font-size: var(--text-md);
 }
 
+/* 서버에서 오는 긴 이름은 띄어쓰기가 없어도 칸 안에서 줄을 바꾼다. flex 항목은 min-width를 풀어야 줄어든다. */
 .onb-school__text {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .onb-school__name {
@@ -152,6 +156,7 @@
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .onb-file__head {
@@ -198,6 +203,7 @@
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .onb-summary div {
@@ -207,10 +213,13 @@
 }
 
 .onb-summary dt {
+  flex: none;
   color: var(--color-text-muted);
 }
 
 .onb-summary dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin: 0;
   font-weight: var(--weight-bold);
   text-align: right;

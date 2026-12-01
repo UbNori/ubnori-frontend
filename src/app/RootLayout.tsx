@@ -1,21 +1,20 @@
-import { Link, Outlet } from 'react-router';
-import logo from '@/assets/brand/ubnori-wordmark.svg';
-import { ToastProvider } from '@/shared/ui';
-import { paths } from './paths';
+import { Outlet, useMatches } from 'react-router';
+import { JacketHeader, ToastProvider } from '@/shared/ui';
+import type { RouteHandle } from './routeHandle';
 import { SessionNotices } from './SessionNotices';
 
-/** 모든 화면을 감싸는 틀: 공통 헤더와 토스트. 로그인 상태에 따른 헤더 메뉴는 해당 이슈에서 더한다. */
+/**
+ * 모든 화면을 감싸는 틀: 공통 머리와 토스트. 자기 머리가 있는 화면(라우트의 ownHeader)에서는 공통 머리를 그리지 않는다. 화면들이
+ * 모두 자기 머리를 갖게 되면 공통 머리는 없앤다. 로그인 상태에 따른 머리 메뉴는 해당 이슈에서 더한다.
+ */
 export function RootLayout() {
+  const ownHeader = useMatches().some(
+    (match) => (match.handle as RouteHandle | undefined)?.ownHeader,
+  );
   return (
     <ToastProvider>
       <SessionNotices />
-      <header className="ub-header">
-        <div className="ub-header__inner">
-          <Link to={paths.home} aria-label="윱놀이 홈">
-            <img src={logo} alt="" className="ub-header__logo" />
-          </Link>
-        </div>
-      </header>
+      {!ownHeader && <JacketHeader />}
       <Outlet />
     </ToastProvider>
   );
