@@ -1,0 +1,31 @@
+/* 약관 본문. 긴 글이라 흰 카드에 본문 글꼴로 둔다. */
+.legal-date {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.ub-legal {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.ub-legal h2 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+}
+
+.ub-legal section:first-child h2 {
+  margin-top: 0;
+}
+
+.ub-legal p,
+.ub-legal ul {
+  margin-block: var(--space-2);
+}
+
+.ub-legal ul {
+  padding-left: var(--space-6);
+}

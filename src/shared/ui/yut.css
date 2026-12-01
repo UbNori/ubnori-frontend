@@ -1,0 +1,27 @@
+/* 장식용 윷가락 SVG의 칠 */
+.ub-yut-face {
+  fill: var(--color-yut-light);
+}
+
+.ub-yut-back {
+  fill: var(--color-yut-dark);
+}
+
+.ub-yut-grain {
+  fill: none;
+  stroke: var(--color-yut-grain);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.ub-yut-mark {
+  fill: none;
+  stroke: var(--color-navy);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.ub-yut-outline {
+  stroke: var(--color-navy);
+  stroke-width: 2;
+}

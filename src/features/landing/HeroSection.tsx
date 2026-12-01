@@ -1,8 +1,8 @@
 import { paths } from '@/app/paths';
 import { homePathFor } from '@/features/auth/access';
 import { useAuth } from '@/features/auth/authContext';
-import sticksLockup from '@/assets/brand/ubnori-sticks-lockup.svg';
-import { ButtonLink } from '@/shared/ui';
+import { ButtonLink, JacketHeader } from '@/shared/ui';
+import { HeroArt } from './HeroArt';
 
 function Actions() {
   const { status, auth } = useAuth();
@@ -24,7 +24,7 @@ function Actions() {
   return (
     <div className="landing-actions">
       <ButtonLink to={paths.signup} variant="brand">
-        가입하고 시작하기
+        가입하고 우리 학교로 뛰기
       </ButtonLink>
       <ButtonLink to={paths.login} variant="secondary">
         로그인
@@ -33,16 +33,39 @@ function Actions() {
   );
 }
 
-export function HeroSection() {
+/** 말이 하나 날 때마다 한 학년씩 올라 다섯 번째가 졸업이다. */
+const GRADES = ['1학년', '2학년', '3학년', '4학년', '졸업'];
+
+/** 첫 화면의 머리: 큰 제목과 장식 그림. */
+export function HeroHeader() {
   return (
-    <section className="landing-hero" aria-labelledby="landing-title">
-      <img src={sticksLockup} alt="" className="landing-hero__logo" />
-      <h1 id="landing-title">우리 학교 마스코트를 졸업시켜라</h1>
+    <JacketHeader
+      layout="hero"
+      title={
+        <>
+          우리 학교 이름 걸고, <br />윷 한 판
+        </>
+      }
+    >
+      <HeroArt />
+    </JacketHeader>
+  );
+}
+
+/** 머리 아래의 한 줄 소개, 진급 순서, 가입·로그인(또는 이어가기) 버튼. */
+export function HeroIntro() {
+  return (
+    <section className="landing-hero" aria-label="윱놀이 소개">
       <p className="landing-hero__lead">
-        학적 인증을 마친 대학 구성원만 참여하는 대학교 대항전 온라인 윷놀이.
-        <br />말 4마리를 먼저 모두 졸업시키는 학교가 이겨요.
+        말이 하나 날 때마다 한 학년. 넷을 먼저 내면 <strong>졸업</strong>, 우리 학교의 승리예요.
       </p>
+      <ol className="landing-grades" aria-label="진급 순서">
+        {GRADES.map((grade) => (
+          <li key={grade}>{grade}</li>
+        ))}
+      </ol>
       <Actions />
+      <p className="landing-hero__note">학적 인증을 마친 대학 구성원만 참여할 수 있어요.</p>
     </section>
   );
 }

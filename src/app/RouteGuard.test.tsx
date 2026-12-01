@@ -15,6 +15,19 @@ describe('라우트 가드', () => {
     expect(router.state.location.pathname).toBe('/lobby');
   });
 
+  // 자기 머리를 그리는 화면은 공통 머리가 꺼져 있어, 기다리는 동안에도 머리가 있어야 한다.
+  it('복원하는 동안에도 머리(첫 화면 링크)가 하나 있다', () => {
+    renderRoutes('/lobby', { status: 'loading' });
+
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+  });
+
+  it('공통 머리를 쓰는 화면은 복원하는 동안 머리가 두 개가 되지 않는다', () => {
+    renderRoutes('/onboarding', { status: 'loading' });
+
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+  });
+
   it('비회원이 보호된 화면에 가면 로그인 화면으로 보내고, 원래 가려던 화면을 기억한다', () => {
     const router = renderRoutes('/ranking?week=3');
 
@@ -61,7 +74,7 @@ describe('라우트 가드', () => {
   it('랜딩과 404는 누구나 볼 수 있다', () => {
     renderRoutes('/');
     expect(
-      screen.getByRole('heading', { level: 1, name: '우리 학교 마스코트를 졸업시켜라' }),
+      screen.getByRole('heading', { level: 1, name: '우리 학교 이름 걸고, 윷 한 판' }),
     ).toBeInTheDocument();
   });
 });

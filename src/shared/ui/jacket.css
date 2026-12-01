@@ -103,8 +103,37 @@
   );
 }
 
+/* 가운데 모양(로그인): 큰 로고를 가운데에 둔다. */
+.ub-jacket--centered .ub-jacket__inner {
+  align-items: center;
+  padding-block: var(--space-8) var(--space-4);
+  text-align: center;
+}
+
+.ub-jacket--centered .ub-jacket__home {
+  align-self: center;
+}
+
+.ub-jacket--centered .ub-jacket__logo {
+  height: 6.25rem;
+}
+
+/* 첫 화면 모양 */
+.ub-jacket--hero .ub-jacket__logo {
+  height: 4.5rem;
+}
+
+.ub-jacket--hero .ub-jacket__title {
+  font-size: var(--text-hero);
+  line-height: 1.18;
+}
+
 @media (min-width: 40rem) {
   .ub-jacket__inner {
     padding-inline: var(--space-6);
+  }
+
+  .ub-jacket--hero .ub-jacket__title {
+    font-size: var(--text-hero-wide);
   }
 }

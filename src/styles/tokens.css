@@ -20,6 +20,10 @@
   /* 채운 버튼 아래 두께감 (과잠 밑단) */
   --color-hem-navy: #070d1c;
   --color-hem-vermilion: #a93a1c;
+  /* 장식용 윷가락 */
+  --color-yut-light: #f7e7c1;
+  --color-yut-dark: #c99a55;
+  --color-yut-grain: #a87b3b;
 
   /* 의미 색 (글자 대비 4.5:1 이상. tokens.test.ts가 지킨다) */
   --color-danger: #c4271a;
@@ -47,6 +51,9 @@
   --text-lg: 1.25rem;
   --text-xl: 1.5rem;
   --text-2xl: 2rem;
+  /* 첫 화면 제목. 좁은 휴대폰에서도 "우리 학교 이름 걸고,"가 한 줄에 들어가게 화면 폭에 맞춘다. */
+  --text-hero: clamp(2rem, 10.5vw, 2.625rem);
+  --text-hero-wide: 3.25rem;
   --weight-regular: 400;
   --weight-bold: 700;
   --leading-tight: 1.3;

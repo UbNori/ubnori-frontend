@@ -10,10 +10,13 @@ export function ClosingSection() {
   }
   return (
     <section className="landing-closing" aria-labelledby="landing-closing">
-      <h2 id="landing-closing">우리 학교의 이름으로 던질 준비 되셨나요?</h2>
-      <ButtonLink to={paths.signup} variant="brand">
-        가입하고 시작하기
-      </ButtonLink>
+      <div className="ub-jacket__hem" aria-hidden="true" />
+      <div className="landing-closing__body">
+        <h2 id="landing-closing">우리 학교의 이름으로 던질 준비 되셨나요?</h2>
+        <ButtonLink to={paths.signup} variant="brand">
+          가입하고 시작하기
+        </ButtonLink>
+      </div>
     </section>
   );
 }

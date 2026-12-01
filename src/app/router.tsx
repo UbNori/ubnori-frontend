@@ -29,16 +29,20 @@ export const routes: RouteObject[] = [
     element: <RootLayout />,
     children: [
       // 누구나
-      { index: true, element: <LandingPage /> },
-      { path: 'terms', element: <LegalPage type="TERMS_OF_SERVICE" /> },
-      { path: 'privacy', element: <LegalPage type="PRIVACY_POLICY" /> },
-      { path: 'document-collection', element: <LegalPage type="DOCUMENT_COLLECTION" /> },
+      { index: true, element: <LandingPage />, handle: ownHeader },
+      { path: 'terms', element: <LegalPage type="TERMS_OF_SERVICE" />, handle: ownHeader },
+      { path: 'privacy', element: <LegalPage type="PRIVACY_POLICY" />, handle: ownHeader },
+      {
+        path: 'document-collection',
+        element: <LegalPage type="DOCUMENT_COLLECTION" />,
+        handle: ownHeader,
+      },
       // 비회원만. 로그인한 사람은 상태에 맞는 화면으로 보낸다.
       {
         element: <RouteGuard access="guest" />,
         children: [
-          { path: 'login', element: <LoginPage /> },
-          { path: 'signup', element: <SignupPage /> },
+          { path: 'login', element: <LoginPage />, handle: ownHeader },
+          { path: 'signup', element: <SignupPage />, handle: ownHeader },
         ],
       },
       // 로그인한 사람 누구나(인증 전 포함). 이미 인증을 마친 사람은 로비로 보낸다.
@@ -70,14 +74,15 @@ export const routes: RouteObject[] = [
                   { index: true, element: <Navigate to={paths.adminVerifications} replace /> },
                   { path: 'verifications', element: <VerificationListPage /> },
                   { path: 'verifications/:id', element: <VerificationDetailPage /> },
-                  { path: '*', element: <NotFoundPage /> },
+                  // 관문의 인증 화면은 공통 머리를 쓰므로, 여기서는 404가 자기 머리를 그리지 않는다.
+                  { path: '*', element: <NotFoundPage withHeader={false} /> },
                 ],
               },
             ],
           },
         ],
       },
-      { path: '*', element: <NotFoundPage /> },
+      { path: '*', element: <NotFoundPage />, handle: ownHeader },
     ],
   },
 ];

@@ -1,12 +1,11 @@
 import { Fragment } from 'react';
 import type { LegalDocument } from './documents';
+import './legal.css';
 
-/** 약관 본문. `- `로 시작하는 줄은 이어진 것끼리 묶어 목록으로 그린다. */
+/** 약관 본문(제목과 시행일은 화면의 머리가 보여 준다). `- `로 시작하는 줄은 이어진 것끼리 묶어 목록으로 그린다. */
 export function LegalDocumentView({ document }: { document: LegalDocument }) {
   return (
     <article className="ub-legal">
-      <h1>{document.title}</h1>
-      <p className="ub-legal__date">시행일 {document.effectiveDate}</p>
       {document.sections.map((section) => (
         <section key={section.heading}>
           <h2>{section.heading}</h2>

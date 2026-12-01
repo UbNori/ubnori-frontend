@@ -326,21 +326,6 @@
   color: var(--color-text-muted);
 }
 
-/* 약관 본문 */
-.ub-legal h1 {
-  margin-bottom: var(--space-1);
-}
-
-.ub-legal__date {
-  margin-top: 0;
-  color: var(--color-text-muted);
-}
-
-.ub-legal h2 {
-  margin-top: var(--space-6);
-  font-size: var(--text-lg);
-}
-
 .ub-divider {
   width: 100%;
   margin: 0;

@@ -1,6 +1,6 @@
-import { Outlet, useMatches } from 'react-router';
+import { Outlet } from 'react-router';
 import { JacketHeader, ToastProvider } from '@/shared/ui';
-import type { RouteHandle } from './routeHandle';
+import { useOwnHeader } from './routeHandle';
 import { SessionNotices } from './SessionNotices';
 
 /**
@@ -8,9 +8,7 @@ import { SessionNotices } from './SessionNotices';
  * 모두 자기 머리를 갖게 되면 공통 머리는 없앤다. 로그인 상태에 따른 머리 메뉴는 해당 이슈에서 더한다.
  */
 export function RootLayout() {
-  const ownHeader = useMatches().some(
-    (match) => (match.handle as RouteHandle | undefined)?.ownHeader,
-  );
+  const ownHeader = useOwnHeader();
   return (
     <ToastProvider>
       <SessionNotices />
