@@ -91,8 +91,8 @@
   font-size: 64px;
 }
 
-/* 넓은 화면에서는 제목과 그림을 나란히 둔다. */
-@media (min-width: 40rem) {
+/* 넓은 화면에서는 제목과 그림을 나란히 둔다. 그보다 좁으면 제목 칸이 모자라 "걸고,"만 다음 줄로 밀린다. */
+@media (min-width: 64rem) {
   .ub-jacket--hero .ub-jacket__inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 21.375rem);
@@ -135,48 +135,69 @@
 
 .landing-cards {
   display: grid;
-  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.landing-card {
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-muted);
-}
-
 .landing-card h3 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-lg);
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
 }
 
 .landing-card p {
   margin: 0;
 }
 
-/* 규칙 단계에는 번호를 붙인다 */
+/* 게임 소개: 좁은 화면에서는 흰 판 하나에 구분선 */
+.landing-cards:not(.landing-steps) {
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.landing-cards:not(.landing-steps) .landing-card {
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.landing-cards:not(.landing-steps) .landing-card:last-child {
+  border-bottom: 0;
+}
+
+/* 놀이 방법: 남색 판에 금색 단계 이름 */
 .landing-steps {
-  counter-reset: step;
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-navy);
+  color: var(--color-white);
 }
 
 .landing-steps .landing-card {
-  counter-increment: step;
+  padding-block: var(--space-4);
+  border-bottom: 2px dashed color-mix(in srgb, currentcolor 40%, transparent);
 }
 
-.landing-steps .landing-card h3::before {
-  content: counter(step) '. ';
-  color: var(--school-primary);
+.landing-steps .landing-card:last-child {
+  border-bottom: 0;
 }
 
+.landing-steps .landing-card h3 {
+  color: var(--color-gold);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-regular);
+}
+
+/* 참여 학교: 흰 판에 와펜을 늘어놓는다 */
 .landing-schools {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
   gap: var(--space-3);
   margin: 0;
-  padding: 0;
+  padding: var(--space-4) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
   list-style: none;
 }
 
@@ -185,33 +206,34 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-1);
-  padding: var(--space-4) var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  min-width: 0;
+  /* 서버에서 오는 긴 이름은 띄어쓰기가 없어도 칸 안에서 줄을 바꾼다. */
+  overflow-wrap: anywhere;
   text-align: center;
 }
 
 .landing-school__name {
+  font-size: var(--text-sm);
   font-weight: var(--weight-bold);
 }
 
 .landing-school__mascot {
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
 }
 
 .landing-state {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-3);
   margin: 0;
-  padding: var(--space-4);
-  border: 1px dashed var(--color-border);
+  padding: var(--space-6) var(--space-4);
+  border: 2px dashed var(--color-border-input);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   color: var(--color-text-muted);
+  text-align: center;
 }
 
 .landing-ranking {
@@ -246,25 +268,47 @@
   font-weight: var(--weight-bold);
 }
 
+/* 마무리: 남색 판 위에 과잠 밑단. 좁은 화면에서는 화면 폭을 꽉 채운다. */
 .landing-closing {
+  margin: 0 calc(var(--space-4) * -1) calc(var(--space-6) * -1);
+  overflow: hidden;
+  background: var(--color-navy);
+  color: var(--color-white);
+  text-align: center;
+}
+
+.landing-closing__body {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-8) var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--color-navy);
-  color: var(--color-white);
-  text-align: center;
 }
 
 .landing-closing h2 {
   margin: 0;
 }
 
+/* 남색 바탕에서는 초점 테두리를 버튼 글자색(흰색)으로 해야 보인다. */
+.landing-closing :focus-visible {
+  outline-color: currentcolor;
+}
+
 @media (min-width: 40rem) {
   .landing-cards {
     grid-template-columns: repeat(2, 1fr);
+    column-gap: var(--space-6);
+  }
+
+  /* 여러 열에서는 아래 구분선이 어색해 간격으로만 나눈다. */
+  .landing-cards:not(.landing-steps) .landing-card,
+  .landing-steps .landing-card {
+    border-bottom: 0;
+  }
+
+  .landing-closing {
+    margin: 0;
+    border-radius: var(--radius-lg);
   }
 }
 

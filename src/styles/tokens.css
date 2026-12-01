@@ -51,7 +51,8 @@
   --text-lg: 1.25rem;
   --text-xl: 1.5rem;
   --text-2xl: 2rem;
-  --text-hero: 2.625rem; /* 첫 화면 제목 */
+  /* 첫 화면 제목. 좁은 휴대폰에서도 "우리 학교 이름 걸고,"가 한 줄에 들어가게 화면 폭에 맞춘다. */
+  --text-hero: clamp(2rem, 10.5vw, 2.625rem);
   --text-hero-wide: 3.25rem;
   --weight-regular: 400;
   --weight-bold: 700;
