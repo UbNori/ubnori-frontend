@@ -141,7 +141,8 @@ describe('학교와 학적 상태 선택', () => {
     openSchoolStep();
     const radio = await screen.findByLabelText(/샘플대학교 한울/);
     const themed = radio.closest('form')?.parentElement as HTMLElement;
-    expect(themed.style.getPropertyValue('--school-primary')).toBe('#e4572e');
+    // 고르기 전에는 테마를 덮지 않고 토큰의 기본색(남색)을 쓴다.
+    expect(themed.style.getPropertyValue('--school-primary')).toBe('');
 
     await userEvent.click(radio);
 

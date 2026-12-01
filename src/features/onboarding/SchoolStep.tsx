@@ -42,7 +42,7 @@ export function SchoolStep({ initial, onNext }: SchoolStepProps) {
       <title>학교와 학적 상태 · 윱놀이</title>
       <h1>학교와 학적 상태</h1>
       <p>소속 학교를 찾아 고르고, 지금의 학적 상태를 알려 주세요.</p>
-      <SchoolTheme primaryColor={school?.primaryColor ?? '#e4572e'}>
+      <SchoolTheme primaryColor={school?.primaryColor ?? ''}>
         <form className="ub-stack" onSubmit={submit} noValidate>
           <fieldset
             className="onb-fieldset"
