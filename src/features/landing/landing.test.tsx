@@ -50,6 +50,10 @@ describe('랜딩 소개', () => {
       '/signup',
     );
     expect(screen.getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login');
+    // 가입 전 화면의 가입 버튼은 주홍(brand)이다.
+    for (const link of screen.getAllByRole('link', { name: '가입하고 시작하기' })) {
+      expect(link).toHaveClass('ub-btn--brand');
+    }
   });
 
   it('인증을 마친 회원에게는 로비로 가는 링크만 보여 준다', () => {

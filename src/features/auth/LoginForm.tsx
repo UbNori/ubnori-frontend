@@ -76,7 +76,7 @@ export function LoginForm() {
           {formError}
         </p>
       )}
-      <Button type="submit" fullWidth loading={mutation.isPending}>
+      <Button type="submit" variant="brand" fullWidth loading={mutation.isPending}>
         로그인
       </Button>
       <p className="ub-form-footer">

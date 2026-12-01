@@ -31,6 +31,12 @@ describe('Button', () => {
     expect(button).toHaveAttribute('aria-busy', 'true');
   });
 
+  it('brand 종류는 가입 전 화면용 모양을 쓴다', () => {
+    render(<Button variant="brand">가입하기</Button>);
+
+    expect(screen.getByRole('button', { name: '가입하기' })).toHaveClass('ub-btn', 'ub-btn--brand');
+  });
+
   it('폼 안에서 기본은 제출 버튼이 아니다', () => {
     render(<Button>취소</Button>);
 

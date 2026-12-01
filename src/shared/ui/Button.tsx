@@ -2,7 +2,8 @@ import type { ButtonHTMLAttributes } from 'react';
 import { Spinner } from './Spinner';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'danger';
+  /** brand는 가입 전 화면의 주요 버튼(주홍). primary는 남색이고, 학교 테마 안에서는 학교 색이다. */
+  variant?: 'primary' | 'brand' | 'secondary' | 'danger';
   /** 처리 중. 누를 수 없게 막고 스피너를 보여 준다(중복 제출 방지). */
   loading?: boolean;
   fullWidth?: boolean;

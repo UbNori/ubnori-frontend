@@ -23,7 +23,9 @@ function Actions() {
   }
   return (
     <div className="landing-actions">
-      <ButtonLink to={paths.signup}>가입하고 시작하기</ButtonLink>
+      <ButtonLink to={paths.signup} variant="brand">
+        가입하고 시작하기
+      </ButtonLink>
       <ButtonLink to={paths.login} variant="secondary">
         로그인
       </ButtonLink>
