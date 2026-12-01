@@ -37,8 +37,8 @@ export const routes: RouteObject[] = [
       {
         element: <RouteGuard access="guest" />,
         children: [
-          { path: 'login', element: <LoginPage /> },
-          { path: 'signup', element: <SignupPage /> },
+          { path: 'login', element: <LoginPage />, handle: ownHeader },
+          { path: 'signup', element: <SignupPage />, handle: ownHeader },
         ],
       },
       // 로그인한 사람 누구나(인증 전 포함). 이미 인증을 마친 사람은 로비로 보낸다.

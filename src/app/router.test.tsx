@@ -13,7 +13,7 @@ describe('라우팅', () => {
   it.each([
     [paths.home, {}, '우리 학교 마스코트를 졸업시켜라'],
     [paths.login, {}, '로그인'],
-    [paths.signup, {}, '회원가입'],
+    [paths.signup, {}, '입학 원서 쓰기'],
     [paths.terms, {}, '이용약관'],
     [paths.privacy, {}, '개인정보처리방침'],
     [paths.documentCollection, {}, '증명서 수집·이용 동의'],
@@ -54,6 +54,7 @@ describe('라우팅', () => {
     [paths.lobby, admin],
     [paths.game('abc-123'), admin],
     [paths.login, {}],
+    [paths.signup, {}],
   ])('%s 화면에는 첫 화면으로 가는 로고 링크가 하나다', (path, who) => {
     renderRoutes(path, who);
 
@@ -66,6 +67,29 @@ describe('라우팅', () => {
     expect(
       within(screen.getByRole('banner')).getByRole('heading', { level: 1, name: '로비' }),
     ).toBeInTheDocument();
+  });
+
+  it('로그인 화면의 머리에는 숨긴 제목 "로그인"과 시안의 인사말이 있다', () => {
+    renderRoutes(paths.login);
+    const banner = within(screen.getByRole('banner'));
+
+    expect(banner.getByRole('heading', { level: 1, name: '로그인' })).toHaveClass(
+      'ub-visually-hidden',
+    );
+    expect(banner.getByText('오늘도 우리 학교 대표로')).toBeInTheDocument();
+  });
+
+  // 설계: 아직 없는 기능은 시안에 있어도 넣지 않는다.
+  it.each([paths.login, paths.signup])('%s에는 아직 없는 소셜 로그인 버튼이 없다', (path) => {
+    renderRoutes(path);
+
+    expect(screen.queryByRole('button', { name: /카카오|Google|구글/ })).not.toBeInTheDocument();
+  });
+
+  it.each([paths.login, paths.signup])('%s는 로그인 확인 중에도 머리가 하나다', (path) => {
+    renderRoutes(path, { status: 'loading' });
+
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
   });
 
   it('화면 주소 상수가 실제 라우트와 맞는다', () => {
