@@ -36,6 +36,17 @@ a {
   color: var(--color-navy);
 }
 
+/* 눈에는 보이지 않지만 화면낭독기는 읽는다. */
+.ub-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 :focus-visible {
   outline: 3px solid var(--school-focus);
   outline-offset: 2px;

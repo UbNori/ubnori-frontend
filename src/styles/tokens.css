@@ -47,6 +47,8 @@
   --text-lg: 1.25rem;
   --text-xl: 1.5rem;
   --text-2xl: 2rem;
+  --text-hero: 2.625rem; /* 첫 화면 제목 */
+  --text-hero-wide: 3.25rem;
   --weight-regular: 400;
   --weight-bold: 700;
   --leading-tight: 1.3;

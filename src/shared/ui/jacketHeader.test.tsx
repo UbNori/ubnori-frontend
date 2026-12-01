@@ -61,6 +61,20 @@ describe('JacketHeader', () => {
     expect(within(list).getByText('학교')).toHaveAttribute('aria-current', 'step');
   });
 
+  it('제목을 눈에만 숨길 수 있다(화면낭독기는 읽는다)', () => {
+    show(<JacketHeader title="로그인" hideTitle />);
+
+    expect(screen.getByRole('heading', { level: 1, name: '로그인' })).toHaveClass(
+      'ub-visually-hidden',
+    );
+  });
+
+  it.each(['centered', 'hero'] as const)('%s 모양을 고를 수 있다', (layout) => {
+    show(<JacketHeader layout={layout} />);
+
+    expect(screen.getByRole('banner')).toHaveClass(`ub-jacket--${layout}`);
+  });
+
   it('뒤로 가기를 주면 링크를 보여 준다', () => {
     show(<JacketHeader title="t" back={{ to: '/lobby', label: '로비' }} />);
 
