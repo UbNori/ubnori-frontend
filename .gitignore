@@ -152,3 +152,6 @@ vite.config.ts.timestamp-*
 .idea/
 *.iml
 .DS_Store
+
+# 구현 계획을 실행할 때 생기는 임시 기록 (서식 검사 대상에서도 빠진다)
+.superpowers/
