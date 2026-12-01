@@ -33,7 +33,7 @@ describe('랜딩 소개', () => {
     renderRoutes('/');
 
     expect(
-      screen.getByRole('heading', { level: 1, name: '우리 학교 마스코트를 졸업시켜라' }),
+      screen.getByRole('heading', { level: 1, name: '우리 학교 이름 걸고, 윷 한 판' }),
     ).toBeInTheDocument();
     const rules = screen.getByRole('region', { name: '이렇게 놀아요' });
     const steps = within(rules)
@@ -45,22 +45,63 @@ describe('랜딩 소개', () => {
   it('비회원에게는 가입과 로그인으로 가는 링크를 보여 준다', () => {
     renderRoutes('/');
 
-    expect(screen.getAllByRole('link', { name: '가입하고 시작하기' })[0]).toHaveAttribute(
-      'href',
-      '/signup',
-    );
-    expect(screen.getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login');
+    const heroJoin = screen.getByRole('link', { name: '가입하고 우리 학교로 뛰기' });
+    const closingJoin = screen.getByRole('link', { name: '가입하고 시작하기' });
     // 가입 전 화면의 가입 버튼은 주홍(brand)이다.
-    for (const link of screen.getAllByRole('link', { name: '가입하고 시작하기' })) {
+    for (const link of [heroJoin, closingJoin]) {
+      expect(link).toHaveAttribute('href', '/signup');
       expect(link).toHaveClass('ub-btn--brand');
     }
+    expect(screen.getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/login');
   });
+
+  it('첫 화면 머리에 제목이 있고, 상단에는 특정 학교를 넣지 않는다', () => {
+    renderRoutes('/');
+    const banner = screen.getByRole('banner');
+
+    expect(
+      within(banner).getByRole('heading', { level: 1, name: '우리 학교 이름 걸고, 윷 한 판' }),
+    ).toBeInTheDocument();
+    // 제목에도 "우리"가 있으므로 와펜 그림의 글자만 따로 확인한다.
+    expect([...banner.querySelectorAll('svg text')].map((t) => t.textContent)).toEqual([
+      '우리',
+      '?',
+    ]);
+    expect(banner).not.toHaveTextContent(/한울|새빛|푸른/);
+  });
+
+  it('진급 순서를 다섯 단계로 보여 준다', () => {
+    renderRoutes('/');
+    const track = screen.getByRole('list', { name: '진급 순서' });
+
+    expect(
+      within(track)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['1학년', '2학년', '3학년', '4학년', '졸업']);
+  });
+
+  it.each(['PENDING_VERIFICATION', 'UNDER_REVIEW', 'REJECTED'] as const)(
+    '%s 회원에게는 가입 버튼 없이 학적 인증을 이어가라고만 한다',
+    (status) => {
+      renderRoutes('/', { auth: member(status) });
+
+      expect(screen.getByRole('link', { name: '학적 인증 이어가기' })).toHaveAttribute(
+        'href',
+        '/onboarding',
+      );
+      expect(screen.queryByRole('link', { name: /가입하고/ })).not.toBeInTheDocument();
+    },
+  );
 
   it('인증을 마친 회원에게는 로비로 가는 링크만 보여 준다', () => {
     renderRoutes('/', { auth: member('ACTIVE') });
 
     expect(screen.getByRole('link', { name: '로비로 가기' })).toHaveAttribute('href', '/lobby');
     expect(screen.queryByRole('link', { name: '가입하고 시작하기' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: '가입하고 우리 학교로 뛰기' }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: '로그인' })).not.toBeInTheDocument();
   });
 

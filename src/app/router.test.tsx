@@ -12,7 +12,7 @@ const admin = { auth: member('ACTIVE'), role: 'ADMIN' as const };
 
 describe('라우팅', () => {
   it.each([
-    [paths.home, {}, '우리 학교 마스코트를 졸업시켜라'],
+    [paths.home, {}, '우리 학교 이름 걸고, 윷 한 판'],
     [paths.login, {}, '로그인'],
     [paths.signup, {}, '입학 원서 쓰기'],
     [paths.terms, {}, '이용약관'],
@@ -58,6 +58,7 @@ describe('라우팅', () => {
     [paths.game('abc-123'), admin],
     [paths.login, {}],
     [paths.signup, {}],
+    [paths.home, {}],
   ])('%s 화면에는 첫 화면으로 가는 로고 링크가 하나다', (path, who) => {
     renderRoutes(path, who);
 

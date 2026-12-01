@@ -29,7 +29,7 @@ export const routes: RouteObject[] = [
     element: <RootLayout />,
     children: [
       // 누구나
-      { index: true, element: <LandingPage /> },
+      { index: true, element: <LandingPage />, handle: ownHeader },
       { path: 'terms', element: <LegalPage type="TERMS_OF_SERVICE" />, handle: ownHeader },
       { path: 'privacy', element: <LegalPage type="PRIVACY_POLICY" />, handle: ownHeader },
       {

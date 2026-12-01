@@ -74,7 +74,7 @@ describe('라우트 가드', () => {
   it('랜딩과 404는 누구나 볼 수 있다', () => {
     renderRoutes('/');
     expect(
-      screen.getByRole('heading', { level: 1, name: '우리 학교 마스코트를 졸업시켜라' }),
+      screen.getByRole('heading', { level: 1, name: '우리 학교 이름 걸고, 윷 한 판' }),
     ).toBeInTheDocument();
   });
 });
