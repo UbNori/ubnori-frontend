@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { api, ApiError } from '@/shared/api';
 import { member, renderRoutes } from '@/test/renderRoutes';
 import { paths } from './paths';
 
@@ -38,9 +39,11 @@ describe('라우팅', () => {
     renderRoutes('/no/such/page');
 
     expect(
-      screen.getByRole('heading', { level: 1, name: '페이지를 찾을 수 없습니다' }),
+      screen.getByRole('heading', { level: 1, name: '판 밖으로 나갔어요' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '처음으로 돌아가기' })).toHaveAttribute('href', '/');
+    const home = screen.getByRole('link', { name: '처음으로 돌아가기' });
+    expect(home).toHaveAttribute('href', '/');
+    expect(home).toHaveClass('ub-btn');
   });
 
   it('화면마다 문서 제목이 바뀐다', () => {
@@ -89,6 +92,42 @@ describe('라우팅', () => {
   it.each([paths.login, paths.signup])('%s는 로그인 확인 중에도 머리가 하나다', (path) => {
     renderRoutes(path, { status: 'loading' });
 
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+  });
+
+  it.each([paths.terms, paths.privacy, paths.documentCollection])(
+    '%s는 제목과 시행일을 머리에 두고, h1은 하나다',
+    (path) => {
+      renderRoutes(path);
+      const banner = within(screen.getByRole('banner'));
+
+      expect(banner.getByRole('heading', { level: 1 })).toBeInTheDocument();
+      expect(banner.getByText(/^시행일 /)).toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+      expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+    },
+  );
+
+  it.each([
+    ['/no/such/page', {}],
+    ['/admin/no-such-page', admin],
+  ])('%s의 404에도 머리가 하나다', async (path, who) => {
+    renderRoutes(path, who);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '판 밖으로 나갔어요' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+  });
+
+  // 인증 화면에는 자기 머리가 없다. 잘못 친 관리자 주소에서 인증 화면이 떠도 머리는 남아야 한다.
+  it('없는 관리자 주소에서 2단계 인증 화면이 떠도 머리가 하나 있다', async () => {
+    vi.spyOn(api, 'get').mockRejectedValue(new ApiError(403, 'MFA_REQUIRED', '인증이 필요해요.'));
+    renderRoutes('/admin/no-such-page', admin);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '2단계 인증' }),
+    ).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
   });
 
