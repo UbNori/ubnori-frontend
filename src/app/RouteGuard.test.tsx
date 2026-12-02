@@ -15,14 +15,14 @@ describe('라우트 가드', () => {
     expect(router.state.location.pathname).toBe('/lobby');
   });
 
-  // 자기 머리를 그리는 화면은 공통 머리가 꺼져 있어, 기다리는 동안에도 머리가 있어야 한다.
+  // 모든 화면이 자기 머리를 그리므로, 로그인 상태를 복원하는 동안에도 머리가 있어야 한다.
   it('복원하는 동안에도 머리(첫 화면 링크)가 하나 있다', () => {
     renderRoutes('/lobby', { status: 'loading' });
 
     expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
   });
 
-  it('공통 머리를 쓰는 화면은 복원하는 동안 머리가 두 개가 되지 않는다', () => {
+  it('관리자 주소도 복원하는 동안 머리가 두 개가 되지 않는다', () => {
     renderRoutes('/admin/verifications', { status: 'loading' });
 
     expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
