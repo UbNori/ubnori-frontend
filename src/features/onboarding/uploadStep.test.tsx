@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { University } from '@/features/university/api';
@@ -62,7 +62,7 @@ async function openUploadStep() {
   await user.click(await screen.findByLabelText(/샘플대학교 한울/));
   await user.click(screen.getByLabelText('재학'));
   await user.click(screen.getByRole('button', { name: '다음: 증명서 올리기' }));
-  await screen.findByRole('heading', { level: 1, name: '증명서 올리기' });
+  await screen.findByRole('heading', { level: 1, name: '증명서를 올려 주세요' });
 }
 
 const fileInput = () => document.querySelector<HTMLInputElement>('input[type="file"]')!;
@@ -70,8 +70,24 @@ const applyButton = () => screen.getByRole('button', { name: '인증 신청하�
 const postedPaths = () => vi.mocked(api.post).mock.calls.map(([path]) => path);
 
 describe('증명서 올리기', () => {
+  it('머리에 제목과 4단계 중 3단계가 있고, 고른 학교 색이다', async () => {
+    await openUploadStep();
+    const banner = screen.getByRole('banner');
+
+    expect(
+      within(banner).getByRole('heading', { level: 1, name: '증명서를 올려 주세요' }),
+    ).toBeInTheDocument();
+    expect(within(banner).getByRole('list', { name: '4단계 중 3단계' })).toBeInTheDocument();
+    expect(banner).toHaveClass('ub-jacket--school');
+    expect(banner.style.getPropertyValue('--school-primary')).toBe('#14213D');
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+  });
+
   it('고른 학교와 서류를 안내하고, 파일이 없으면 신청할 수 없다', async () => {
     await openUploadStep();
+
+    // 개인정보 안내는 노란 주의 상자다(기본 안내 상자는 관리자 화면도 쓴다).
+    expect(screen.getByRole('note')).toHaveClass('onb-notice', 'onb-notice--warning');
 
     expect(screen.getByText('샘플대학교 한울')).toBeInTheDocument();
     expect(screen.getByText('재학증명서')).toBeInTheDocument();
@@ -276,7 +292,9 @@ describe('증명서 올리기', () => {
 
     await user.click(applyButton());
 
-    expect(await screen.findByRole('heading', { level: 1, name: '약관 동의' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '약관에 동의해 주세요' }),
+    ).toBeInTheDocument();
   });
 
   it('이전을 누르면 고른 학교·학적 상태가 그대로인 선택 화면으로 돌아간다', async () => {

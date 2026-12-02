@@ -1,0 +1,20 @@
+/* 약관 동의 단계: 전체 동의와 필수 항목 세 개를 흰 카드로 묶는다. */
+.consent-lead {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.consent-card {
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.consent-card--all {
+  font-size: var(--text-lg);
+}
+
+/* 필수 항목 사이의 구분선 */
+.consent-card .ub-check + .ub-check {
+  border-top: 1px solid var(--color-border);
+}

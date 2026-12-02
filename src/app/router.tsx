@@ -48,7 +48,7 @@ export const routes: RouteObject[] = [
       // 로그인한 사람 누구나(인증 전 포함). 이미 인증을 마친 사람은 로비로 보낸다.
       {
         element: <RouteGuard access="signedIn" />,
-        children: [{ path: 'onboarding', element: <OnboardingPage /> }],
+        children: [{ path: 'onboarding', element: <OnboardingPage />, handle: ownHeader }],
       },
       // 학적 인증을 마친 회원만
       {

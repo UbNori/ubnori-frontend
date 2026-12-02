@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { University } from '@/features/university/api';
@@ -45,6 +45,22 @@ describe('학교와 학적 상태 선택', () => {
     expect(await screen.findByLabelText(/샘플대학교 한울/)).toBeInTheDocument();
     expect(screen.getByText('마스코트 한울이')).toBeInTheDocument();
     expect(screen.getByText('마스코트 준비 중')).toBeInTheDocument();
+  });
+
+  it('머리에 제목과 4단계 중 2단계가 있고, 학교를 고르면 그 학교 색이 된다', async () => {
+    openSchoolStep();
+    const title = await screen.findByRole('heading', { level: 1, name: '어느 학교 대표인가요?' });
+    const banner = screen.getByRole('banner');
+
+    expect(banner).toContainElement(title);
+    expect(within(banner).getByRole('list', { name: '4단계 중 2단계' })).toBeInTheDocument();
+    expect(banner).not.toHaveClass('ub-jacket--school');
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+
+    await userEvent.click(await screen.findByLabelText(/샘플대학교 새빛/));
+
+    expect(banner).toHaveClass('ub-jacket--school');
+    expect(banner.style.getPropertyValue('--school-primary')).toBe('#E4572E');
   });
 
   it('검색어를 입력하면 잠시 뒤 그 검색어로 서버에 묻는다', async () => {
@@ -105,7 +121,9 @@ describe('학교와 학적 상태 선택', () => {
 
     expect(screen.getByText('학교를 골라 주세요.')).toBeInTheDocument();
     expect(screen.getByText('학적 상태를 골라 주세요.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: '학교와 학적 상태' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: '어느 학교 대표인가요?' }),
+    ).toBeInTheDocument();
   });
 
   it('학교만 고르고 넘어가면 학적 상태 오류만 보인다', async () => {
@@ -126,7 +144,7 @@ describe('학교와 학적 상태 선택', () => {
     await userEvent.click(nextButton());
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: '증명서 올리기' }),
+      await screen.findByRole('heading', { level: 1, name: '증명서를 올려 주세요' }),
     ).toBeInTheDocument();
     expect(screen.getByText('샘플대학교 새빛')).toBeInTheDocument();
     expect(screen.getByText(/졸업증명서 \(학위증명서도/)).toBeInTheDocument();

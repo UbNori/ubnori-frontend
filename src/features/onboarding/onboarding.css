@@ -3,6 +3,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  /* fieldset은 기본 min-width가 내용 폭이라, 띄어쓰기 없는 긴 이름이 칸 전체를 넓힌다. */
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
@@ -12,7 +14,7 @@
   padding: 0;
   margin-bottom: var(--space-2);
   font-weight: var(--weight-bold);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 
 .onb-results {
@@ -33,23 +35,58 @@
   overflow-y: auto;
 }
 
-.onb-school,
-.onb-status__option {
+/* 학교 칸: 흰 카드. 고르면 학교 색 테두리와 옅은 바탕. 밝은 학교 색의 테두리는 남색(--school-accent)이다. */
+.onb-school {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--tap-size);
+  min-height: 4rem;
   padding: var(--space-2) var(--space-3);
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border: 3px solid var(--color-surface);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   cursor: pointer;
 }
 
-.onb-school:has(input:checked),
-.onb-status__option:has(input:checked) {
-  border-color: var(--school-primary);
+.onb-school:has(input:checked) {
+  border-color: var(--school-accent);
   background: var(--school-primary-soft);
+}
+
+/* 학적 상태 칸: 세 칸 버튼 모양. 고른 칸은 학교 색이 아니라 남색으로 채우고 ✓를 붙인다(밝은 학교 색은 흰 칸과 구별되지
+   않고, 고대비 모드에서는 배경이 지워지기 때문). 라디오는 눈에만 숨기고 키보드로는 그대로 쓴다. */
+.onb-status__option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-navy);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.onb-status__option:has(input:checked) {
+  background: var(--color-navy);
+  color: var(--color-white);
+}
+
+/* 색 없이도 고른 칸을 알 수 있게(화면낭독기에는 읽히지 않게 빈 대체 글을 단다). */
+.onb-status__option:has(input:checked)::before {
+  content: '✓';
+  content: '✓' / '';
+  margin-right: var(--space-1);
+}
+
+.onb-status__option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
 }
 
 .onb-school:has(input:focus-visible),
@@ -58,13 +95,12 @@
   outline-offset: 2px;
 }
 
-.onb-school input,
-.onb-status__option input {
+.onb-school input {
   flex: none;
   width: 1.25rem;
   height: 1.25rem;
   margin: 0;
-  accent-color: var(--school-primary);
+  accent-color: var(--school-accent);
 }
 
 .onb-school .ub-school-badge {
@@ -99,13 +135,11 @@
   gap: var(--space-2);
 }
 
-.onb-status__option {
-  justify-content: center;
-}
-
 .onb-picked,
 .onb-doc {
   margin: 0;
+  /* 서버가 주는 학교 이름은 띄어쓰기가 없어도 칸 안에서 줄을 바꾼다. */
+  overflow-wrap: anywhere;
 }
 
 /* 증명서 올리기 */
@@ -114,6 +148,14 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--color-info-soft);
+}
+
+/* 개인정보 안내: 노란 주의 상자. 관리자 심사 상세도 기본 `onb-notice`를 쓰므로 모양은 이 수식 클래스에만 둔다. */
+.onb-notice--warning {
+  border: 2px solid var(--color-warning);
+  border-radius: var(--radius-lg);
+  background: var(--color-warning-soft);
+  line-height: var(--leading-normal);
 }
 
 .onb-notice p {
@@ -135,6 +177,23 @@
   font-size: var(--text-sm);
 }
 
+/* 파일 고르는 곳: 점선 상자 안에 버튼과 안내 */
+.onb-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 2.5px dashed var(--color-navy);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.onb-dropzone .onb-hint {
+  margin: 0;
+  text-align: center;
+}
+
 .onb-problems {
   margin: 0;
   padding-left: var(--space-6);
@@ -154,8 +213,7 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
@@ -175,9 +233,35 @@
   color: var(--color-text-muted);
 }
 
+/* 진행 막대: 밝은 학교 색에서도 보이게 --school-accent로 칠한다. */
 .onb-file progress {
   width: 100%;
-  accent-color: var(--school-primary);
+  height: 0.5rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  appearance: none;
+  overflow: hidden;
+  background: var(--color-border);
+  accent-color: var(--school-accent);
+}
+
+.onb-file progress::-webkit-progress-bar {
+  background: var(--color-border);
+}
+
+.onb-file progress::-webkit-progress-value {
+  border-radius: var(--radius-full);
+  background: var(--school-accent);
+}
+
+.onb-file progress::-moz-progress-bar {
+  border-radius: var(--radius-full);
+  background: var(--school-accent);
+}
+
+.onb-file__done {
+  color: var(--color-success);
+  font-weight: var(--weight-bold);
 }
 
 .onb-file__status {
@@ -191,7 +275,14 @@
 
 .onb-file__actions {
   display: flex;
+  justify-content: flex-end;
   gap: var(--space-2);
+}
+
+/* 파일 줄의 삭제·취소·다시 시도는 눈에 덜 띄는 작은 보조 버튼 */
+.onb-file__actions .ub-btn {
+  padding-inline: var(--space-4);
+  font-size: var(--text-md);
 }
 
 /* 심사 현황 */
@@ -228,4 +319,47 @@
 .onb-memo {
   overflow-wrap: anywhere;
   white-space: pre-line;
+}
+
+/* 반려 머리의 한 줄 안내 */
+.onb-header-note {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* 심사 중: 박음질 전의 점선 와펜을 크게 */
+.onb-pending-art {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-2);
+}
+
+.onb-pending-art .ub-patch {
+  --patch-size: 9.25rem;
+}
+
+.onb-pending-text,
+.onb-pending-note {
+  margin: 0;
+  text-align: center;
+}
+
+.onb-pending-text {
+  line-height: var(--leading-normal);
+}
+
+.onb-pending-note {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* 반려 사유 상자 */
+.onb-notice--danger {
+  /* 반려 화면의 본문은 간격을 가진 세로 묶음이라 위아래 바깥 여백이 겹쳐 벌어지지 않게 한다. */
+  margin-block: 0;
+  border: 2px solid var(--color-danger);
+  border-radius: var(--radius-lg);
+  background: var(--color-danger-soft);
+  line-height: var(--leading-normal);
+  color: var(--color-danger);
 }

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, isHexColor, readableTextOn, schoolThemeVars } from './schoolColor';
+import {
+  accentOnWhite,
+  contrastRatio,
+  isHexColor,
+  readableTextOn,
+  schoolThemeVars,
+} from './schoolColor';
 
 describe('학교 테마', () => {
   it('#RRGGBB 형식만 컬러로 인정한다', () => {
@@ -39,6 +45,28 @@ describe('학교 테마', () => {
   it('옅은 배경색은 학교 컬러를 흰색 쪽으로 섞은 값이다', () => {
     const vars = schoolThemeVars('#000000') as Record<string, string>;
     expect(vars['--school-primary-soft']).toBe('#e0e0e0');
+  });
+
+  it('흰 바탕 위 강조색: 충분히 진하면 학교 색 그대로, 너무 밝으면 남색', () => {
+    expect(accentOnWhite('#C1272D')).toBe('#C1272D');
+    expect(accentOnWhite('#ffd400')).toBe('#14213d');
+  });
+
+  it('강조색은 #RRGGBB가 아니면 남색이다', () => {
+    expect(accentOnWhite('red')).toBe('#14213d');
+    expect(accentOnWhite('')).toBe('#14213d');
+  });
+
+  it.each(['#000000', '#7f7f7f', '#ff0000', '#00ff00', '#ffff00', '#f2b134', '#C1272D'])(
+    '%s의 강조색은 흰 바탕에서 항상 3:1 이상으로 보인다',
+    (color) => {
+      expect(contrastRatio(accentOnWhite(color), '#ffffff')).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it('테마 변수에 강조색이 들어간다', () => {
+    expect(schoolThemeVars('#ffd400')).toMatchObject({ '--school-accent': '#14213d' });
+    expect(schoolThemeVars('#C1272D')).toMatchObject({ '--school-accent': '#C1272D' });
   });
 
   it('형식이 틀리면 아무것도 덮어쓰지 않아 브랜드 기본색이 쓰인다', () => {

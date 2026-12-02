@@ -40,6 +40,9 @@ describe('색 토큰', () => {
     ['--color-border-input', '--color-bg', 3],
     ['--school-on-primary', '--school-primary', 4.5],
     ['--school-focus', '--color-bg', 3],
+    ['--school-accent', '--color-surface', 3],
+    ['--color-warning', '--color-warning-soft', 3],
+    ['--color-text', '--color-warning-soft', 4.5],
   ] as const)('%s / %s 대비는 %s:1 이상이다', (fg, bg, min) => {
     expect(contrastRatio(token(fg), token(bg))).toBeGreaterThanOrEqual(min);
   });

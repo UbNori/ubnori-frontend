@@ -1,7 +1,7 @@
 # 과잠·와펜 디자인 적용 설계
 
 - 날짜: 2026-12-01
-- 상태: 승인 전 (승인 전에는 코드를 바꾸지 않는다)
+- 상태: 승인됨 (2026-12-01)
 - 기준 시안: [윱놀이 디자인 시안](https://claude.ai/artifact/QUBE4ZvGywLRQYHrKvbS7W) (방향 승인, 화면 점검 완료)
 
 ## 1. 의도
@@ -67,7 +67,7 @@
 
 ### 글꼴
 
-- 제목: Black Han Sans(로고와 같은 글꼴). 본문: IBM Plex Sans KR 400·500·700.
+- 제목: Black Han Sans(로고와 같은 글꼴). 본문: IBM Plex Sans KR 400·700.
 - **글꼴 파일을 앱에 함께 담는다**(`@fontsource/black-han-sans`, `@fontsource/ibm-plex-sans-kr`, 둘 다 OFL-1.1). 방문자의 접속 정보가 글꼴 때문에 구글로 가지 않고, 버전이 고정된다. 대신 의존성 두 개가 늘고 설치 크기가 커진다.
 - 첫 번째 PR에서 첫 화면이 실제로 내려받는 글꼴 크기를 잰다. **600KB를 넘으면** 멈추고 대안(글꼴 두께 줄이기, 제목만 적용 등)을 상의한다.
 - 한글은 단어 중간에서 줄을 바꾸지 않는다(`word-break: keep-all`, 긴 문자열은 `overflow-wrap: break-word`).
