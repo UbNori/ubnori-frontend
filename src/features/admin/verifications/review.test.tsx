@@ -319,6 +319,26 @@ describe('증명서 뷰어', () => {
       return screen.findByRole('img', { name: '증명서 이미지' });
     }
 
+    // 열기 전 안내만 점선 상자다. 열린 뒤의 도구줄과 그림 칸이 점선 상자 안에 들어가면 안 된다.
+    it('열기 전 안내만 점선 상자 클래스를 갖고, 연 뒤에는 없다', async () => {
+      mockServer({
+        detail: () => detail({ documents: [doc({ contentType: 'image/jpeg' })] }),
+        view: () => ({
+          url: 'https://s3.example/img',
+          contentType: 'image/jpeg',
+          expiresAt: '2099-01-01T00:00:00Z',
+        }),
+      });
+      renderRoutes('/admin/verifications/7', admin);
+      const open = await screen.findByRole('button', { name: '증명서 열기' });
+      expect(open.parentElement).toHaveClass('adm-viewer__closed');
+
+      await user.click(open);
+      await screen.findByRole('img', { name: '증명서 이미지' });
+
+      expect(document.querySelector('.adm-viewer__closed')).toBeNull();
+    });
+
     it('확대·축소한다(양 끝에서는 막힌다)', async () => {
       await openImage();
       expect(screen.getByText('100%')).toBeInTheDocument();

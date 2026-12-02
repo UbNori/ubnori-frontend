@@ -198,7 +198,7 @@
 }
 
 /* 열기 전: 점선 상자 안에 안내와 버튼 */
-.adm-viewer > .ub-stack {
+.adm-viewer__closed {
   align-items: center;
   padding: var(--space-6) var(--space-4);
   border: 2px dashed var(--color-border-input);
