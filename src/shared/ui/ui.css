@@ -332,29 +332,3 @@
   border: 0;
   border-top: 1px solid var(--color-border);
 }
-
-/* 관리자 2단계 인증 */
-.adm-qr {
-  display: block;
-  width: min(100%, 16rem);
-  margin-inline: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.adm-secret {
-  display: block;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-muted);
-  font-size: var(--text-lg);
-  letter-spacing: 0.05em;
-  overflow-wrap: anywhere;
-}
-
-.adm-warning {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-info-soft);
-}
