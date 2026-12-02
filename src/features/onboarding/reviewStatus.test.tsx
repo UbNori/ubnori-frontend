@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '@/app/router';
 import { AuthProvider } from '@/features/auth/AuthProvider';
+import type { University } from '@/features/university/api';
 import { api, ApiError, createQueryClient, type AccountStatus } from '@/shared/api';
 import { member, renderRoutes } from '@/test/renderRoutes';
 import { rejectReasonText } from './rejectReason';
@@ -28,8 +29,12 @@ const request = (over: Partial<NonNullable<MyVerification['request']>> = {}) => 
   ...over,
 });
 
-function mockServer(me: MyVerification | ApiError) {
+function mockServer(me: MyVerification | ApiError, schools: University[] | ApiError = []) {
   return vi.spyOn(api, 'get').mockImplementation(async (path) => {
+    if (path === '/api/universities') {
+      if (schools instanceof ApiError) throw schools;
+      return schools;
+    }
     if (path === '/api/verifications/me') {
       if (me instanceof ApiError) throw me;
       return me;
@@ -235,5 +240,80 @@ describe('신청 전 회원', () => {
       await screen.findByRole('heading', { level: 1, name: '어느 학교 대표인가요?' }),
     ).toBeInTheDocument();
     expect(get).not.toHaveBeenCalledWith('/api/verifications/me', expect.anything());
+  });
+});
+
+describe('신청한 학교의 색', () => {
+  const school = (over: Partial<University>): University => ({
+    id: 1,
+    name: '샘플대학교 한울',
+    shortName: '한울',
+    primaryColor: '#C1272D',
+    mascot: null,
+    ...over,
+  });
+  const screens = [
+    {
+      label: '심사 중',
+      status: 'UNDER_REVIEW' as const,
+      title: '심사 중이에요',
+      me: { accountStatus: 'UNDER_REVIEW', request: request() } as MyVerification,
+    },
+    {
+      label: '반려',
+      status: 'REJECTED' as const,
+      title: '인증이 반려되었어요',
+      me: {
+        accountStatus: 'REJECTED',
+        request: request({ status: 'REJECTED', rejectReason: 'UNREADABLE' }),
+      } as MyVerification,
+    },
+  ];
+
+  describe.each(screens)('$label 화면', ({ status, title, me }) => {
+    const open = (schools: University[] | ApiError) => {
+      const get = mockServer(me, schools);
+      renderRoutes('/onboarding', { auth: member(status) });
+      return get;
+    };
+
+    it('학교 이름으로 검색한 결과에서 학교 번호가 같은 학교의 색을 쓴다', async () => {
+      // 이름이 같은 다른 학교(번호 9)가 먼저 와도 신청한 학교(번호 1)의 색이어야 한다.
+      const get = open([school({ id: 9, primaryColor: '#1D4ED8' }), school({})]);
+
+      await screen.findByRole('heading', { level: 1, name: title });
+      await waitFor(() => expect(screen.getByRole('banner')).toHaveClass('ub-jacket--school'));
+      expect(screen.getByRole('banner').style.getPropertyValue('--school-primary')).toBe('#C1272D');
+      expect(get).toHaveBeenCalledWith(
+        '/api/universities',
+        expect.objectContaining({ auth: false, query: { query: '샘플대학교 한울' } }),
+      );
+    });
+
+    it.each([
+      ['검색 결과에 없으면', [school({ id: 9 })]],
+      ['검색 결과가 비어 있으면', []],
+      ['조회가 실패하면', new ApiError(500, 'INTERNAL', '서버 오류')],
+    ])('%s 남색 머리로 화면이 정상이다', async (_label, schools) => {
+      const get = open(schools);
+
+      await screen.findByRole('heading', { level: 1, name: title });
+      await waitFor(() => expect(get).toHaveBeenCalledWith('/api/universities', expect.anything()));
+      expect(screen.getByRole('banner')).not.toHaveClass('ub-jacket--school');
+      expect(
+        screen.getByRole('button', {
+          name: status === 'UNDER_REVIEW' ? '결과 확인하기' : '다시 신청하기',
+        }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it('신청 기록이 없으면 학교를 찾지 않는다', async () => {
+    const get = mockServer({ accountStatus: 'UNDER_REVIEW', request: null });
+    renderRoutes('/onboarding', { auth: member('UNDER_REVIEW') });
+
+    await screen.findByRole('heading', { level: 1, name: '심사 중이에요' });
+
+    expect(get).not.toHaveBeenCalledWith('/api/universities', expect.anything());
   });
 });
