@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -58,6 +58,17 @@ describe('심사 중 화면', () => {
     );
   });
 
+  it('머리에 제목과 4단계 중 4단계가 있고, 홈 링크는 하나다', async () => {
+    mockServer({ accountStatus: 'UNDER_REVIEW', request: request() });
+    renderRoutes('/onboarding', { auth: member('UNDER_REVIEW') });
+    const title = await screen.findByRole('heading', { level: 1, name: '심사 중이에요' });
+    const banner = screen.getByRole('banner');
+
+    expect(banner).toContainElement(title);
+    expect(within(banner).getByRole('list', { name: '4단계 중 4단계' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+  });
+
   it('결과 확인하기를 누르면 현황을 다시 받아 온다', async () => {
     const get = mockServer({ accountStatus: 'UNDER_REVIEW', request: request() });
     renderRoutes('/onboarding', { auth: member('UNDER_REVIEW') });
@@ -95,6 +106,11 @@ describe('심사 중 화면', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('요청을 처리할 수 없습니다.');
     expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
+    // 현황을 못 받아도 머리는 있고 하나다.
+    expect(
+      within(screen.getByRole('banner')).getByRole('heading', { level: 1, name: '심사 중이에요' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
   });
 
   it('서버의 계정 상태가 달라졌으면(심사가 끝났으면) 로그인 상태를 서버 기준으로 맞춘다', async () => {
@@ -145,6 +161,32 @@ describe('반려 화면', () => {
     },
   );
 
+  it('머리에는 단계 표시 대신 다시 신청할 수 있다는 안내가 있다', async () => {
+    mockServer(rejected('UNREADABLE'));
+    renderRoutes('/onboarding', { auth: member('REJECTED') });
+    const title = await screen.findByRole('heading', { level: 1, name: '인증이 반려되었어요' });
+    const banner = screen.getByRole('banner');
+
+    expect(banner).toContainElement(title);
+    expect(within(banner).getByText('서류를 고쳐 다시 신청할 수 있어요.')).toBeInTheDocument();
+    expect(within(banner).queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+  });
+
+  it('현황을 불러오지 못해도 머리(제목 "인증이 반려되었어요")가 하나 있다', async () => {
+    mockServer(new ApiError(400, 'INVALID_INPUT', '요청을 처리할 수 없습니다.'));
+    renderRoutes('/onboarding', { auth: member('REJECTED') });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('요청을 처리할 수 없습니다.');
+    expect(
+      within(screen.getByRole('banner')).getByRole('heading', {
+        level: 1,
+        name: '인증이 반려되었어요',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+  });
+
   it('관리자 메모가 있으면 함께 보여 준다', async () => {
     mockServer(rejected('OTHER', '학과 직인이 없습니다.'));
     renderRoutes('/onboarding', { auth: member('REJECTED') });
@@ -159,7 +201,7 @@ describe('반려 화면', () => {
     await userEvent.click(await screen.findByRole('button', { name: '다시 신청하기' }));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: '학교와 학적 상태' }),
+      await screen.findByRole('heading', { level: 1, name: '어느 학교 대표인가요?' }),
     ).toBeInTheDocument();
   });
 
@@ -178,7 +220,9 @@ describe('반려 화면', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: '다시 신청하기' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: '약관 동의' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '약관에 동의해 주세요' }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -188,7 +232,7 @@ describe('신청 전 회원', () => {
     renderRoutes('/onboarding', { auth: member('PENDING_VERIFICATION') });
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: '학교와 학적 상태' }),
+      await screen.findByRole('heading', { level: 1, name: '어느 학교 대표인가요?' }),
     ).toBeInTheDocument();
     expect(get).not.toHaveBeenCalledWith('/api/verifications/me', expect.anything());
   });

@@ -23,6 +23,12 @@ describe('라우트 가드', () => {
   });
 
   it('공통 머리를 쓰는 화면은 복원하는 동안 머리가 두 개가 되지 않는다', () => {
+    renderRoutes('/admin/verifications', { status: 'loading' });
+
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+  });
+
+  it('학적 인증 화면도 자기 머리를 그리므로 복원하는 동안 머리가 하나다', () => {
     renderRoutes('/onboarding', { status: 'loading' });
 
     expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
@@ -45,7 +51,7 @@ describe('라우트 가드', () => {
 
     expect(router.state.location.pathname).toBe('/onboarding');
     expect(
-      await screen.findByRole('heading', { level: 1, name: '학교와 학적 상태' }),
+      await screen.findByRole('heading', { level: 1, name: '어느 학교 대표인가요?' }),
     ).toBeInTheDocument();
   });
 

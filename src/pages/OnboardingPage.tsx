@@ -3,10 +3,11 @@ import { useAuth } from '@/features/auth/authContext';
 import { useConsents } from '@/features/consent/api';
 import { ConsentStep } from '@/features/consent/ConsentStep';
 import { OnboardingFlow } from '@/features/onboarding/OnboardingFlow';
+import { OnboardingHeader } from '@/features/onboarding/OnboardingHeader';
 import { RejectedScreen } from '@/features/onboarding/RejectedScreen';
 import { ReviewPendingScreen } from '@/features/onboarding/ReviewPendingScreen';
 import { errorMessage } from '@/shared/api';
-import { Button, LoadingScreen } from '@/shared/ui';
+import { Button, JacketHeader, LoadingScreen } from '@/shared/ui';
 
 /**
  * 학적 인증 화면. 계정 상태에 따라 단계가 달라진다.
@@ -32,18 +33,25 @@ function ApplyGate() {
   const consents = useConsents();
 
   if (consents.isPending) {
-    return <LoadingScreen />;
+    return (
+      <>
+        <JacketHeader />
+        <LoadingScreen />
+      </>
+    );
   }
   if (consents.isError) {
     return (
-      <main className="ub-page ub-page--narrow ub-stack">
-        <title>학적 인증 · 윱놀이</title>
-        <h1>학적 인증</h1>
-        <p role="alert" className="ub-form-error">
-          {errorMessage(consents.error)}
-        </p>
-        <Button onClick={() => void consents.refetch()}>다시 시도</Button>
-      </main>
+      <>
+        <OnboardingHeader title="학적 인증" />
+        <main className="ub-page ub-page--narrow ub-stack">
+          <title>학적 인증 · 윱놀이</title>
+          <p role="alert" className="ub-form-error">
+            {errorMessage(consents.error)}
+          </p>
+          <Button onClick={() => void consents.refetch()}>다시 시도</Button>
+        </main>
+      </>
     );
   }
   if (!consents.data.allAgreed) {

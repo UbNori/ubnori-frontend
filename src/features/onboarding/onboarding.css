@@ -229,3 +229,9 @@
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
+
+/* 반려 머리의 한 줄 안내 */
+.onb-header-note {
+  margin: 0;
+  font-size: var(--text-sm);
+}

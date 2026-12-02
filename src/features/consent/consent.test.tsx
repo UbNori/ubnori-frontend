@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError, type AccountStatus } from '@/shared/api';
@@ -33,7 +33,9 @@ describe('약관 동의 단계', () => {
   it('동의하지 않았으면 약관 동의 화면을 먼저 보여 주고 본문 링크는 새 창으로 연다', async () => {
     openOnboarding(status(false));
 
-    expect(await screen.findByRole('heading', { level: 1, name: '약관 동의' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '약관에 동의해 주세요' }),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText('(필수) 이용약관에 동의합니다')).not.toBeChecked();
     expect(screen.getByLabelText('(필수) 개인정보처리방침에 동의합니다')).not.toBeChecked();
     expect(screen.getByLabelText('(필수) 증명서 수집·이용에 동의합니다')).not.toBeChecked();
@@ -42,13 +44,44 @@ describe('약관 동의 단계', () => {
     expect(link).toHaveAttribute('target', '_blank');
   });
 
+  it('머리에 제목과 4단계 중 1단계 표시가 있고, 홈 링크는 하나다', async () => {
+    openOnboarding(status(false));
+    // 현황을 확인하는 동안은 제목 없는 머리라서, 제목이 나타난 뒤의 머리를 본다.
+    const title = await screen.findByRole('heading', { level: 1, name: '약관에 동의해 주세요' });
+    const banner = screen.getByRole('banner');
+
+    expect(banner).toContainElement(title);
+    expect(within(banner).getByRole('list', { name: '4단계 중 1단계' })).toBeInTheDocument();
+    expect(banner).not.toHaveClass('ub-jacket--school');
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+  });
+
+  it('동의 현황을 확인하는 동안에도 머리가 하나 있다', () => {
+    vi.spyOn(api, 'get').mockImplementation(() => new Promise(() => {}));
+    renderRoutes('/onboarding', { auth: member('PENDING_VERIFICATION') });
+
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+  });
+
+  it('동의 현황을 못 받아도 머리(제목 "학적 인증")가 하나 있다', async () => {
+    vi.spyOn(api, 'get').mockRejectedValue(
+      new ApiError(400, 'INVALID_INPUT', '요청을 처리할 수 없습니다.'),
+    );
+    renderRoutes('/onboarding', { auth: member('PENDING_VERIFICATION') });
+
+    const title = await screen.findByRole('heading', { level: 1, name: '학적 인증' });
+    expect(screen.getByRole('banner')).toContainElement(title);
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+    expect(await screen.findByRole('alert')).toHaveTextContent('요청을 처리할 수 없습니다.');
+  });
+
   it('이미 동의했으면 동의 화면 없이 학적 인증 화면으로 간다', async () => {
     openOnboarding(status(true));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: '학교와 학적 상태' }),
+      await screen.findByRole('heading', { level: 1, name: '어느 학교 대표인가요?' }),
     ).toBeInTheDocument();
-    expect(screen.queryByText('약관 동의')).not.toBeInTheDocument();
+    expect(screen.queryByText('약관에 동의해 주세요')).not.toBeInTheDocument();
   });
 
   it('심사 중인 회원에게는 동의 현황을 묻지도 않는다', async () => {
@@ -63,7 +96,7 @@ describe('약관 동의 단계', () => {
   it('체크하지 않고 제출하면 서버에 보내지 않고 항목별 오류를 보인다', async () => {
     openOnboarding(status(false));
     const post = vi.spyOn(api, 'post');
-    await screen.findByRole('heading', { name: '약관 동의' });
+    await screen.findByRole('heading', { name: '약관에 동의해 주세요' });
 
     await userEvent.click(screen.getByRole('button', { name: '동의하고 계속하기' }));
 
@@ -76,7 +109,7 @@ describe('약관 동의 단계', () => {
   it('일부만 체크하면 보내지 않는다', async () => {
     openOnboarding(status(false));
     const post = vi.spyOn(api, 'post');
-    await screen.findByRole('heading', { name: '약관 동의' });
+    await screen.findByRole('heading', { name: '약관에 동의해 주세요' });
 
     await userEvent.click(screen.getByLabelText('(필수) 이용약관에 동의합니다'));
     await userEvent.click(screen.getByRole('button', { name: '동의하고 계속하기' }));
@@ -89,7 +122,7 @@ describe('약관 동의 단계', () => {
   it('전체 동의로 모두 체크해 제출하면 화면에 보여 준 버전 그대로 보내고 다음 단계로 간다', async () => {
     openOnboarding(status(false));
     const post = vi.spyOn(api, 'post').mockResolvedValue(status(true));
-    await screen.findByRole('heading', { name: '약관 동의' });
+    await screen.findByRole('heading', { name: '약관에 동의해 주세요' });
 
     await userEvent.click(screen.getByLabelText('전체 동의'));
     expect(screen.getByLabelText('(필수) 증명서 수집·이용에 동의합니다')).toBeChecked();
@@ -103,13 +136,13 @@ describe('약관 동의 단계', () => {
       ],
     });
     expect(
-      await screen.findByRole('heading', { level: 1, name: '학교와 학적 상태' }),
+      await screen.findByRole('heading', { level: 1, name: '어느 학교 대표인가요?' }),
     ).toBeInTheDocument();
   });
 
   it('전체 동의 뒤 하나를 풀면 전체 동의도 풀린다', async () => {
     openOnboarding(status(false));
-    await screen.findByRole('heading', { name: '약관 동의' });
+    await screen.findByRole('heading', { name: '약관에 동의해 주세요' });
 
     await userEvent.click(screen.getByLabelText('전체 동의'));
     await userEvent.click(screen.getByLabelText('(필수) 개인정보처리방침에 동의합니다'));
@@ -122,7 +155,7 @@ describe('약관 동의 단계', () => {
     vi.spyOn(api, 'post').mockRejectedValue(
       new ApiError(409, 'INVALID_CONSENT', '동의 항목이 최신이 아닙니다. 화면을 새로 고쳐 주세요.'),
     );
-    await screen.findByRole('heading', { name: '약관 동의' });
+    await screen.findByRole('heading', { name: '약관에 동의해 주세요' });
     await userEvent.click(screen.getByLabelText('전체 동의'));
 
     await userEvent.click(screen.getByRole('button', { name: '동의하고 계속하기' }));
@@ -142,7 +175,9 @@ describe('약관 동의 단계', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('요청을 처리할 수 없습니다.');
     await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
 
-    expect(await screen.findByRole('heading', { name: '약관 동의' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: '약관에 동의해 주세요' }),
+    ).toBeInTheDocument();
     expect(get).toHaveBeenCalledTimes(2);
   });
 });

@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { consentKey } from '@/features/consent/api';
 import { academicStatusOptions, type SchoolSelection } from './academicStatus';
+import { OnboardingHeader } from './OnboardingHeader';
 import { formatBytes, MAX_FILE_BYTES, MAX_FILES } from './uploadPolicy';
 import { useDocumentUploads } from './useDocumentUploads';
 import { useApplyVerification } from './verificationApi';
@@ -64,125 +65,131 @@ export function UploadStep({ selection, onBack }: UploadStepProps) {
   }
 
   return (
-    <main className="ub-page ub-page--narrow">
-      <title>증명서 올리기 · 윱놀이</title>
-      <SchoolTheme primaryColor={selection.school.primaryColor}>
-        <h1>증명서 올리기</h1>
-        <p>
-          <strong>{selection.school.name}</strong> · {status?.label} —{' '}
-          <strong>{status?.document}</strong>를 올려 주세요.
-        </p>
-
-        <div className="onb-notice" role="note">
-          <strong>개인정보는 가리고 올려 주세요.</strong>
+    <>
+      <OnboardingHeader
+        title="증명서를 올려 주세요"
+        step={2}
+        schoolColor={selection.school.primaryColor}
+      />
+      <main className="ub-page ub-page--narrow">
+        <title>증명서 올리기 · 윱놀이</title>
+        <SchoolTheme primaryColor={selection.school.primaryColor}>
           <p>
-            주민등록번호 뒷자리처럼 학교와 학적 상태를 확인하는 데 필요하지 않은 정보는 가려서 올려
-            주세요. 이름, 학교, 학적 상태, 발급일은 보여야 심사할 수 있어요. 올린 증명서는 심사가
-            끝나고 30일 뒤에 파기돼요.{' '}
-            <Link to={paths.documentCollection} target="_blank" rel="noopener">
-              증명서 수집·이용 안내
-            </Link>
+            <strong>{selection.school.name}</strong> · {status?.label} —{' '}
+            <strong>{status?.document}</strong>를 올려 주세요.
           </p>
-        </div>
 
-        <div className="ub-stack">
-          <div>
-            <input
-              ref={inputRef}
-              id="document-input"
-              className="onb-file-input"
-              type="file"
-              multiple
-              accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-              onChange={pick}
-              disabled={items.length >= MAX_FILES}
-            />
-            <Button
-              variant="secondary"
-              fullWidth
-              onClick={() => inputRef.current?.click()}
-              disabled={items.length >= MAX_FILES || apply.isPending}
-            >
-              파일 선택
-            </Button>
-            <p className="onb-hint">
-              PDF, JPG, PNG · 파일당 {formatBytes(MAX_FILE_BYTES)} 이하 · 최대 {MAX_FILES}개
+          <div className="onb-notice" role="note">
+            <strong>개인정보는 가리고 올려 주세요.</strong>
+            <p>
+              주민등록번호 뒷자리처럼 학교와 학적 상태를 확인하는 데 필요하지 않은 정보는 가려서
+              올려 주세요. 이름, 학교, 학적 상태, 발급일은 보여야 심사할 수 있어요. 올린 증명서는
+              심사가 끝나고 30일 뒤에 파기돼요.{' '}
+              <Link to={paths.documentCollection} target="_blank" rel="noopener">
+                증명서 수집·이용 안내
+              </Link>
             </p>
           </div>
 
-          {problems.length > 0 && (
-            <ul role="alert" className="ub-form-error onb-problems">
-              {problems.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ul>
-          )}
+          <div className="ub-stack">
+            <div>
+              <input
+                ref={inputRef}
+                id="document-input"
+                className="onb-file-input"
+                type="file"
+                multiple
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                onChange={pick}
+                disabled={items.length >= MAX_FILES}
+              />
+              <Button
+                variant="secondary"
+                fullWidth
+                onClick={() => inputRef.current?.click()}
+                disabled={items.length >= MAX_FILES || apply.isPending}
+              >
+                파일 선택
+              </Button>
+              <p className="onb-hint">
+                PDF, JPG, PNG · 파일당 {formatBytes(MAX_FILE_BYTES)} 이하 · 최대 {MAX_FILES}개
+              </p>
+            </div>
 
-          {items.length > 0 && (
-            <ul className="onb-files" aria-label="올린 파일">
-              {items.map((item) => (
-                <li key={item.id} className="onb-file">
-                  <div className="onb-file__head">
-                    <span className="onb-file__name">{item.file.name}</span>
-                    <span className="onb-file__size">{formatBytes(item.file.size)}</span>
-                  </div>
-                  {item.status === 'uploading' && (
-                    <progress
-                      max={100}
-                      value={item.progress}
-                      aria-label={`${item.file.name} 업로드 진행률`}
-                    />
-                  )}
-                  <p className="onb-file__status" aria-live="polite">
-                    {item.status === 'uploading' && `올리는 중 ${item.progress}%`}
-                    {item.status === 'done' && '올리기 완료'}
-                    {item.status === 'error' && (
-                      <span className="onb-file__error">{item.error}</span>
+            {problems.length > 0 && (
+              <ul role="alert" className="ub-form-error onb-problems">
+                {problems.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            )}
+
+            {items.length > 0 && (
+              <ul className="onb-files" aria-label="올린 파일">
+                {items.map((item) => (
+                  <li key={item.id} className="onb-file">
+                    <div className="onb-file__head">
+                      <span className="onb-file__name">{item.file.name}</span>
+                      <span className="onb-file__size">{formatBytes(item.file.size)}</span>
+                    </div>
+                    {item.status === 'uploading' && (
+                      <progress
+                        max={100}
+                        value={item.progress}
+                        aria-label={`${item.file.name} 업로드 진행률`}
+                      />
                     )}
-                  </p>
-                  <div className="onb-file__actions">
-                    {item.status === 'error' && (
-                      <Button variant="secondary" onClick={() => retry(item.id)}>
-                        다시 시도
+                    <p className="onb-file__status" aria-live="polite">
+                      {item.status === 'uploading' && `올리는 중 ${item.progress}%`}
+                      {item.status === 'done' && '올리기 완료'}
+                      {item.status === 'error' && (
+                        <span className="onb-file__error">{item.error}</span>
+                      )}
+                    </p>
+                    <div className="onb-file__actions">
+                      {item.status === 'error' && (
+                        <Button variant="secondary" onClick={() => retry(item.id)}>
+                          다시 시도
+                        </Button>
+                      )}
+                      <Button
+                        variant="secondary"
+                        onClick={() => remove(item.id)}
+                        disabled={apply.isPending}
+                        aria-label={`${item.file.name} ${item.status === 'uploading' ? '올리기 취소' : '삭제'}`}
+                      >
+                        {item.status === 'uploading' ? '취소' : '삭제'}
                       </Button>
-                    )}
-                    <Button
-                      variant="secondary"
-                      onClick={() => remove(item.id)}
-                      disabled={apply.isPending}
-                      aria-label={`${item.file.name} ${item.status === 'uploading' ? '올리기 취소' : '삭제'}`}
-                    >
-                      {item.status === 'uploading' ? '취소' : '삭제'}
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
 
-          {submitError && (
-            <p role="alert" className="ub-form-error">
-              {submitError}
-            </p>
-          )}
+            {submitError && (
+              <p role="alert" className="ub-form-error">
+                {submitError}
+              </p>
+            )}
 
-          <Button fullWidth onClick={submit} disabled={!ready} loading={apply.isPending}>
-            인증 신청하기
-          </Button>
-          {!ready && !apply.isPending && (
-            <p className="onb-hint" aria-live="polite">
-              {items.length === 0
-                ? '증명서를 한 개 이상 올리면 신청할 수 있어요.'
-                : uploading
-                  ? '파일을 올리는 중이에요. 끝나면 신청할 수 있어요.'
-                  : '올리지 못한 파일을 다시 시도하거나 삭제해 주세요.'}
-            </p>
-          )}
-          <Button variant="secondary" fullWidth onClick={onBack} disabled={apply.isPending}>
-            이전
-          </Button>
-        </div>
-      </SchoolTheme>
-    </main>
+            <Button fullWidth onClick={submit} disabled={!ready} loading={apply.isPending}>
+              인증 신청하기
+            </Button>
+            {!ready && !apply.isPending && (
+              <p className="onb-hint" aria-live="polite">
+                {items.length === 0
+                  ? '증명서를 한 개 이상 올리면 신청할 수 있어요.'
+                  : uploading
+                    ? '파일을 올리는 중이에요. 끝나면 신청할 수 있어요.'
+                    : '올리지 못한 파일을 다시 시도하거나 삭제해 주세요.'}
+              </p>
+            )}
+            <Button variant="secondary" fullWidth onClick={onBack} disabled={apply.isPending}>
+              이전
+            </Button>
+          </div>
+        </SchoolTheme>
+      </main>
+    </>
   );
 }
