@@ -32,6 +32,9 @@
   --color-success-soft: #e6f4ea;
   --color-info: #14213d;
   --color-info-soft: #ffffff;
+  /* 개인정보 안내 같은 주의 상자. 테두리는 바탕과 3:1 이상, 글자는 본문색(4.5:1 이상)이다. */
+  --color-warning: #b07a0b;
+  --color-warning-soft: #fff4d6;
 
   /* 학교 테마. 학교 컬러를 입히지 않은 화면은 남색을 쓴다. SchoolTheme·JacketHeader가 덮어쓴다. */
   --school-primary: var(--color-navy);

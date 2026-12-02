@@ -92,7 +92,7 @@ export function UploadStep({ selection, onBack }: UploadStepProps) {
           </div>
 
           <div className="ub-stack">
-            <div>
+            <div className="onb-dropzone">
               <input
                 ref={inputRef}
                 id="document-input"
@@ -105,7 +105,6 @@ export function UploadStep({ selection, onBack }: UploadStepProps) {
               />
               <Button
                 variant="secondary"
-                fullWidth
                 onClick={() => inputRef.current?.click()}
                 disabled={items.length >= MAX_FILES || apply.isPending}
               >
@@ -141,7 +140,9 @@ export function UploadStep({ selection, onBack }: UploadStepProps) {
                     )}
                     <p className="onb-file__status" aria-live="polite">
                       {item.status === 'uploading' && `올리는 중 ${item.progress}%`}
-                      {item.status === 'done' && '올리기 완료'}
+                      {item.status === 'done' && (
+                        <span className="onb-file__done">올리기 완료</span>
+                      )}
                       {item.status === 'error' && (
                         <span className="onb-file__error">{item.error}</span>
                       )}

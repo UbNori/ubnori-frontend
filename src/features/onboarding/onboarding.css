@@ -136,8 +136,10 @@
 .onb-notice {
   margin-block: var(--space-4);
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-info-soft);
+  border: 2px solid var(--color-warning);
+  border-radius: var(--radius-lg);
+  background: var(--color-warning-soft);
+  line-height: var(--leading-normal);
 }
 
 .onb-notice p {
@@ -159,6 +161,23 @@
   font-size: var(--text-sm);
 }
 
+/* 파일 고르는 곳: 점선 상자 안에 버튼과 안내 */
+.onb-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 2.5px dashed var(--color-navy);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.onb-dropzone .onb-hint {
+  margin: 0;
+  text-align: center;
+}
+
 .onb-problems {
   margin: 0;
   padding-left: var(--space-6);
@@ -178,8 +197,7 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
@@ -199,9 +217,35 @@
   color: var(--color-text-muted);
 }
 
+/* 진행 막대: 밝은 학교 색에서도 보이게 --school-accent로 칠한다. */
 .onb-file progress {
   width: 100%;
-  accent-color: var(--school-primary);
+  height: 0.5rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  appearance: none;
+  overflow: hidden;
+  background: var(--color-border);
+  accent-color: var(--school-accent);
+}
+
+.onb-file progress::-webkit-progress-bar {
+  background: var(--color-border);
+}
+
+.onb-file progress::-webkit-progress-value {
+  border-radius: var(--radius-full);
+  background: var(--school-accent);
+}
+
+.onb-file progress::-moz-progress-bar {
+  border-radius: var(--radius-full);
+  background: var(--school-accent);
+}
+
+.onb-file__done {
+  color: var(--color-success);
+  font-weight: var(--weight-bold);
 }
 
 .onb-file__status {
@@ -215,7 +259,14 @@
 
 .onb-file__actions {
   display: flex;
+  justify-content: flex-end;
   gap: var(--space-2);
+}
+
+/* 파일 줄의 삭제·취소·다시 시도는 눈에 덜 띄는 작은 보조 버튼 */
+.onb-file__actions .ub-btn {
+  padding-inline: var(--space-4);
+  font-size: var(--text-md);
 }
 
 /* 심사 현황 */
