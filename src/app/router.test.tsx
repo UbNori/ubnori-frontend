@@ -132,6 +132,62 @@ describe('라우팅', () => {
     expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
   });
 
+  // 관리자 화면은 관리자 레이아웃이 머리를 한 번 그린다. 인증 확인 중·오류·등록·코드 입력·404 어디서나 머리가 하나여야 한다.
+  describe('관리자 머리', () => {
+    const expectOneAdminHeader = () => {
+      expect(screen.getAllByRole('banner')).toHaveLength(1);
+      expect(within(screen.getByRole('banner')).getByText('관리자')).toBeInTheDocument();
+      expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+    };
+
+    it('2단계 인증 코드 입력 화면', async () => {
+      vi.spyOn(api, 'get').mockRejectedValue(new ApiError(403, 'MFA_REQUIRED', '인증이 필요해요.'));
+      renderRoutes('/admin/verifications', admin);
+
+      await screen.findByRole('heading', { level: 1, name: '2단계 인증' });
+      expectOneAdminHeader();
+    });
+
+    it('2단계 인증 등록 화면', async () => {
+      vi.spyOn(api, 'get').mockRejectedValue(
+        new ApiError(403, 'MFA_SETUP_REQUIRED', '등록이 필요해요.'),
+      );
+      vi.spyOn(api, 'post').mockResolvedValue({
+        secret: 'JBSWY3DPEHPK3PXP',
+        otpauthUri: 'otpauth://totp/Ubnori:a@example.com?secret=JBSWY3DPEHPK3PXP',
+      });
+      renderRoutes('/admin/verifications', admin);
+
+      await screen.findByRole('heading', { level: 1, name: '2단계 인증 등록' });
+      expectOneAdminHeader();
+    });
+
+    it('인증 상태를 확인하는 동안', () => {
+      vi.spyOn(api, 'get').mockImplementation(() => new Promise(() => {}));
+      renderRoutes('/admin/verifications', admin);
+
+      expectOneAdminHeader();
+    });
+
+    it('인증 상태를 확인하지 못했을 때', async () => {
+      vi.spyOn(api, 'get').mockRejectedValue(
+        new ApiError(400, 'INVALID_INPUT', '요청을 처리할 수 없습니다.'),
+      );
+      renderRoutes('/admin/verifications', admin);
+
+      await screen.findByRole('heading', { level: 1, name: '관리자' });
+      expectOneAdminHeader();
+    });
+
+    it('관리자 404', async () => {
+      vi.spyOn(api, 'get').mockResolvedValue({ content: [] });
+      renderRoutes('/admin/no-such-page', admin);
+
+      await screen.findByRole('heading', { level: 1, name: '판 밖으로 나갔어요' });
+      expectOneAdminHeader();
+    });
+  });
+
   it('화면 주소 상수가 실제 라우트와 맞는다', () => {
     // 상수에서 만든 주소로 이동해 404가 아닌 화면이 나와야 한다. 관리자라면 로그인·가입을 뺀 모든 화면에 들어간다.
     for (const path of Object.values(paths).filter((p) => typeof p === 'string')) {

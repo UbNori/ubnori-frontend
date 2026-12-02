@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
+import { AdminLayout } from '@/features/admin/AdminLayout';
 import { AdminMfaGate } from '@/features/admin/AdminMfaGate';
 import { VerificationDetailPage } from '@/features/admin/verifications/VerificationDetailPage';
 import { VerificationListPage } from '@/features/admin/verifications/VerificationListPage';
@@ -64,18 +65,25 @@ export const routes: RouteObject[] = [
       {
         element: <RouteGuard access="admin" />,
         children: [
-          // 관리자는 비밀번호 로그인에 더해 인증 앱 코드(2단계 인증)까지 마쳐야 안쪽 화면이 열린다.
+          // 관리자 레이아웃이 머리를 한 번 그린다(인증 확인 중·오류·등록·코드 입력·목록·상세·404 모두).
           {
-            element: <AdminMfaGate />,
+            element: <AdminLayout />,
+            handle: ownHeader,
             children: [
+              // 관리자는 비밀번호 로그인에 더해 인증 앱 코드(2단계 인증)까지 마쳐야 안쪽 화면이 열린다.
               {
-                path: 'admin',
+                element: <AdminMfaGate />,
                 children: [
-                  { index: true, element: <Navigate to={paths.adminVerifications} replace /> },
-                  { path: 'verifications', element: <VerificationListPage /> },
-                  { path: 'verifications/:id', element: <VerificationDetailPage /> },
-                  // 관문의 인증 화면은 공통 머리를 쓰므로, 여기서는 404가 자기 머리를 그리지 않는다.
-                  { path: '*', element: <NotFoundPage withHeader={false} /> },
+                  {
+                    path: 'admin',
+                    children: [
+                      { index: true, element: <Navigate to={paths.adminVerifications} replace /> },
+                      { path: 'verifications', element: <VerificationListPage /> },
+                      { path: 'verifications/:id', element: <VerificationDetailPage /> },
+                      // 머리는 관리자 레이아웃이 그리므로 404가 자기 머리를 그리지 않는다.
+                      { path: '*', element: <NotFoundPage withHeader={false} /> },
+                    ],
+                  },
                 ],
               },
             ],

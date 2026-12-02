@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '@/shared/api';
 import { member, renderRoutes } from '@/test/renderRoutes';
@@ -25,6 +25,13 @@ describe('라우트 가드', () => {
   it('공통 머리를 쓰는 화면은 복원하는 동안 머리가 두 개가 되지 않는다', () => {
     renderRoutes('/admin/verifications', { status: 'loading' });
 
+    expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+  });
+
+  it('관리자 주소는 복원하는 동안 관리자 머리가 하나 있다', () => {
+    renderRoutes('/admin/verifications', { status: 'loading' });
+
+    expect(within(screen.getByRole('banner')).getByText('관리자')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
   });
 

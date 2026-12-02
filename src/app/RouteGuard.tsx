@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { decideAccess, type Access } from '@/features/auth/access';
 import { useAuth } from '@/features/auth/authContext';
+import { AdminHeader } from '@/features/admin/AdminHeader';
 import { JacketHeader, LoadingScreen } from '@/shared/ui';
 import { useOwnHeader } from './routeHandle';
 
@@ -18,7 +19,7 @@ export function RouteGuard({ access }: { access: Access }) {
     return (
       <>
         {/* 자기 머리를 그리는 화면은 공통 머리가 꺼져 있어, 기다리는 동안의 머리를 여기서 그린다. */}
-        {ownHeader && <JacketHeader />}
+        {ownHeader && (access === 'admin' ? <AdminHeader /> : <JacketHeader />)}
         <LoadingScreen label="로그인 상태를 확인하는 중" />
       </>
     );
