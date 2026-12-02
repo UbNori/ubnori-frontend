@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Outlet } from 'react-router';
 import { ApiError, errorMessage } from '@/shared/api';
 import { Button, LoadingScreen } from '@/shared/ui';
+import './adminShell.css';
 import { LogoutButton } from './LogoutButton';
 import { mfaStateKey, useMfaState } from './mfaApi';
 import { MfaSetupScreen } from './MfaSetupScreen';
@@ -37,7 +38,7 @@ export function AdminMfaGate() {
   }
   if (isError) {
     return (
-      <main className="ub-page ub-page--narrow ub-stack">
+      <main className="ub-page ub-page--narrow ub-stack adm-card">
         <title>관리자 · 윱놀이</title>
         <h1>관리자</h1>
         <p role="alert" className="ub-form-error">

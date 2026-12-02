@@ -30,7 +30,7 @@ export function MfaSetupScreen() {
   }
   if (setup.isError) {
     return (
-      <main className="ub-page ub-page--narrow ub-stack">
+      <main className="ub-page ub-page--narrow ub-stack adm-card">
         <title>2단계 인증 등록 · 윱놀이</title>
         <h1>2단계 인증 등록</h1>
         <p role="alert" className="ub-form-error">
@@ -45,7 +45,7 @@ export function MfaSetupScreen() {
   }
 
   return (
-    <main className="ub-page ub-page--narrow ub-stack">
+    <main className="ub-page ub-page--narrow ub-stack adm-card">
       <title>2단계 인증 등록 · 윱놀이</title>
       <h1>2단계 인증 등록</h1>
       <p>

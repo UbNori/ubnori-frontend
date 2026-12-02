@@ -1,0 +1,93 @@
+/* 관리자 머리와 틀 */
+.adm-header {
+  border-bottom: 5px solid var(--color-gold);
+  background: var(--color-navy);
+  color: var(--color-white);
+}
+
+.adm-header__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: var(--container-wide);
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+}
+
+.adm-header__home {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-size);
+  color: inherit;
+}
+
+/* 남색 머리 안에서는 초점 테두리가 흰색이어야 보인다. */
+.adm-header :focus-visible {
+  outline-color: currentcolor;
+}
+
+.adm-header__logo {
+  display: block;
+  height: 2rem;
+}
+
+.adm-header__label {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+
+@media (min-width: 40rem) {
+  .adm-header__inner {
+    padding-inline: var(--space-6);
+  }
+}
+
+/* 2단계 인증 화면: 가운데 흰 카드 */
+.ub-page.adm-card {
+  width: min(100% - 2 * var(--space-4), 25rem);
+  max-width: none;
+  margin: var(--space-8) auto;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.adm-card h1 {
+  font-size: var(--text-xl);
+}
+
+/* 인증 코드 칸: 가운데에 크게, 숫자 사이를 띄운다. */
+.adm-code .ub-field__input {
+  text-align: center;
+  font-size: 1.375rem;
+  letter-spacing: 0.375rem;
+}
+
+/* 관리자 2단계 인증 */
+.adm-qr {
+  display: block;
+  width: min(100%, 16rem);
+  margin-inline: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.adm-secret {
+  display: block;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  font-size: var(--text-lg);
+  letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
+}
+
+/* 등록 키는 한 번만 보인다는 주의: 흰 카드 위에서도 눈에 띄게 노란 상자로 */
+.adm-warning {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--color-warning);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-soft);
+}

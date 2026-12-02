@@ -5,7 +5,7 @@ import './notFound.css';
 /**
  * 없는 주소의 안내.
  *
- * @param withHeader 자기 머리를 그릴지. 관리자 경로 아래에서는 2단계 인증 화면이 공통 머리를 쓰므로 공통 머리를 그대로 둔다.
+ * @param withHeader 자기 머리를 그릴지. 관리자 경로 아래에서는 `AdminLayout`이 관리자 머리를 그리므로 그릴 필요가 없다.
  */
 export function NotFoundPage({ withHeader = true }: { withHeader?: boolean }) {
   return (

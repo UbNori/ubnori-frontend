@@ -41,8 +41,10 @@ export function MfaCodeForm({ mutation, submitLabel, onError }: MfaCodeFormProps
   return (
     <form className="ub-stack" onSubmit={submit} noValidate>
       <TextField
+        className="adm-code"
         label="인증 코드"
         name="code"
+        placeholder="000000"
         inputMode="numeric"
         autoComplete="one-time-code"
         hint="인증 앱에 나온 6자리 숫자예요. 30초마다 바뀌어요."

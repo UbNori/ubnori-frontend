@@ -44,7 +44,7 @@ PR과 main 푸시마다 GitHub Actions(`.github/workflows/ci.yml`)가 검사를 
 
 ```
 src/
-├── app/          앱 골격: 라우터(router.tsx), 화면 주소(paths.ts), 공통 틀(RootLayout.tsx)
+├── app/          앱 골격: 라우터(router.tsx), 화면 주소(paths.ts), 공통 틀(RootLayout.tsx: 토스트·세션 알림)
 ├── features/     기능 단위 코드
 │   ├── auth/       가입·로그인 폼, 입력 검사, 인증 API, 로그인 상태(AuthProvider·useAuth), 접근 규칙
 │   ├── landing/    랜딩 화면의 구역들(소개·규칙·참여 학교·랭킹 미리보기)
@@ -86,8 +86,9 @@ src/
 - **값은 토큰으로만 쓴다.** 색·글꼴·간격·모양은 `src/styles/tokens.css`의 변수(`var(--space-4)` 등)로 정하고, 컴포넌트 CSS(`src/shared/ui/*.css`)에 색값을 직접 쓰지 않는다. 클래스 이름은 `ub-` 접두사. 색 조합의 대비(글자 4.5:1, 큰 글씨·입력 테두리 3:1)는 `tokens.test.ts`가 지킨다. 화면 바탕은 `--color-bg`, 카드·입력·창은 `--color-surface`.
 - **글꼴**: 제목은 `--font-display`(Black Han Sans, 굵기 400 하나), 본문은 `--font-sans`(IBM Plex Sans KR 400·700). `@fontsource` 패키지로 앱에 담아 외부 글꼴 서버를 부르지 않고, 글자 묶음별로 나뉘어 있어 화면에 쓰인 것만 받는다. 두께를 늘리면 받는 크기가 늘어난다.
 - **버튼 종류**: `primary`(남색, 학교 테마 안에서는 학교 색), `brand`(주홍, **가입 전 화면의 주요 버튼만**), `secondary`, `danger`.
-- **과잠 머리** `<JacketHeader title schoolColor back steps />`: 남색 또는 학교 색 머리. 첫 화면으로 가는 로고, 제목(h1), 뒤로 가기, 단계 표시를 담는다. 머리 안의 초점 테두리는 머리 글자색이다. 화면이 자기 머리를 그리면 라우트에 `handle: { ownHeader: true }`를 줘서 공통 머리를 끈다(로그인 확인 중의 머리는 `RouteGuard`가 그린다). 공통 머리가 남은 곳은 관리자 화면이고, 모두 옮겨 가면 없앤다. `layout="centered"`는 큰 로고를 가운데에(로그인), `layout="hero"`는 첫 화면용이다. 시안에 제목이 없는 화면은 `hideTitle`로 눈에만 숨긴다.
+- **과잠 머리** `<JacketHeader title schoolColor back steps />`: 남색 또는 학교 색 머리. 첫 화면으로 가는 로고, 제목(h1), 뒤로 가기, 단계 표시를 담는다. 머리 안의 초점 테두리는 머리 글자색이다. **모든 화면이 자기 머리를 그린다**(공통 머리는 없다). 로그인 상태를 확인하는 동안의 머리는 `RouteGuard`가 그린다. `layout="centered"`는 큰 로고를 가운데에(로그인), `layout="hero"`는 첫 화면용이다. 시안에 제목이 없는 화면은 `hideTitle`로 눈에만 숨긴다.
 - **와펜** `<SchoolPatch letter color variant />`: 학교 첫 글자를 얹은 원. `home`(학교 색 바탕), `pending`(점선, 심사 중). 마스코트 그림이 있으면 `SchoolBadge`가 그림을 먼저 보여 준다.
+- **관리자 머리** `AdminHeader`: 남색 바탕, 첫 화면으로 가는 로고, "관리자" 글자, 금색 선(줄무늬·와펜 없음). 관리자 라우트 묶음의 `AdminLayout`이 한 번만 그려서 2단계 인증 확인 중·오류·등록·코드 입력·목록·상세·404 어디서나 있다(`RouteGuard`의 확인 중 머리도 관리자 주소면 이것이다). 화면 제목(h1)은 머리가 아니라 본문에 있다. 관리자 전용 CSS는 `features/admin/adminShell.css`(머리·인증 카드)와 `verifications/admin.css`다. 심사 상세는 학적 인증의 `onb-*` 클래스를 쓰지 않고 `adm-summary`·`adm-result`·`adm-memo`를 쓴다.
 - **학적 인증의 머리** `<OnboardingHeader title step schoolColor />`: 제목과 4단계 표시(약관·학교·증명서·심사)를 한 곳에서 만든다. 신청 중에는 고른 학교의 색, 심사 중·반려에서는 신청한 학교의 색이다. 심사 현황 응답에는 학교 번호와 이름만 있어서 `useSubmittedSchool`이 공개 학교 검색을 이름으로 불러 번호가 같은 학교를 찾는다(서버 변경 없음). 못 찾거나 실패하면 남색 머리이고 와펜은 학교 이름의 첫 글자다.
 - **학교 컬러**: 학교 컬러가 필요한 화면은 `<SchoolTheme primaryColor={university.primaryColor}>`로 감싼다. `--school-primary`(주 버튼 등), `--school-on-primary`(그 위 글자색), `--school-primary-soft`(옅은 배경), `--school-accent`(흰 바탕 위 테두리·진행 막대용, 너무 밝은 학교 색이면 남색)가 바뀐다. 글자색은 흰색·남색·검정 중 **대비 4.5:1 이상**이 되는 쪽이 자동으로 정해진다. 감싸지 않으면 남색을 쓴다.
 - 컴포넌트는 `@/shared/ui`에서 가져온다. 토스트는 앱 최상단(`RootLayout`)에 `ToastProvider`가 있어 어디서든 `useToast().show('메시지', 'success' | 'error' | 'info')`로 쓴다.

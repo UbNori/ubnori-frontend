@@ -65,7 +65,7 @@ export function VerificationDetailPage() {
       <h1>인증 신청 #{data.id}</h1>
       <div className="adm-review">
         <section className="ub-stack" aria-label="신청 정보">
-          <dl className="onb-summary">
+          <dl className="adm-summary">
             <div>
               <dt>상태</dt>
               <dd>
@@ -110,7 +110,7 @@ export function VerificationDetailPage() {
           {pending ? (
             <ReviewActions detail={data} />
           ) : (
-            <div className="onb-notice" role="note">
+            <div className="adm-result" role="note">
               <strong>
                 {statusLabel[data.status]} · {data.reviewedBy ?? '알 수 없음'} ·{' '}
                 {formatDateTime(data.reviewedAt)}
@@ -121,7 +121,7 @@ export function VerificationDetailPage() {
                     반려 사유: {rejectReasonLabel(data.rejectReason)} —{' '}
                     {rejectReasonText[data.rejectReason]}
                   </p>
-                  {data.rejectMemo && <p className="onb-memo">설명: {data.rejectMemo}</p>}
+                  {data.rejectMemo && <p className="adm-memo">설명: {data.rejectMemo}</p>}
                 </>
               )}
             </div>

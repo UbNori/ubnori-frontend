@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError } from '@/shared/api';
 import { member, renderRoutes } from '@/test/renderRoutes';
+import { routes } from './router';
 import { paths } from './paths';
 
 afterEach(() => {
@@ -52,7 +53,7 @@ describe('라우팅', () => {
     expect(document.title).toBe('로그인 · 윱놀이');
   });
 
-  // 공통 머리와 화면 자체 머리가 겹치거나, 둘 다 빠지지 않아야 한다.
+  // 화면마다 머리가 하나여야 한다(빠지거나 두 개면 안 된다).
   it.each([
     [paths.lobby, admin],
     [paths.game('abc-123'), admin],
@@ -130,6 +131,123 @@ describe('라우팅', () => {
       await screen.findByRole('heading', { level: 1, name: '2단계 인증' }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+  });
+
+  // 관리자 화면은 관리자 레이아웃이 머리를 한 번 그린다. 인증 확인 중·오류·등록·코드 입력·404 어디서나 머리가 하나여야 한다.
+  describe('관리자 머리', () => {
+    const expectOneAdminHeader = () => {
+      expect(screen.getAllByRole('banner')).toHaveLength(1);
+      expect(within(screen.getByRole('banner')).getByText('관리자')).toBeInTheDocument();
+      expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+    };
+
+    it('2단계 인증 코드 입력 화면', async () => {
+      vi.spyOn(api, 'get').mockRejectedValue(new ApiError(403, 'MFA_REQUIRED', '인증이 필요해요.'));
+      renderRoutes('/admin/verifications', admin);
+
+      await screen.findByRole('heading', { level: 1, name: '2단계 인증' });
+      expectOneAdminHeader();
+    });
+
+    it('2단계 인증 등록 화면', async () => {
+      vi.spyOn(api, 'get').mockRejectedValue(
+        new ApiError(403, 'MFA_SETUP_REQUIRED', '등록이 필요해요.'),
+      );
+      vi.spyOn(api, 'post').mockResolvedValue({
+        secret: 'JBSWY3DPEHPK3PXP',
+        otpauthUri: 'otpauth://totp/Ubnori:a@example.com?secret=JBSWY3DPEHPK3PXP',
+      });
+      renderRoutes('/admin/verifications', admin);
+
+      await screen.findByRole('heading', { level: 1, name: '2단계 인증 등록' });
+      expectOneAdminHeader();
+    });
+
+    it('인증 상태를 확인하는 동안', () => {
+      vi.spyOn(api, 'get').mockImplementation(() => new Promise(() => {}));
+      renderRoutes('/admin/verifications', admin);
+
+      expectOneAdminHeader();
+    });
+
+    it('인증 상태를 확인하지 못했을 때', async () => {
+      vi.spyOn(api, 'get').mockRejectedValue(
+        new ApiError(400, 'INVALID_INPUT', '요청을 처리할 수 없습니다.'),
+      );
+      renderRoutes('/admin/verifications', admin);
+
+      await screen.findByRole('heading', { level: 1, name: '관리자' });
+      expectOneAdminHeader();
+    });
+
+    it('관리자 404', async () => {
+      vi.spyOn(api, 'get').mockResolvedValue({ content: [] });
+      renderRoutes('/admin/no-such-page', admin);
+
+      await screen.findByRole('heading', { level: 1, name: '판 밖으로 나갔어요' });
+      expectOneAdminHeader();
+    });
+  });
+
+  // 공통 머리를 없앴으니 어느 라우트에도 머리를 끄는 설정(handle)이 남아 있으면 안 된다.
+  it('라우트에 머리 설정(handle)이 남아 있지 않다', () => {
+    const withHandle: string[] = [];
+    const visit = (list: typeof routes) => {
+      for (const route of list) {
+        if ('handle' in route && route.handle !== undefined)
+          withHandle.push(route.path ?? '(레이아웃)');
+        if (route.children) visit(route.children);
+      }
+    };
+    visit(routes);
+
+    expect(withHandle).toEqual([]);
+  });
+
+  // 모든 화면에 머리가 정확히 하나다(없거나 두 개면 안 된다).
+  describe('모든 화면의 머리', () => {
+    const mockApi = () =>
+      vi.spyOn(api, 'get').mockImplementation(async (path) => {
+        if (path === '/api/consents/me') return { allAgreed: true, items: [] };
+        if (path === '/api/admin/verifications')
+          return { items: [], totalElements: 0, totalPages: 0 };
+        return [];
+      });
+
+    it.each([
+      [paths.onboarding, { auth: member('PENDING_VERIFICATION') }],
+      [paths.ranking, admin],
+      [paths.me, admin],
+      [paths.adminVerifications, admin],
+      [paths.terms, {}],
+    ])('%s에는 머리가 하나다', async (path, who) => {
+      mockApi();
+      renderRoutes(path, who);
+
+      await screen.findAllByRole('banner');
+      expect(screen.getAllByRole('banner')).toHaveLength(1);
+      expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+    });
+
+    it('일반 회원이 관리자 주소에 가면 로비로 가고 머리가 하나다', async () => {
+      mockApi();
+      const router = renderRoutes(paths.adminVerifications, {
+        auth: member('ACTIVE'),
+        role: 'USER',
+      });
+
+      await screen.findByRole('heading', { level: 1, name: '로비' });
+      expect(router.state.location.pathname).toBe(paths.lobby);
+      expect(screen.getAllByRole('banner')).toHaveLength(1);
+    });
+
+    it('비회원이 관리자 주소에 가면 로그인으로 가고 머리가 하나다', () => {
+      mockApi();
+      const router = renderRoutes(paths.adminVerifications);
+
+      expect(router.state.location.pathname).toBe(paths.login);
+      expect(screen.getAllByRole('banner')).toHaveLength(1);
+    });
   });
 
   it('화면 주소 상수가 실제 라우트와 맞는다', () => {

@@ -104,6 +104,29 @@ describe('관리자 2단계 인증 문', () => {
   });
 });
 
+// 인증 화면은 가운데 흰 카드이고, 인증 코드 칸은 시안처럼 `000000` 안내가 있다.
+describe('인증 화면 모양', () => {
+  it.each([
+    ['등록 화면', 'setup', '2단계 인증 등록'],
+    ['코드 입력 화면', 'verify', '2단계 인증'],
+  ] as const)('%s은 카드 안에 있고 코드 칸에 000000 안내가 있다', async (_name, state, title) => {
+    mockServer(state);
+    renderGate();
+
+    await screen.findByRole('heading', { level: 1, name: title });
+    expect(screen.getByRole('main')).toHaveClass('adm-card');
+    expect(screen.getByLabelText('인증 코드')).toHaveAttribute('placeholder', '000000');
+  });
+
+  it('인증 상태를 확인하지 못한 화면도 카드 안에 있다', async () => {
+    mockServer(new ApiError(400, 'INVALID_INPUT', '요청을 처리할 수 없습니다.'));
+    renderGate();
+
+    await screen.findByRole('heading', { level: 1, name: '관리자' });
+    expect(screen.getByRole('main')).toHaveClass('adm-card');
+  });
+});
+
 describe('등록 화면', () => {
   it('QR과 직접 입력용 비밀키(4글자씩)를 보여 주고, 한 번만 보인다는 경고를 한다', async () => {
     mockServer('setup');

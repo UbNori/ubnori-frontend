@@ -62,7 +62,7 @@ export function DocumentViewer({ requestId, document, onPurged }: DocumentViewer
   return (
     <div className="adm-viewer">
       {!view && (
-        <div className="ub-stack">
+        <div className="ub-stack adm-viewer__closed">
           <p className="adm-hint">
             {expired
               ? '열람 링크의 유효 시간(5분)이 지났어요. 다시 열어 주세요.'
