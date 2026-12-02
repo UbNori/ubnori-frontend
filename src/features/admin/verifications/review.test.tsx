@@ -668,3 +668,36 @@ describe('이미 처리된 신청', () => {
     expect(screen.queryByRole('button', { name: '반려' })).not.toBeInTheDocument();
   });
 });
+
+// 심사 상세는 학적 인증 화면의 CSS 클래스(`onb-*`)를 빌려 쓰지 않는다. 학적 인증 모양을 바꿀 때 관리자 화면이 따라 바뀌면 안 된다.
+describe('관리자 상세의 자체 클래스', () => {
+  const usesOnboardingClass = () => document.querySelector('[class*="onb-"]') !== null;
+
+  it('심사 대기 신청에는 학적 인증 클래스가 없고, 신청 정보는 adm-summary다', async () => {
+    mockServer();
+    renderRoutes('/admin/verifications/7', admin);
+
+    await screen.findByRole('heading', { level: 1, name: '인증 신청 #7' });
+    expect(usesOnboardingClass()).toBe(false);
+    expect(document.querySelector('dl')).toHaveClass('adm-summary');
+  });
+
+  it('처리된 신청의 결과 상자는 adm-result, 설명은 adm-memo이고 학적 인증 클래스가 없다', async () => {
+    mockServer({
+      detail: () =>
+        detail({
+          status: 'REJECTED',
+          reviewedAt: '2026-11-08T01:00:00Z',
+          reviewedBy: '관리자1',
+          rejectReason: 'OTHER',
+          rejectMemo: '직인이 없습니다.',
+        }),
+    });
+    renderRoutes('/admin/verifications/7', admin);
+
+    const result = await screen.findByRole('note');
+    expect(result).toHaveClass('adm-result');
+    expect(screen.getByText(/설명: 직인이 없습니다/)).toHaveClass('adm-memo');
+    expect(usesOnboardingClass()).toBe(false);
+  });
+});
