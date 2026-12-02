@@ -38,6 +38,8 @@
   --school-on-primary: var(--color-white);
   --school-primary-soft: #dce3f1;
   --school-focus: var(--color-navy);
+  /* 흰 바탕 위의 테두리·진행 표시에 쓰는 학교 색(너무 밝은 학교 색은 남색). */
+  --school-accent: var(--color-navy);
 
   /* 글꼴 */
   --font-sans:

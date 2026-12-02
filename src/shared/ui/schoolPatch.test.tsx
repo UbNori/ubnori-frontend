@@ -37,6 +37,16 @@ describe('SchoolPatch', () => {
     expect(patch(container).style.color).toBe('rgb(193, 39, 45)');
   });
 
+  // 흰 바탕에 점선 테두리가 보여야 한다. 밝은 학교 색의 테두리는 안 보이므로 글자와 함께 남색으로 바꾼다.
+  it('pending의 테두리는 밝은 학교 색이면 남색, 진한 학교 색이면 그 색이다', () => {
+    const light = render(<SchoolPatch letter="밝" color="#ffd400" variant="pending" />);
+    expect(patch(light.container)).toHaveStyle({ borderColor: '#14213d', color: '#14213d' });
+    light.unmount();
+
+    const dark = render(<SchoolPatch letter="한" color="#C1272D" variant="pending" />);
+    expect(patch(dark.container)).toHaveStyle({ borderColor: '#C1272D', color: '#C1272D' });
+  });
+
   it.each(['', 'red', '#fff'])('색이 "%s"이면 남색 와펜이다', (color) => {
     const { container } = render(<SchoolPatch letter="가" color={color} />);
 

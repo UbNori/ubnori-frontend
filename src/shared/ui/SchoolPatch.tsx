@@ -1,7 +1,6 @@
-import { contrastRatio, isHexColor, readableTextOn } from '@/shared/theme/schoolColor';
+import { accentOnWhite, isHexColor, readableTextOn } from '@/shared/theme/schoolColor';
 
 const NAVY = '#14213d';
-const WHITE = '#ffffff';
 
 interface SchoolPatchProps {
   /** 이 문자열의 첫 글자를 와펜에 얹는다. */
@@ -27,8 +26,8 @@ export function SchoolPatch({
   const style =
     variant === 'home'
       ? { background: school, color: readableTextOn(school) }
-      : // 흰 바탕의 큰 글자라 3:1이면 읽힌다. 그보다 밝은 학교 색은 글자만 남색으로 바꾼다.
-        { borderColor: school, color: contrastRatio(school, WHITE) >= 3 ? school : NAVY };
+      : // 흰 바탕의 점선 테두리와 큰 글자는 3:1이면 보인다. 그보다 밝은 학교 색은 둘 다 남색으로 바꾼다.
+        { borderColor: accentOnWhite(school), color: accentOnWhite(school) };
   return (
     <span
       className={['ub-patch', `ub-patch--${variant}`, className].filter(Boolean).join(' ')}

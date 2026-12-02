@@ -44,6 +44,16 @@ export function readableTextOn(background: string): string {
   return contrastRatio(background, WHITE) >= contrastRatio(background, BLACK) ? WHITE : BLACK;
 }
 
+const NON_TEXT = 3;
+
+/**
+ * 흰 바탕 위의 테두리·진행 표시에 쓰는 학교 컬러. 흰색과 3:1 이상이면 그대로, 너무 밝으면 남색을 쓴다
+ * (예: 노랑 테두리는 흰 카드에서 보이지 않는다). #RRGGBB가 아니어도 남색이다.
+ */
+export function accentOnWhite(color: string): string {
+  return isHexColor(color) && contrastRatio(color, WHITE) >= NON_TEXT ? color : NAVY;
+}
+
 /** 학교 컬러를 흰색과 섞은 옅은 배경색. */
 function tint(hex: string, amount: number): string {
   const mixed = toRgb(hex).map((v) => Math.round(v + (255 - v) * amount));
@@ -62,5 +72,6 @@ export function schoolThemeVars(primaryColor: string): CSSProperties {
     '--school-primary': primaryColor,
     '--school-on-primary': readableTextOn(primaryColor),
     '--school-primary-soft': tint(primaryColor, 0.88),
+    '--school-accent': accentOnWhite(primaryColor),
   } as CSSProperties;
 }
