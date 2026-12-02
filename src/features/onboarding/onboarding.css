@@ -12,7 +12,7 @@
   padding: 0;
   margin-bottom: var(--space-2);
   font-weight: var(--weight-bold);
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 
 .onb-results {
@@ -33,23 +33,52 @@
   overflow-y: auto;
 }
 
-.onb-school,
-.onb-status__option {
+/* 학교 칸: 흰 카드. 고르면 학교 색 테두리와 옅은 바탕. 밝은 학교 색의 테두리는 남색(--school-accent)이다. */
+.onb-school {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--tap-size);
+  min-height: 4rem;
   padding: var(--space-2) var(--space-3);
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border: 3px solid var(--color-surface);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   cursor: pointer;
 }
 
-.onb-school:has(input:checked),
-.onb-status__option:has(input:checked) {
-  border-color: var(--school-primary);
+.onb-school:has(input:checked) {
+  border-color: var(--school-accent);
   background: var(--school-primary-soft);
+}
+
+/* 학적 상태 칸: 세 칸 버튼 모양. 고르면 학교 색으로 채운다. 라디오는 눈에만 숨기고 키보드로는 그대로 쓴다. */
+.onb-status__option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-navy);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.onb-status__option:has(input:checked) {
+  /* 밝은 학교 색은 회청 바탕에서 채움만으로는 잘 안 보여서, 테두리를 남색(--school-accent)으로 둔다. */
+  border-color: var(--school-accent);
+  background: var(--school-primary);
+  color: var(--school-on-primary);
+}
+
+.onb-status__option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
 }
 
 .onb-school:has(input:focus-visible),
@@ -58,13 +87,12 @@
   outline-offset: 2px;
 }
 
-.onb-school input,
-.onb-status__option input {
+.onb-school input {
   flex: none;
   width: 1.25rem;
   height: 1.25rem;
   margin: 0;
-  accent-color: var(--school-primary);
+  accent-color: var(--school-accent);
 }
 
 .onb-school .ub-school-badge {
@@ -97,10 +125,6 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--space-2);
-}
-
-.onb-status__option {
-  justify-content: center;
 }
 
 .onb-picked,
