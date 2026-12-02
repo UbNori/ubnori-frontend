@@ -79,7 +79,7 @@ export function UploadStep({ selection, onBack }: UploadStepProps) {
             <strong>{status?.document}</strong>를 올려 주세요.
           </p>
 
-          <div className="onb-notice" role="note">
+          <div className="onb-notice onb-notice--warning" role="note">
             <strong>개인정보는 가리고 올려 주세요.</strong>
             <p>
               주민등록번호 뒷자리처럼 학교와 학적 상태를 확인하는 데 필요하지 않은 정보는 가려서

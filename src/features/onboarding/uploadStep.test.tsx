@@ -86,6 +86,9 @@ describe('증명서 올리기', () => {
   it('고른 학교와 서류를 안내하고, 파일이 없으면 신청할 수 없다', async () => {
     await openUploadStep();
 
+    // 개인정보 안내는 노란 주의 상자다(기본 안내 상자는 관리자 화면도 쓴다).
+    expect(screen.getByRole('note')).toHaveClass('onb-notice', 'onb-notice--warning');
+
     expect(screen.getByText('샘플대학교 한울')).toBeInTheDocument();
     expect(screen.getByText('재학증명서')).toBeInTheDocument();
     expect(screen.getByText(/주민등록번호 뒷자리/)).toBeInTheDocument();

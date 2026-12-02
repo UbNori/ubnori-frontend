@@ -53,7 +53,8 @@
   background: var(--school-primary-soft);
 }
 
-/* 학적 상태 칸: 세 칸 버튼 모양. 고르면 학교 색으로 채운다. 라디오는 눈에만 숨기고 키보드로는 그대로 쓴다. */
+/* 학적 상태 칸: 세 칸 버튼 모양. 고른 칸은 학교 색이 아니라 남색으로 채우고 ✓를 붙인다(밝은 학교 색은 흰 칸과 구별되지
+   않고, 고대비 모드에서는 배경이 지워지기 때문). 라디오는 눈에만 숨기고 키보드로는 그대로 쓴다. */
 .onb-status__option {
   position: relative;
   display: flex;
@@ -69,10 +70,15 @@
 }
 
 .onb-status__option:has(input:checked) {
-  /* 밝은 학교 색은 회청 바탕에서 채움만으로는 잘 안 보여서, 테두리를 남색(--school-accent)으로 둔다. */
-  border-color: var(--school-accent);
-  background: var(--school-primary);
-  color: var(--school-on-primary);
+  background: var(--color-navy);
+  color: var(--color-white);
+}
+
+/* 색 없이도 고른 칸을 알 수 있게(화면낭독기에는 읽히지 않게 빈 대체 글을 단다). */
+.onb-status__option:has(input:checked)::before {
+  content: '✓';
+  content: '✓' / '';
+  margin-right: var(--space-1);
 }
 
 .onb-status__option input {
@@ -140,6 +146,12 @@
 .onb-notice {
   margin-block: var(--space-4);
   padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-info-soft);
+}
+
+/* 개인정보 안내: 노란 주의 상자. 관리자 심사 상세도 기본 `onb-notice`를 쓰므로 모양은 이 수식 클래스에만 둔다. */
+.onb-notice--warning {
   border: 2px solid var(--color-warning);
   border-radius: var(--radius-lg);
   background: var(--color-warning-soft);
@@ -346,6 +358,8 @@
   /* 반려 화면의 본문은 간격을 가진 세로 묶음이라 위아래 바깥 여백이 겹쳐 벌어지지 않게 한다. */
   margin-block: 0;
   border: 2px solid var(--color-danger);
+  border-radius: var(--radius-lg);
   background: var(--color-danger-soft);
+  line-height: var(--leading-normal);
   color: var(--color-danger);
 }
