@@ -3,6 +3,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  /* fieldset은 기본 min-width가 내용 폭이라, 띄어쓰기 없는 긴 이름이 칸 전체를 넓힌다. */
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
@@ -130,6 +132,8 @@
 .onb-picked,
 .onb-doc {
   margin: 0;
+  /* 서버가 주는 학교 이름은 띄어쓰기가 없어도 칸 안에서 줄을 바꾼다. */
+  overflow-wrap: anywhere;
 }
 
 /* 증명서 올리기 */
@@ -339,6 +343,8 @@
 
 /* 반려 사유 상자 */
 .onb-notice--danger {
+  /* 반려 화면의 본문은 간격을 가진 세로 묶음이라 위아래 바깥 여백이 겹쳐 벌어지지 않게 한다. */
+  margin-block: 0;
   border: 2px solid var(--color-danger);
   background: var(--color-danger-soft);
   color: var(--color-danger);
