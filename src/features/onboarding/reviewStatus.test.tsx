@@ -316,4 +316,44 @@ describe('신청한 학교의 색', () => {
 
     expect(get).not.toHaveBeenCalledWith('/api/universities', expect.anything());
   });
+  describe('심사 중 화면의 와펜과 문구', () => {
+    const openReview = (schools: University[]) => {
+      mockServer({ accountStatus: 'UNDER_REVIEW', request: request() }, schools);
+      renderRoutes('/onboarding', { auth: member('UNDER_REVIEW') });
+    };
+
+    it('학교를 찾으면 약칭 첫 글자의 점선 와펜을 그림으로 알려 준다', async () => {
+      openReview([school({})]);
+
+      const patch = await screen.findByRole('img', { name: '아직 박음질하기 전인 한울 와펜' });
+      expect(patch).toHaveClass('ub-patch--pending');
+      expect(patch).toHaveTextContent(/^한$/);
+      expect(patch).toHaveStyle({ color: '#C1272D' });
+    });
+
+    it('학교를 못 찾으면 학교 이름의 첫 글자 와펜을 남색으로 보여 준다', async () => {
+      openReview([]);
+
+      const patch = await screen.findByRole('img', {
+        name: '아직 박음질하기 전인 샘플대학교 한울 와펜',
+      });
+      expect(patch).toHaveTextContent(/^샘$/);
+      expect(patch).toHaveStyle({ color: '#14213d' });
+    });
+
+    it('승인되면 와펜이 완성된다는 문구와, 화면이 자동으로 바뀐다는 문구를 나눠 보여 준다', async () => {
+      openReview([]);
+
+      expect(await screen.findByText(/승인되면 와펜이 완성돼요\./)).toBeInTheDocument();
+      expect(screen.getByText('결과가 나오면 이 화면이 자동으로 바뀌어요.')).toBeInTheDocument();
+      expect(screen.getByText('24시간 안에')).toBeInTheDocument();
+    });
+  });
+
+  it('반려 사유 상자는 위험색 모양이다', async () => {
+    mockServer(screens[1]!.me);
+    renderRoutes('/onboarding', { auth: member('REJECTED') });
+
+    expect(await screen.findByRole('note')).toHaveClass('onb-notice', 'onb-notice--danger');
+  });
 });

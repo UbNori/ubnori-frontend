@@ -46,7 +46,7 @@ export function RejectedScreen({ onReapply }: { onReapply: () => void }) {
         <title>인증이 반려되었어요 · 윱놀이</title>
         <SchoolTheme primaryColor={school?.primaryColor ?? ''}>
           {request && <p>{request.universityName}에 낸 학적 인증을 승인하지 못했어요.</p>}
-          <div className="onb-notice" role="note">
+          <div className="onb-notice onb-notice--danger" role="note">
             <strong>반려 사유</strong>
             <p>{reason ? rejectReasonText[reason] : '자세한 사유를 확인하지 못했어요.'}</p>
             {request?.rejectMemo && <p className="onb-memo">관리자 메모: {request.rejectMemo}</p>}

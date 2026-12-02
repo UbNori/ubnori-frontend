@@ -235,3 +235,36 @@
   margin: 0;
   font-size: var(--text-sm);
 }
+
+/* 심사 중: 박음질 전의 점선 와펜을 크게 */
+.onb-pending-art {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-2);
+}
+
+.onb-pending-art .ub-patch {
+  --patch-size: 9.25rem;
+}
+
+.onb-pending-text,
+.onb-pending-note {
+  margin: 0;
+  text-align: center;
+}
+
+.onb-pending-text {
+  line-height: var(--leading-normal);
+}
+
+.onb-pending-note {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* 반려 사유 상자 */
+.onb-notice--danger {
+  border: 2px solid var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
