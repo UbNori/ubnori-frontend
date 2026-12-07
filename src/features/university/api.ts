@@ -1,20 +1,14 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/shared/api';
 
-export interface Mascot {
-  name: string;
-  imageUrl: string | null;
-  pieceSpriteUrl: string | null;
-}
-
 export interface University {
   id: number;
   name: string;
   shortName: string;
   /** 학교 대표색(#RRGGBB). */
   primaryColor: string;
-  /** 아직 등록되지 않았으면 null. */
-  mascot: Mascot | null;
+  /** 학교 심볼 그림의 **API 서버 기준** 경로. 심볼이 없으면 null. */
+  symbolUrl: string | null;
 }
 
 /** 참여 학교 목록. 로그인 없이 부를 수 있다(랜딩·가입 화면). */
@@ -28,7 +22,7 @@ export function useUniversities() {
 }
 
 /**
- * 학교 이름·약칭으로 검색한다(서버가 최대 100개까지 이름순으로 준다). 비어 있으면 전체. 새 검색어의 결과가 오는 동안에는
+ * 학교 이름·약칭으로 검색한다(서버가 최대 300개까지 이름순으로 준다). 비어 있으면 전체. 새 검색어의 결과가 오는 동안에는
  * 이전 결과를 그대로 보여 줘 목록이 깜빡이지 않는다. 로그인 없이 부를 수 있다.
  */
 export function useUniversitySearch(query: string) {

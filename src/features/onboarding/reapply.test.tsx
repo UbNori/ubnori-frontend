@@ -19,7 +19,7 @@ const school = {
   name: '샘플대학교 한울',
   shortName: '한울',
   primaryColor: '#14213D',
-  mascot: null,
+  symbolUrl: null,
 };
 const request = (over: Record<string, unknown>) => ({
   id: 5,

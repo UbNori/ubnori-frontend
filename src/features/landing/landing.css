@@ -189,11 +189,11 @@
   font-weight: var(--weight-regular);
 }
 
-/* 참여 학교: 흰 판에 와펜을 늘어놓는다 */
+/* 참여 학교: 흰 판에 심볼을 촘촘히 놓는다 */
 .landing-schools {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
-  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+  gap: var(--space-2);
   margin: 0;
   padding: var(--space-4) var(--space-3);
   border-radius: var(--radius-lg);
@@ -203,23 +203,14 @@
 
 .landing-school {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
+  justify-content: center;
   min-width: 0;
-  /* 서버에서 오는 긴 이름은 띄어쓰기가 없어도 칸 안에서 줄을 바꾼다. */
-  overflow-wrap: anywhere;
-  text-align: center;
 }
 
-.landing-school__name {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-}
-
-.landing-school__mascot {
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
+.landing-school .ub-school-badge {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: var(--text-md);
 }
 
 .landing-state {

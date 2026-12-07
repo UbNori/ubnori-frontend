@@ -90,9 +90,6 @@ export function SchoolStep({ initial, onNext }: SchoolStepProps) {
                           <SchoolBadge school={u} />
                           <span className="onb-school__text">
                             <span className="onb-school__name">{u.name}</span>
-                            <span className="onb-school__mascot">
-                              {u.mascot ? `마스코트 ${u.mascot.name}` : '마스코트 준비 중'}
-                            </span>
                           </span>
                         </label>
                       </li>
