@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { University } from '@/features/university/api';
 import { api, ApiError } from '@/shared/api';
+import { env } from '@/shared/config/env';
 import { member, renderRoutes } from '@/test/renderRoutes';
 import { RankingPreview } from './RankingPreview';
 
@@ -122,13 +123,21 @@ describe('랜딩 소개', () => {
 });
 
 describe('참여 학교', () => {
-  it('학교 목록을 로그인 없이 부르고 학교 이름을 보여 준다', async () => {
+  it('학교 목록을 로그인 없이 부르고 개수와 심볼 격자를 보여 준다', async () => {
     const get = vi.spyOn(api, 'get').mockResolvedValue(schools);
     renderRoutes('/');
 
-    const section = await screen.findByRole('region', { name: '참여 학교' });
-    expect(await within(section).findByText('샘플대학교 한울')).toBeInTheDocument();
-    expect(within(section).getByText('샘플대학교 새빛')).toBeInTheDocument();
+    const section = await screen.findByRole('region', { name: '참여 학교 2곳' });
+    const [first, second] = within(section).getAllByRole('listitem');
+    expect(first).toHaveAttribute('title', '샘플대학교 한울');
+    expect(within(first!).getByRole('img', { name: '샘플대학교 한울' })).toHaveAttribute(
+      'src',
+      `${env.apiBaseUrl}${schools[0]!.symbolUrl}`,
+    );
+    // 심볼이 없는 학교의 와펜도 이름으로 읽히고, 마우스를 올리면 이름이 보인다.
+    expect(second).toHaveAttribute('title', '샘플대학교 새빛');
+    expect(within(second!).getByRole('img', { name: '샘플대학교 새빛' })).toHaveTextContent('새');
+    expect(within(section).queryByText('샘플대학교 한울')).not.toBeInTheDocument();
     expect(get).toHaveBeenCalledWith('/api/universities', expect.objectContaining({ auth: false }));
   });
 
@@ -137,6 +146,7 @@ describe('참여 학교', () => {
     renderRoutes('/');
 
     expect(await screen.findByText(/참여 학교를 준비하고 있어요/)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '참여 학교' })).toBeInTheDocument();
   });
 
   it('불러오지 못하면 이유를 알리고 다시 시도할 수 있다', async () => {
@@ -149,7 +159,7 @@ describe('참여 학교', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('불러오지 못했습니다.');
     await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
 
-    expect(await screen.findByText('샘플대학교 한울')).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: '참여 학교 2곳' })).toBeInTheDocument();
     expect(get).toHaveBeenCalledTimes(2);
   });
 });
