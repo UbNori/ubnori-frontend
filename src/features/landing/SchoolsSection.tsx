@@ -26,10 +26,7 @@ export function SchoolsSection() {
           {data.map((school) => (
             <li key={school.id} className="landing-school">
               <SchoolBadge school={school} />
-              <span className="landing-school__name">{school.name}</span>
-              {school.mascot && (
-                <span className="landing-school__mascot">{school.mascot.name}</span>
-              )}
+              <span className="landing-school__name">{school.name}</span>{' '}
             </li>
           ))}
         </ul>

@@ -249,7 +249,7 @@ describe('신청한 학교의 색', () => {
     name: '샘플대학교 한울',
     shortName: '한울',
     primaryColor: '#C1272D',
-    mascot: null,
+    symbolUrl: null,
     ...over,
   });
   const screens = [

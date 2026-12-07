@@ -10,14 +10,14 @@ const hanul: University = {
   name: '샘플대학교 한울',
   shortName: '한울',
   primaryColor: '#14213D',
-  mascot: { name: '한울이', imageUrl: null, pieceSpriteUrl: null },
+  symbolUrl: '/api/universities/1/symbol?v=0123456789ab',
 };
 const saebit: University = {
   id: 2,
   name: '샘플대학교 새빛',
   shortName: '새빛',
   primaryColor: '#E4572E',
-  mascot: null,
+  symbolUrl: null,
 };
 
 afterEach(() => {
@@ -39,12 +39,12 @@ function openSchoolStep(
 const nextButton = () => screen.getByRole('button', { name: '다음: 증명서 올리기' });
 
 describe('학교와 학적 상태 선택', () => {
-  it('참여 학교를 마스코트 정보와 함께 보여 준다', async () => {
+  it('참여 학교를 이름으로 고르게 하고 마스코트 줄은 없다', async () => {
     openSchoolStep();
 
-    expect(await screen.findByLabelText(/샘플대학교 한울/)).toBeInTheDocument();
-    expect(screen.getByText('마스코트 한울이')).toBeInTheDocument();
-    expect(screen.getByText('마스코트 준비 중')).toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: '샘플대학교 한울' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: '샘플대학교 새빛' })).toBeInTheDocument();
+    expect(screen.queryByText(/마스코트/)).not.toBeInTheDocument();
   });
 
   it('머리에 제목과 4단계 중 2단계가 있고, 학교를 고르면 그 학교 색이 된다', async () => {

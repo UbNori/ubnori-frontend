@@ -1,4 +1,4 @@
-/* 학교 마스코트 배지 */
+/* 학교 배지(심볼 또는 와펜) */
 .ub-school-badge {
   display: inline-flex;
   align-items: center;
@@ -6,5 +6,12 @@
   width: 4rem;
   height: 4rem;
   border-radius: var(--radius-full);
-  object-fit: cover;
+}
+
+/* 학교 심볼: 잘리지 않게 흰 바탕에 통째로 놓는다. 원 안쪽이 투명한 심볼이 있어 흰 바탕이 필요하다. */
+.ub-school-badge--symbol {
+  padding: var(--space-1);
+  border-radius: var(--space-1);
+  background: var(--color-white);
+  object-fit: contain;
 }

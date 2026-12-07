@@ -14,7 +14,7 @@ interface SchoolPatchProps {
   className?: string;
 }
 
-/** 학교 와펜(과잠의 가슴 장식). 마스코트 그림이 없어도 학교를 알아볼 수 있게 첫 글자를 얹는다. */
+/** 학교 와펜(과잠의 가슴 장식). 심볼 그림이 없어도 학교를 알아볼 수 있게 첫 글자를 얹는다. */
 export function SchoolPatch({
   letter,
   color,

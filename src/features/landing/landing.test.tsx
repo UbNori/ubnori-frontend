@@ -1,11 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { University } from '@/features/university/api';
 import { api, ApiError } from '@/shared/api';
 import { member, renderRoutes } from '@/test/renderRoutes';
 import { RankingPreview } from './RankingPreview';
-import { SchoolBadge } from '@/features/university/SchoolBadge';
 
 const schools: University[] = [
   {
@@ -13,14 +12,14 @@ const schools: University[] = [
     name: '샘플대학교 한울',
     shortName: '한울',
     primaryColor: '#C1272D',
-    mascot: { name: '한울이', imageUrl: '/mascots/hanul.png', pieceSpriteUrl: null },
+    symbolUrl: '/api/universities/1/symbol?v=0123456789ab',
   },
   {
     id: 2,
     name: '샘플대학교 새빛',
     shortName: '새빛',
     primaryColor: '#1D4ED8',
-    mascot: null,
+    symbolUrl: null,
   },
 ];
 
@@ -123,13 +122,12 @@ describe('랜딩 소개', () => {
 });
 
 describe('참여 학교', () => {
-  it('학교 목록을 로그인 없이 부르고 학교 이름과 마스코트를 보여 준다', async () => {
+  it('학교 목록을 로그인 없이 부르고 학교 이름을 보여 준다', async () => {
     const get = vi.spyOn(api, 'get').mockResolvedValue(schools);
     renderRoutes('/');
 
     const section = await screen.findByRole('region', { name: '참여 학교' });
     expect(await within(section).findByText('샘플대학교 한울')).toBeInTheDocument();
-    expect(within(section).getByText('한울이')).toBeInTheDocument();
     expect(within(section).getByText('샘플대학교 새빛')).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith('/api/universities', expect.objectContaining({ auth: false }));
   });
@@ -153,34 +151,6 @@ describe('참여 학교', () => {
 
     expect(await screen.findByText('샘플대학교 한울')).toBeInTheDocument();
     expect(get).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe('학교 배지', () => {
-  it('마스코트 이미지가 있으면 보여 준다', () => {
-    render(<SchoolBadge school={schools[0]!} />);
-
-    expect(screen.getByRole('img', { name: '샘플대학교 한울 마스코트 한울이' })).toHaveAttribute(
-      'src',
-      '/mascots/hanul.png',
-    );
-  });
-
-  it('마스코트가 없으면 학교 컬러 위에 약칭 첫 글자를 얹는다', () => {
-    const { container } = render(<SchoolBadge school={schools[1]!} />);
-
-    const badge = container.firstElementChild as HTMLElement;
-    expect(badge).toHaveTextContent('새');
-    expect(badge.style.background).not.toBe('');
-  });
-
-  it('이미지를 불러오지 못하면 같은 모양으로 대신한다', () => {
-    render(<SchoolBadge school={schools[0]!} />);
-
-    fireEvent.error(screen.getByRole('img'));
-
-    expect(screen.queryByRole('img')).not.toBeInTheDocument();
-    expect(screen.getByText('한')).toBeInTheDocument();
   });
 });
 
