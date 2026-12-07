@@ -87,7 +87,8 @@ src/
 - **글꼴**: 제목은 `--font-display`(Black Han Sans, 굵기 400 하나), 본문은 `--font-sans`(IBM Plex Sans KR 400·700). `@fontsource` 패키지로 앱에 담아 외부 글꼴 서버를 부르지 않고, 글자 묶음별로 나뉘어 있어 화면에 쓰인 것만 받는다. 두께를 늘리면 받는 크기가 늘어난다.
 - **버튼 종류**: `primary`(남색, 학교 테마 안에서는 학교 색), `brand`(주홍, **가입 전 화면의 주요 버튼만**), `secondary`, `danger`.
 - **과잠 머리** `<JacketHeader title schoolColor back steps />`: 남색 또는 학교 색 머리. 첫 화면으로 가는 로고, 제목(h1), 뒤로 가기, 단계 표시를 담는다. 머리 안의 초점 테두리는 머리 글자색이다. **모든 화면이 자기 머리를 그린다**(공통 머리는 없다). 로그인 상태를 확인하는 동안의 머리는 `RouteGuard`가 그린다. `layout="centered"`는 큰 로고를 가운데에(로그인), `layout="hero"`는 첫 화면용이다. 시안에 제목이 없는 화면은 `hideTitle`로 눈에만 숨긴다.
-- **와펜** `<SchoolPatch letter color variant />`: 학교 첫 글자를 얹은 원. `home`(학교 색 바탕), `pending`(점선, 심사 중). 마스코트 그림이 있으면 `SchoolBadge`가 그림을 먼저 보여 준다.
+- **와펜** `<SchoolPatch letter color variant />`: 학교 첫 글자를 얹은 원. `home`(학교 색 바탕), `pending`(점선, 심사 중). 학교 심볼이 있으면 `SchoolBadge`가 심볼을 먼저 보여 준다.
+- **학교 심볼** `<SchoolBadge school labelled />`(`features/university`): 서버의 `symbolUrl`은 **API 서버 기준 경로**라 앞에 `env.apiBaseUrl`을 붙인다(안 붙이면 오류 없이 전부 와펜이 된다). 심볼은 **원으로 자르지 않고** 흰 바탕에 통째로 놓는다(원으로 자르면 대부분이 잘린다). 없거나 못 불러오면 와펜이다. 학교 이름이 옆에 없는 곳에서는 `labelled`를 켠다. 첫 화면의 "참여 학교"는 개수와 심볼 격자이고, 이름은 대체 글과 마우스를 올렸을 때 보인다. **심볼 파일은 이 레포에 두지 않는다**(넣는 방법은 백엔드 README "학교 데이터와 심볼").
 - **관리자 머리** `AdminHeader`: 남색 바탕, 첫 화면으로 가는 로고, "관리자" 글자, 금색 선(줄무늬·와펜 없음). 관리자 라우트 묶음의 `AdminLayout`이 한 번만 그려서 2단계 인증 확인 중·오류·등록·코드 입력·목록·상세·404 어디서나 있다(`RouteGuard`의 확인 중 머리도 관리자 주소면 이것이다). 화면 제목(h1)은 머리가 아니라 본문에 있다. 관리자 전용 CSS는 `features/admin/adminShell.css`(머리·인증 카드)와 `verifications/admin.css`다. 심사 상세는 학적 인증의 `onb-*` 클래스를 쓰지 않고 `adm-summary`·`adm-result`·`adm-memo`를 쓴다.
 - **학적 인증의 머리** `<OnboardingHeader title step schoolColor />`: 제목과 4단계 표시(약관·학교·증명서·심사)를 한 곳에서 만든다. 신청 중에는 고른 학교의 색, 심사 중·반려에서는 신청한 학교의 색이다. 심사 현황 응답에는 학교 번호와 이름만 있어서 `useSubmittedSchool`이 공개 학교 검색을 이름으로 불러 번호가 같은 학교를 찾는다(서버 변경 없음). 못 찾거나 실패하면 남색 머리이고 와펜은 학교 이름의 첫 글자다.
 - **학교 컬러**: 학교 컬러가 필요한 화면은 `<SchoolTheme primaryColor={university.primaryColor}>`로 감싼다. `--school-primary`(주 버튼 등), `--school-on-primary`(그 위 글자색), `--school-primary-soft`(옅은 배경), `--school-accent`(흰 바탕 위 테두리·진행 막대용, 너무 밝은 학교 색이면 남색)가 바뀐다. 글자색은 흰색·남색·검정 중 **대비 4.5:1 이상**이 되는 쪽이 자동으로 정해진다. 감싸지 않으면 남색을 쓴다.
@@ -143,7 +144,7 @@ await api.post('/api/auth/login', { email, password }, { auth: false });
 ## 학교·학적 상태 선택
 
 - 약관 동의 다음 단계(`features/onboarding/SchoolStep`)다. 학교는 이름·줄임말로 검색하고(입력을 멈춘 250ms 뒤 서버 `GET /api/universities?query=`를 부른다, `useUniversitySearch`), 결과에서 라디오로 고른다. 학적 상태(재학·휴학·졸업)를 고르면 올려야 하는 서류를 안내한다.
-- 학교를 고르면 그 학교 컬러가 화면(`SchoolTheme`)에 입혀진다. 마스코트 이미지가 없으면 컬러 배지(`SchoolBadge`, 공용으로 `features/university`로 옮김)로 대신한다.
+- 학교를 고르면 그 학교 컬러가 화면(`SchoolTheme`)에 입혀진다. 목록의 각 학교에는 심볼(`SchoolBadge`)이 붙고, 심볼이 없으면 학교 색 와펜이다.
 - 고른 값(`SchoolSelection`: 학교, 학적 상태)은 `OnboardingFlow`가 화면 안에만 들고 있다가 증명서 올리기 단계(다음 이슈)에서 신청에 쓴다. 새로고침하면 처음부터다.
 
 ## 증명서 올리기와 신청
