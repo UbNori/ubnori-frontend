@@ -48,6 +48,7 @@ src/
 ├── features/     기능 단위 코드
 │   ├── auth/       가입·로그인 폼, 입력 검사, 인증 API, 로그인 상태(AuthProvider·useAuth), 접근 규칙
 │   ├── game/       게임 실시간 연결(STOMP)과 한 판의 상태: protocol·reducer·gameStore·connection, 화면용 훅(useRealtime, useGame)
+│   │   └── board/  말판 SVG: nodes(칸 좌표·길)·stacks(칸별 묶음)·PieceMarker·PieceTray·BoardView
 │   ├── landing/    랜딩 화면의 구역들(소개·규칙·참여 학교·랭킹 미리보기)
 │   └── university/ 참여 학교 조회(useUniversities)
 ├── pages/        화면 하나당 파일 하나 (아직 만들지 않은 화면은 자리표시)
@@ -126,6 +127,15 @@ await api.post('/api/auth/login', { email, password }, { auth: false });
 - **요청 잠금**: 던지기·이동을 보내면 방송이 올 때까지 `awaiting`이 켜져 있고(더블클릭 방지), 방송·오류가 안 오면 5초 뒤에 풀고 `sync`한다. `GAME_STATE_STALE`·`GAME_BUSY`는 사용자에게 알리지 않고 `sync`로 맞춘다.
 - **재연결**: 소켓이 닫히면(서버의 ERROR 프레임이 유실돼도) 1초부터 2배씩 늘려 가며(최대 30초) 다시 연결한다. **연결할 때마다 새 토큰**을 쓰고(`token.ts`: 만료가 60초 안이면 재발급), 서버가 토큰을 거절(`UNAUTHORIZED`)하면 다음 시도는 강제로 재발급한다. **연달아 두 번** 거절당하거나 `VERIFICATION_REQUIRED`·`ACCOUNT_SUSPENDED`·`FORBIDDEN`이면 재시도 없이 멈춘다(`connection: 'closed'`, `closedReason`). 로그인이 풀리면(로그아웃) 연결을 닫고 상태를 비운다.
 - 서버 오류(`/user/queue/errors`)는 토스트로 알린다. `GAME_NOT_FOUND`·`NOT_GAME_PLAYER`는 `gameError`에도 담아 화면이 로비로 보낼 수 있게 한다.
+
+## 말판
+
+윷판은 SVG로 그린다(`src/features/game/board`). 칸이 29개, 말이 최대 8개라 PixiJS 같은 캔버스 라이브러리의 이점이 필요 없고, React 안에서 선언적으로 그려지며 jsdom 테스트와 접근성(칸·말 이름표)을 그대로 쓸 수 있고 번들이 늘지 않는다. 막힐 만큼 느려지면 그때 바꾼다(좌표 표 `nodes.ts`와 말 상태 `stacks.ts`는 그리기 방식과 분리돼 있다).
+
+- **칸 번호와 길은 서버가 정한다**: 백엔드 `docs/game-board.md`(0=참먹이, 1~19 바깥 테두리, 5·10·15 모서리, 20~28 지름길, 22=방)가 기준이고, `nodes.test.ts`가 그 문서의 길 표와 어긋나지 않는지 본다. 화면은 규칙을 판정하지 않고 서버가 준 `sides`(자리별 말 4개)를 그리기만 한다.
+- **좌표**는 `viewBox="0 0 400 400"` 한 장이고 화면 폭에 맞춰 줄어든다. 가장 가까운 두 칸이 약 57.8 떨어져 있어(테스트가 56 미만을 막는다) 이웃한 칸의 말이 겹치지 않는다.
+- **말**: 같은 칸의 같은 편 말은 하나로 겹쳐 개수를 숫자로 보인다. 입학 대기·졸업한 말은 판 밖 대기석(`PieceTray`)에 숫자로 센다. 학교 심볼은 흰 바탕 안에 통째로 놓고(원으로 자르면 잘린다), 없거나 못 불러오면 학교 색 와펜이다. 편은 색만으로 구분하지 않는다(내 말은 금색 실선 고리, 상대 말은 남색 점선 고리).
+- 눌러서 말을 고르는 동작은 게임 화면(#16)에서 더한다.
 
 ## 로그인 상태
 

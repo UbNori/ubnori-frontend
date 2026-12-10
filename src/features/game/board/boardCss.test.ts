@@ -37,4 +37,13 @@ describe('말판 CSS의 약속', () => {
     expect(rule('.ub-tray--mine')).not.toContain('dashed');
     expect(rule('.ub-tray--theirs')).toContain('dashed');
   });
+
+  // 가로 스크롤은 작은 휴대폰에서 판이 화면 밖으로 밀릴 때 생긴다. 판은 폭에 맞춰 줄고 높이는 비율대로 따라온다.
+  it('판은 화면 폭에 맞춰 줄고 가로로 넘치지 않는다', () => {
+    const svg = rule('.ub-board__svg');
+    expect(svg).toContain('width: 100%');
+    expect(svg).toContain('height: auto');
+    expect(svg).toContain('max-width');
+    expect(rule('.ub-board')).toContain('max-width');
+  });
 });

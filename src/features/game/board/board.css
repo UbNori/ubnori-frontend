@@ -84,3 +84,65 @@
 .ub-tray__piece--finished {
   opacity: 0.45;
 }
+
+/* 판: 화면 폭에 맞춰 줄고(가로 스크롤 없음) 높이는 비율대로 따라온다. */
+.ub-board {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 32rem;
+  margin-inline: auto;
+}
+
+.ub-board__svg {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  height: auto;
+}
+
+.ub-board__wood {
+  fill: var(--color-yut-light);
+  stroke: var(--color-yut-dark);
+  stroke-width: 6;
+}
+
+.ub-board__line {
+  stroke: var(--color-yut-grain);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.ub-board__node {
+  fill: var(--color-yut-light);
+  stroke: var(--color-yut-grain);
+  stroke-width: 3;
+}
+
+/* 모서리·방·출발은 크기와 색으로 한눈에 구분한다. */
+.ub-board__node--corner {
+  fill: var(--color-yut-dark);
+  stroke: var(--color-navy);
+  stroke-width: 4;
+}
+
+.ub-board__node--room {
+  fill: var(--color-vermilion);
+  stroke: var(--color-hem-vermilion);
+  stroke-width: 4;
+}
+
+.ub-board__node--start {
+  fill: var(--color-navy);
+  stroke: var(--color-gold);
+  stroke-width: 4;
+}
+
+.ub-board__label {
+  fill: var(--color-white);
+  font-family: var(--font-display);
+  font-size: 15px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}

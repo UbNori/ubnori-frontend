@@ -1,0 +1,127 @@
+import type { SchoolLook } from '@/features/university/api';
+import type { PieceInfo } from '../protocol';
+import { BOARD_SIZE, describeNode, LINKS, NODES, nodeAt, type NodeKind } from './nodes';
+import { PieceMarker } from './PieceMarker';
+import { PieceTray } from './PieceTray';
+import { layoutSide } from './stacks';
+import './board.css';
+
+/** 학교 정보가 아직 없을 때(내 학교를 모를 때 등)의 모양: 남색 와펜. */
+const NEUTRAL_LOOK: SchoolLook = {
+  name: '',
+  shortName: '',
+  primaryColor: '#14213d',
+  symbolUrl: null,
+};
+
+const NODE_RADIUS: Record<NodeKind, number> = {
+  start: 20,
+  corner: 16,
+  room: 20,
+  diagonal: 9,
+  edge: 9,
+};
+
+interface BoardViewProps {
+  /** 자리별 말 4개(서버가 준 그대로). 스냅샷 전에는 빈 배열. */
+  sides: PieceInfo[][];
+  /** 내 자리. 모르면 null. */
+  mySeat: number | null;
+  /** 자리별 학교 모양. 위치가 자리 번호다. 없으면 남색 와펜. */
+  looks: (SchoolLook | null | undefined)[];
+}
+
+/**
+ * 윷판. 서버가 준 말 상태를 그리기만 한다(잡기·업기는 서버가 이미 칸 번호에 반영해 보낸다).
+ * 위에 상대 대기석, 가운데 판, 아래에 내 대기석.
+ */
+export function BoardView({ sides, mySeat, looks }: BoardViewProps) {
+  const seats = sides.map((_, seat) => seat);
+  // 상대 쪽을 먼저(위에) 놓는다. 대기석 순서도 이 순서를 따른다.
+  const ordered = [
+    ...seats.filter((seat) => seat !== mySeat),
+    ...seats.filter((seat) => seat === mySeat),
+  ];
+  const layouts = new Map(ordered.map((seat) => [seat, layoutSide(sides[seat])]));
+  const lookOf = (seat: number) => looks[seat] ?? NEUTRAL_LOOK;
+
+  const trays = (wantMine: boolean) =>
+    ordered
+      .filter((seat) => (seat === mySeat) === wantMine)
+      .map((seat) => (
+        <PieceTray
+          key={seat}
+          look={lookOf(seat)}
+          mine={seat === mySeat}
+          waiting={layouts.get(seat)?.waiting.length ?? 0}
+          finished={layouts.get(seat)?.finished.length ?? 0}
+        />
+      ));
+
+  return (
+    // 판 전체를 하나의 묶음으로 알린다. 안의 대기석과 말 묶음이 각자 이름표를 가진다.
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+    <div className="ub-board" role="group" aria-label="말판">
+      {trays(false)}
+      <svg
+        className="ub-board__svg"
+        viewBox={`0 0 ${BOARD_SIZE} ${BOARD_SIZE}`}
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <rect
+          className="ub-board__wood"
+          x="4"
+          y="4"
+          width={BOARD_SIZE - 8}
+          height={BOARD_SIZE - 8}
+          rx="24"
+        />
+        {LINKS.map(([a, b]) => (
+          <line
+            key={`${a}-${b}`}
+            className="ub-board__line"
+            data-link={`${a}-${b}`}
+            x1={NODES[a].x}
+            y1={NODES[a].y}
+            x2={NODES[b].x}
+            y2={NODES[b].y}
+          />
+        ))}
+        {NODES.map((node) => (
+          <circle
+            key={node.id}
+            className={`ub-board__node ub-board__node--${node.kind}`}
+            data-node={node.id}
+            cx={node.x}
+            cy={node.y}
+            r={NODE_RADIUS[node.kind]}
+          />
+        ))}
+        <text className="ub-board__label" x={NODES[0].x} y={NODES[0].y}>
+          출발
+        </text>
+        {ordered.flatMap((seat) =>
+          (layouts.get(seat)?.stacks ?? []).flatMap((stack) => {
+            const node = nodeAt(stack.node);
+            if (!node) {
+              return [];
+            }
+            const mine = seat === mySeat;
+            return [
+              <PieceMarker
+                key={`${seat}-${stack.node}`}
+                x={node.x}
+                y={node.y}
+                count={stack.pieceIds.length}
+                look={lookOf(seat)}
+                mine={mine}
+                label={`${mine ? '내 말' : '상대 말'} ${stack.pieceIds.length}개, ${describeNode(stack.node)}`}
+              />,
+            ];
+          }),
+        )}
+      </svg>
+      {trays(true)}
+    </div>
+  );
+}
