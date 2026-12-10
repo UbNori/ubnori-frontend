@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { api } from '@/shared/api';
 import { useToast } from '@/shared/ui';
 import { createGameConnection, type GameConnectionOptions } from './connection';
@@ -31,5 +31,19 @@ export function ConnectionProvider({ children, connectionOptions }: ConnectionPr
       notify: (message, tone) => toast.show(message, tone),
     }),
   );
+
+  // 연결이 쓰이지 않는 화면(내 정보·관리자)에서 로그아웃해도 짝 알림·판 상태가 다음 사람에게 남지 않게 한다.
+  // (연결 객체는 쓰는 곳이 있는 동안만 세션을 지켜본다.)
+  const session = connectionOptions?.session ?? api.session;
+  useEffect(
+    () =>
+      session.subscribe(() => {
+        if (!session.getAuth()) {
+          gameStore.getState().reset();
+        }
+      }),
+    [session],
+  );
+
   return <ConnectionContext value={connection}>{children}</ConnectionContext>;
 }
