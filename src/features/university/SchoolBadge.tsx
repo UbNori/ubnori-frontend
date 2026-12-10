@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { env } from '@/shared/config/env';
 import { SchoolPatch } from '@/shared/ui';
-import type { University } from './api';
+import type { SchoolLook } from './api';
 import './university.css';
 
 interface SchoolBadgeProps {
-  school: University;
+  school: SchoolLook;
   /** 학교 이름이 옆에 글자로 없는 곳에서 켠다. 그림이 학교 이름으로 읽힌다(끄면 장식). */
   labelled?: boolean;
 }
