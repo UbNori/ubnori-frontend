@@ -1,5 +1,5 @@
-import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { SchoolLook } from '@/features/university/api';
 import type { PieceInfo } from '../protocol';
 import { BoardView } from './BoardView';
@@ -148,5 +148,47 @@ describe('BoardView', () => {
 
     expect(screen.getAllByRole('img')).toHaveLength(1);
     expect(screen.getByRole('img', { name: '내 말 1개, 9번 칸' })).toBeInTheDocument();
+  });
+
+  describe('눌러서 고르기', () => {
+    const sides = [
+      [onBoard(0, 7), onBoard(1, 7), onBoard(2, 9), waiting(3)],
+      [onBoard(0, 12), waiting(1), waiting(2), waiting(3)],
+    ];
+
+    it('고를 수 있는 내 묶음과 대기석만 버튼이 되고, 누르면 대표 번호를 부른다', () => {
+      const onPick = vi.fn();
+      board({ sides, pick: { pieceIds: new Set([0, 2, 3]), onPick } });
+
+      expect(screen.getAllByRole('button')).toHaveLength(3);
+      fireEvent.click(screen.getByRole('button', { name: '내 말 2개, 7번 칸, 눌러서 움직이기' }));
+      expect(onPick).toHaveBeenLastCalledWith(0);
+      fireEvent.click(screen.getByRole('button', { name: '내 말 1개, 9번 칸, 눌러서 움직이기' }));
+      expect(onPick).toHaveBeenLastCalledWith(2);
+      fireEvent.click(screen.getByRole('button', { name: '새 말 올리기' }));
+      expect(onPick).toHaveBeenLastCalledWith(3);
+    });
+
+    it('집합에 없는 묶음은 그림으로 남는다', () => {
+      board({ sides, pick: { pieceIds: new Set([2]), onPick: vi.fn() } });
+
+      expect(screen.getAllByRole('button')).toHaveLength(1);
+      expect(screen.getByRole('img', { name: '내 말 2개, 7번 칸' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: '새 말 올리기' })).toBeNull();
+    });
+
+    it('상대 말은 같은 번호가 집합에 있어도 눌리지 않는다', () => {
+      board({ sides, pick: { pieceIds: new Set([0, 1, 2, 3]), onPick: vi.fn() } });
+
+      expect(screen.getByRole('img', { name: '상대 말 1개, 12번 칸' })).toBeInTheDocument();
+      // 내 쪽 버튼(묶음 2 + 대기석 1)뿐이다.
+      expect(screen.getAllByRole('button')).toHaveLength(3);
+    });
+
+    it('pick이 없으면 버튼이 하나도 없다', () => {
+      board({ sides });
+
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
+    });
   });
 });

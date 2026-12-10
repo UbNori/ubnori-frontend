@@ -53,4 +53,18 @@ describe('말판 CSS의 약속', () => {
     expect(rule('.ub-tray__pieces')).toContain('flex-wrap: wrap');
     expect(rule('.ub-board')).toContain('grid-template-columns: minmax(0, 1fr)');
   });
+
+  it('눌리는 말은 눌림 원이 보이지 않고, 커서·포커스·두꺼운 고리로 눈에 띈다', () => {
+    expect(rule('.ub-piece__hit')).toContain('fill: transparent');
+    expect(rule('.ub-piece--pickable')).toContain('cursor: pointer');
+    expect(rule('.ub-piece--pickable:focus-visible')).toContain('outline');
+    expect(rule('.ub-piece--pickable .ub-piece__ring')).toMatch(/stroke-width: [5-9]/);
+  });
+
+  // 같은 무게(클래스 두 개)의 규칙은 나중에 쓴 것이 이기므로, 눌리는 말의 두꺼운 고리는 내 말 고리 규칙보다 뒤에 있어야 한다.
+  it('눌리는 말의 고리 규칙은 내 말 고리 규칙보다 뒤에 있다', () => {
+    expect(css.indexOf('.ub-piece--pickable .ub-piece__ring {')).toBeGreaterThan(
+      css.indexOf('.ub-piece--mine .ub-piece__ring {'),
+    );
+  });
 });

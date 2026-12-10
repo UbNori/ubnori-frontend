@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { SchoolLook } from '@/features/university/api';
 import { env } from '@/shared/config/env';
 import { PieceMarker } from './PieceMarker';
@@ -135,5 +135,41 @@ describe('PieceMarker', () => {
     const halfDiagonal = (Number(image.getAttribute('width')) * Math.SQRT2) / 2;
     // 상대 말의 고리 선은 반지름 24에서 안쪽으로 1.5 들어온다.
     expect(halfDiagonal).toBeLessThanOrEqual(22.5);
+  });
+
+  describe('눌러서 고르기', () => {
+    it('onPick이 없으면 그림이고 눌러도 아무 일이 없다', () => {
+      const { container } = mark();
+
+      expect(screen.getByRole('img', { name: '내 말 1개, 7번 칸' })).toBeInTheDocument();
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(container.querySelector('.ub-piece__hit')).toBeNull();
+      expect(container.querySelector('.ub-piece--pickable')).toBeNull();
+    });
+
+    it('onPick이 있으면 버튼이고 클릭·Enter·Space로 한 번씩 부른다', () => {
+      const onPick = vi.fn();
+      const { container } = mark({ onPick });
+      const button = screen.getByRole('button', { name: '내 말 1개, 7번 칸' });
+
+      fireEvent.click(button);
+      fireEvent.keyDown(button, { key: 'Enter' });
+      fireEvent.keyDown(button, { key: ' ' });
+
+      expect(onPick).toHaveBeenCalledTimes(3);
+      expect(button).toHaveAttribute('tabindex', '0');
+      expect(container.querySelector('.ub-piece__hit')).not.toBeNull();
+      expect(container.querySelector('.ub-piece--pickable')).not.toBeNull();
+    });
+
+    it('다른 키로는 부르지 않는다', () => {
+      const onPick = vi.fn();
+      mark({ onPick });
+
+      fireEvent.keyDown(screen.getByRole('button'), { key: 'a' });
+      fireEvent.keyDown(screen.getByRole('button'), { key: 'Tab' });
+
+      expect(onPick).not.toHaveBeenCalled();
+    });
   });
 });
