@@ -31,4 +31,10 @@ describe('말판 CSS의 약속', () => {
     expect(theirs).toContain('stroke: var(--color-navy)');
     expect(theirs).toContain('stroke-dasharray');
   });
+
+  it('대기석도 내 쪽은 금색 실선, 상대 쪽은 남색 점선으로 구분한다', () => {
+    expect(rule('.ub-tray--mine')).toContain('var(--color-gold)');
+    expect(rule('.ub-tray--mine')).not.toContain('dashed');
+    expect(rule('.ub-tray--theirs')).toContain('dashed');
+  });
 });
