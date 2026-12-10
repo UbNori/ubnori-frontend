@@ -111,14 +111,18 @@ export interface Opponent {
   mascot: { name: string; imageUrl: string; pieceSpriteUrl: string } | null;
 }
 
-/** 짝이 지어져 판이 만들어졌다(`/user/queue/match`). */
-export interface MatchFoundMessage {
-  type: 'MATCH_FOUND';
+/** 판이 만들어졌다는 것: 짝 알림(`MATCH_FOUND`)과 매칭·방 상태 응답이 함께 가진 부분. 선공·모드는 알림에만 있다. */
+export interface MatchInfo {
   gameId: string;
   mySeat: number;
+  opponent: Opponent;
+}
+
+/** 짝이 지어져 판이 만들어졌다(`/user/queue/match`). */
+export interface MatchFoundMessage extends MatchInfo {
+  type: 'MATCH_FOUND';
   firstSeat: number;
   mode: GameMode;
-  opponent: Opponent;
 }
 
 /** 판 토픽(`/topic/games/{id}`)으로 오는 메시지. */
