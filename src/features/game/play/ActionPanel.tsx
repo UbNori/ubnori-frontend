@@ -16,7 +16,8 @@ interface ActionPanelProps {
 
 function hintFor(turn: TurnInfo, myTurn: boolean, kinds: number): string | null {
   if (!myTurn) {
-    return '상대 차례예요';
+    // 차례 문구는 TurnPanel이 이미 말하므로(스크린리더가 두 번 읽지 않게) 여기서는 잠긴 이유만 말한다.
+    return '차례를 기다리는 중이에요';
   }
   if (turn.throwsLeft > 0) {
     return turn.pending.length > 0 ? '한 번 더 던질 수 있어요' : '윷을 던지세요';

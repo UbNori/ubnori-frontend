@@ -54,7 +54,7 @@ describe('ActionPanel: 던지기 단계', () => {
 
     expect(onThrow).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: '윷 던지기' })).toBeDisabled();
-    expect(screen.getByText('상대 차례예요')).toBeInTheDocument();
+    expect(screen.getByText('차례를 기다리는 중이에요')).toBeInTheDocument();
   });
 
   it('쌓인 결과가 있어도 던질 기회가 남았으면 칩은 보이되 고를 수 없다', () => {
@@ -104,7 +104,7 @@ describe('ActionPanel: 이동 단계', () => {
     expect(screen.getByRole('button', { name: '도 ×2' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '도 ×2' }));
     expect(theirs.onSelect).not.toHaveBeenCalled();
-    expect(screen.getByText('상대 차례예요')).toBeInTheDocument();
+    expect(screen.getByText('차례를 기다리는 중이에요')).toBeInTheDocument();
   });
 
   it('쌓인 결과도 던질 기회도 없으면 버튼이 하나도 없다', () => {
