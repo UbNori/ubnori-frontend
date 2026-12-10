@@ -1,0 +1,82 @@
+/* 게임 화면: 차례 표시, 쌓인 결과 칩, 던지기 버튼. 색은 토큰만 쓴다. */
+
+.ub-turn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+
+.ub-turn__who {
+  margin: 0;
+  color: var(--color-navy);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+}
+
+.ub-turn__who--mine {
+  color: var(--color-vermilion);
+}
+
+.ub-turn__time {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+}
+
+.ub-turn__notice {
+  display: block;
+  flex-basis: 100%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--color-vermilion);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+.ub-action {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ub-action__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ub-action__throw {
+  min-height: 2.75rem;
+}
+
+.ub-action__hint {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+/* 쌓인 결과 칩: 윷가락 느낌의 나무색 알약. 고른 칩은 색만이 아니라 두꺼운 금색 고리로 알린다. */
+.ub-chip {
+  min-height: 2.75rem;
+  padding-inline: var(--space-4);
+  border: 2px solid var(--color-yut-grain);
+  border-radius: var(--radius-full);
+  background: var(--color-yut-light);
+  color: var(--color-navy);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  cursor: pointer;
+}
+
+.ub-chip[aria-pressed='true'] {
+  border-color: var(--color-gold);
+  border-width: 4px;
+}
+
+.ub-chip:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
