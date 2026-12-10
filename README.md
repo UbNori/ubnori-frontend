@@ -47,6 +47,7 @@ src/
 ├── app/          앱 골격: 라우터(router.tsx), 화면 주소(paths.ts), 공통 틀(RootLayout.tsx: 토스트·세션 알림)
 ├── features/     기능 단위 코드
 │   ├── auth/       가입·로그인 폼, 입력 검사, 인증 API, 로그인 상태(AuthProvider·useAuth), 접근 규칙
+│   ├── game/       게임 실시간 연결(STOMP)과 한 판의 상태: protocol·reducer·gameStore·connection, 화면용 훅(useRealtime, useGame)
 │   ├── landing/    랜딩 화면의 구역들(소개·규칙·참여 학교·랭킹 미리보기)
 │   └── university/ 참여 학교 조회(useUniversities)
 ├── pages/        화면 하나당 파일 하나 (아직 만들지 않은 화면은 자리표시)
@@ -111,6 +112,18 @@ await api.post('/api/auth/login', { email, password }, { auth: false });
 - 403(`VERIFICATION_REQUIRED`, `ACCOUNT_SUSPENDED` 등)은 재발급 없이 그대로 던진다. 어느 화면으로 안내할지는 라우트 가드가 정한다.
 - Access 토큰은 XSS를 피하려고 **메모리에만** 둔다(`api.session`). 새로고침 직후에는 `api.restoreSession()`을 한 번 불러 로그인 상태를 복원한다(없거나 만료면 `null`).
 - 조회는 TanStack Query로 한다. `createQueryClient()`가 4xx는 재시도하지 않고 네트워크·5xx만 두 번 재시도하며, 변경(mutation)은 자동 재시도하지 않는다. 취소 신호는 `queryFn: ({ signal }) => api.get(path, { signal })`로 넘긴다.
+
+## 게임 실시간 연결
+
+서버와 실시간으로 주고받는 통로다(`src/features/game`). 서버 쪽 계약은 백엔드 README의 "실시간 연결", "빠른 대전 매칭", "친선전 방"과 `docs/game-board.md`, 설계는 `docs/superpowers/specs/2026-12-10-game-play-slice-design.md`.
+
+- **구조**: 연결(`connection.ts`)은 React 밖의 객체이고 `Transport` 인터페이스 뒤에서 `@stomp/stompjs`를 쓴다(`stompTransport.ts`, 테스트는 `testing/fakeTransport.ts`). 서버 메시지를 상태로 바꾸는 규칙은 순수 함수 `reducer.ts`, 상태는 Zustand 스토어 `gameStore.ts`다. 화면은 스토어만 구독한다: `useGameStore((s) => s.game)`.
+- **화면이 쓰는 훅**: `useRealtime()`(로비·대기실: 보이는 동안 연결을 연다), `useGame(gameId)`(판: 연결 + 판 토픽 구독 + `sync`). 연결은 앱에서 **하나**를 나눠 쓰고, 쓰는 화면이 모두 사라진 지 1초 뒤에 닫는다(개발 모드의 이중 마운트에서 끊고 다시 열지 않으려는 것). 요청은 `useGameConnection()`의 `sendThrow()`·`sendMove(result, pieceId)`·`sendEmote(emote)`로 보낸다(보냈으면 true, 이미 기다리는 중이면 false).
+- **접속 순서**: 연결(`CONNECT`에 토큰) → 사용자 큐(`/user/queue/match`·`errors`·`snapshot`) 구독 → 판 토픽 구독 → **그다음** `sync`. 스냅샷이 3초 안에 안 오면 `sync`를 다시 보내고(5번까지), 그래도 없으면 `syncFailed`와 알림. 매칭·방 만들기 `POST`는 구독이 끝난 뒤에만 보낸다.
+- **`seq` 규칙**(reducer): 스냅샷은 통째로 교체. 그 뒤에는 정확히 다음 번호의 `ACTION`만 적용하고, 이미 본 번호는 버리고, 건너뛴 번호는 적용하지 않고 `sync`한다. `PRESENCE`·`EMOTED`는 `seq`와 무관하게 받는 대로 반영한다. 화면은 서버가 준 `turn`을 그대로 믿는다. **예외 하나**: `TURN_CHANGED`에는 `turn`이 없어서, 서버 엔진이 새 차례를 시작하는 값(던지기 한 번)으로 맞춘다. 어긋나도 다음 스냅샷이 바로잡는다.
+- **요청 잠금**: 던지기·이동을 보내면 방송이 올 때까지 `awaiting`이 켜져 있고(더블클릭 방지), 방송·오류가 안 오면 5초 뒤에 풀고 `sync`한다. `GAME_STATE_STALE`·`GAME_BUSY`는 사용자에게 알리지 않고 `sync`로 맞춘다.
+- **재연결**: 소켓이 닫히면(서버의 ERROR 프레임이 유실돼도) 1초부터 2배씩 늘려 가며(최대 30초) 다시 연결한다. **연결할 때마다 새 토큰**을 쓰고(`token.ts`: 만료가 60초 안이면 재발급), 서버가 토큰을 거절(`UNAUTHORIZED`)하면 다음 시도는 강제로 재발급한다. **연달아 두 번** 거절당하거나 `VERIFICATION_REQUIRED`·`ACCOUNT_SUSPENDED`·`FORBIDDEN`이면 재시도 없이 멈춘다(`connection: 'closed'`, `closedReason`). 로그인이 풀리면(로그아웃) 연결을 닫고 상태를 비운다.
+- 서버 오류(`/user/queue/errors`)는 토스트로 알린다. `GAME_NOT_FOUND`·`NOT_GAME_PLAYER`는 `gameError`에도 담아 화면이 로비로 보낼 수 있게 한다.
 
 ## 로그인 상태
 

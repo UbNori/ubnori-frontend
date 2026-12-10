@@ -71,6 +71,8 @@ export function createGameConnection(options: GameConnectionOptions): GameConnec
   let retainCount = 0;
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
   let disposed = false;
+  /** 로그인 상태를 지켜보는 구독. 연결을 쓰는 곳이 있는 동안만 둔다(만들기만 하고 쓰지 않는 인스턴스가 구독을 남기지 않게). */
+  let unwatchSession: (() => void) | null = null;
 
   // 연결 시도
   let attemptId = 0;
@@ -329,18 +331,25 @@ export function createGameConnection(options: GameConnectionOptions): GameConnec
     void connect();
   }
 
-  const unsubscribeSession = session.subscribe(() => {
-    if (disposed) {
-      return;
-    }
-    if (!session.getAuth()) {
-      shutdown();
-      store.getState().reset();
-      joined = null;
-    } else if (retainCount > 0 && phase !== 'active') {
-      start();
-    }
-  });
+  function watchSession() {
+    unwatchSession ??= session.subscribe(() => {
+      if (disposed) {
+        return;
+      }
+      if (!session.getAuth()) {
+        shutdown();
+        store.getState().reset();
+        joined = null;
+      } else if (retainCount > 0 && phase !== 'active') {
+        start();
+      }
+    });
+  }
+
+  function unwatch() {
+    unwatchSession?.();
+    unwatchSession = null;
+  }
 
   // ---- 요청 보내기 ------------------------------------------------------------------------
 
@@ -382,6 +391,7 @@ export function createGameConnection(options: GameConnectionOptions): GameConnec
       retainCount += 1;
       clearTimer(idleTimer);
       idleTimer = null;
+      watchSession();
       if (phase !== 'active') {
         start();
       }
@@ -396,6 +406,7 @@ export function createGameConnection(options: GameConnectionOptions): GameConnec
           idleTimer = setTimeout(() => {
             idleTimer = null;
             shutdown();
+            unwatch();
           }, IDLE_CLOSE_MS);
         }
       };
@@ -441,7 +452,7 @@ export function createGameConnection(options: GameConnectionOptions): GameConnec
 
     dispose() {
       disposed = true;
-      unsubscribeSession();
+      unwatch();
       clearTimer(idleTimer);
       idleTimer = null;
       teardown();
