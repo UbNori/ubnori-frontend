@@ -64,48 +64,58 @@ describe('실시간 연결 훅', () => {
   });
 
   it('useGame은 판 토픽을 구독하고 sync한다', async () => {
-    const { instances } = mount(<Game id="g1" />);
+    const { instances } = mount(<Game id="3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b" />);
     await settle();
 
     act(() => instances[0].connected());
 
-    expect(instances[0].subscriptions).toContain('/topic/games/g1');
+    expect(instances[0].subscriptions).toContain(
+      '/topic/games/3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b',
+    );
     expect(instances[0].published).toEqual([
-      { destination: '/app/games/g1/sync', body: undefined },
+      { destination: '/app/games/3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b/sync', body: undefined },
     ]);
-    expect(gameStore.getState().game?.gameId).toBe('g1');
+    expect(gameStore.getState().game?.gameId).toBe('3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b');
   });
 
   it('useGame을 쓰는 화면이 사라지면 판을 비우고 구독을 푼다', async () => {
-    const { instances, unmount } = mount(<Game id="g1" />);
+    const { instances, unmount } = mount(<Game id="3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b" />);
     await settle();
     act(() => instances[0].connected());
 
     unmount();
 
-    expect(instances[0].unsubscribed).toContain('/topic/games/g1');
+    expect(instances[0].unsubscribed).toContain(
+      '/topic/games/3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b',
+    );
     expect(gameStore.getState().game).toBeNull();
   });
 
   it('개발 모드(StrictMode)처럼 두 번 마운트돼도 연결은 하나다', async () => {
-    const { instances } = mount(<Game id="g1" />, { strict: true });
+    const { instances } = mount(<Game id="3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b" />, {
+      strict: true,
+    });
     await settle(IDLE_CLOSE_MS * 2);
     act(() => instances[0].connected());
 
     expect(instances).toHaveLength(1);
     expect(instances[0].closed).toBe(false);
-    expect(instances[0].subscriptions.filter((d) => d === '/topic/games/g1')).toHaveLength(1);
+    expect(
+      instances[0].subscriptions.filter(
+        (d) => d === '/topic/games/3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b',
+      ),
+    ).toHaveLength(1);
   });
 
   it('서버의 오류 알림이 화면에 토스트로 보인다', async () => {
-    const { instances } = mount(<Game id="g1" />);
+    const { instances } = mount(<Game id="3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b" />);
     await settle();
     act(() => instances[0].connected());
 
     act(() =>
       instances[0].deliver('/user/queue/errors', {
         type: 'ERROR',
-        gameId: 'g1',
+        gameId: '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b',
         action: 'MOVE',
         error: { code: 'NOT_YOUR_TURN', message: '내 차례가 아닙니다.' },
       }),

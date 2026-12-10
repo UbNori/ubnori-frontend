@@ -1,4 +1,4 @@
-import type { GameStore } from './gameStore';
+import type { GameErrorCode, GameStore } from './gameStore';
 import {
   parseErrorMessage,
   parseGameBroadcast,
@@ -23,6 +23,10 @@ export const IDLE_CLOSE_MS = 1000;
 
 /** 재시도해도 소용없어 연결을 멈추는 서버의 오류 코드. */
 const FATAL_CODES = new Set(['VERIFICATION_REQUIRED', 'ACCOUNT_SUSPENDED', 'FORBIDDEN']);
+
+/** 서버가 만드는 판 번호의 모양(소문자 UUID). 다른 모양을 구독하면 서버가 FORBIDDEN으로 연결 자체를 닫는다. */
+const GAME_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const GAME_REJECTIONS = new Set(['GAME_NOT_FOUND', 'NOT_GAME_PLAYER']);
 
 const MATCH_QUEUE = '/user/queue/match';
 const ERRORS_QUEUE = '/user/queue/errors';
@@ -84,7 +88,8 @@ export function createGameConnection(options: GameConnectionOptions): GameConnec
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
   // 판
-  let joined: { gameId: string; token: number } | null = null;
+  /** `rejected`: 서버가 이 판의 구독을 거절했다(없는 판, 참가자 아님). 재연결해도 다시 구독하지 않는다. */
+  let joined: { gameId: string; token: number; rejected: boolean } | null = null;
   let joinCounter = 0;
   let syncPending = false;
   let syncTries = 0;
@@ -110,7 +115,7 @@ export function createGameConnection(options: GameConnectionOptions): GameConnec
   }
 
   function sendSync() {
-    if (!joined || !isConnected()) {
+    if (!joined || joined.rejected || !isConnected()) {
       return;
     }
     syncTries += 1;
@@ -128,7 +133,7 @@ export function createGameConnection(options: GameConnectionOptions): GameConnec
 
   /** 스냅샷이 올 때까지 `sync`를 보낸다. 이미 기다리는 중이면 더 보내지 않는다. */
   function requestSync() {
-    if (syncPending || !joined || !isConnected()) {
+    if (syncPending || !joined || joined.rejected || !isConnected()) {
       return;
     }
     syncPending = true;
@@ -150,10 +155,13 @@ export function createGameConnection(options: GameConnectionOptions): GameConnec
     if (!message) {
       return;
     }
-    store.getState().receive(message, now());
+    const needsSync = store.getState().receive(message, now());
     if (message.gameId === joined?.gameId) {
       stopSync();
       store.getState().setSyncFailed(false);
+      if (needsSync) {
+        requestSync();
+      }
     }
   }
 
@@ -178,16 +186,25 @@ export function createGameConnection(options: GameConnectionOptions): GameConnec
       requestSync();
       return;
     }
-    if (code === 'GAME_NOT_FOUND' || code === 'NOT_GAME_PLAYER') {
-      store.getState().setGameError(code);
+    if (GAME_REJECTIONS.has(code)) {
+      rejectGame(code as GameErrorCode);
     }
     notify(message.error.message, 'error');
+  }
+
+  /** 이 판은 들어갈 수 없다: 더 구독도 `sync`도 하지 않고 화면이 안내할 수 있게 알린다(연결 자체는 로비를 위해 둔다). */
+  function rejectGame(code: GameErrorCode) {
+    if (joined) {
+      joined.rejected = true;
+    }
+    stopSync();
+    store.getState().setGameError(code);
   }
 
   // ---- 구독 -------------------------------------------------------------------------------
 
   function subscribeGame() {
-    if (!joined || !transport) {
+    if (!joined || joined.rejected || !transport) {
       return;
     }
     gameUnsub?.();
@@ -259,6 +276,16 @@ export function createGameConnection(options: GameConnectionOptions): GameConnec
     awaitCounter += 1;
     store.getState().setAwaiting(null);
 
+    // 판 구독이 거절되면 서버가 ERROR 프레임을 보내고 연결을 닫는다. 같은 판을 또 구독하면 같은 일이 반복되므로 판만 포기한다.
+    if (errorCode && GAME_REJECTIONS.has(errorCode)) {
+      rejectGame(errorCode as GameErrorCode);
+      notify(
+        errorCode === 'GAME_NOT_FOUND' ? '찾을 수 없는 판이에요.' : '참가자가 아닌 판이에요.',
+        'error',
+      );
+      scheduleReconnect();
+      return;
+    }
     if (errorCode && FATAL_CODES.has(errorCode)) {
       stop(errorCode);
       return;
@@ -291,8 +318,9 @@ export function createGameConnection(options: GameConnectionOptions): GameConnec
     try {
       token = await getToken(forceRefresh);
     } catch {
-      // 네트워크·서버 오류: 로그인이 풀린 것이 아니므로 다시 시도한다.
+      // 네트워크·서버 오류: 로그인이 풀린 것이 아니므로 다시 시도한다. 강제 재발급은 아직 못 했으니 다음에도 요청한다.
       if (id === attemptId) {
+        forceRefreshNext = forceRefresh;
         scheduleReconnect();
       }
       return;
@@ -417,9 +445,12 @@ export function createGameConnection(options: GameConnectionOptions): GameConnec
       gameUnsub = null;
       stopSync();
       const token = ++joinCounter;
-      joined = { gameId, token };
+      const rejected = !GAME_ID_PATTERN.test(gameId);
+      joined = { gameId, token, rejected };
       store.getState().joinGame(gameId);
-      if (isConnected()) {
+      if (rejected) {
+        store.getState().setGameError('GAME_NOT_FOUND');
+      } else if (isConnected()) {
         subscribeGame();
         requestSync();
       }

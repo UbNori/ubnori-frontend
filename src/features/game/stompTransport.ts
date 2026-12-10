@@ -8,6 +8,8 @@ export function toWebSocketUrl(apiBaseUrl: string): string {
 }
 
 const HEARTBEAT_MS = 10_000;
+/** 이 안에 연결되지 않으면 소켓을 닫고 재시도한다(연결이 진행되지 않고 매달리는 경우). */
+const CONNECTION_TIMEOUT_MS = 10_000;
 
 /**
  * `@stomp/stompjs`로 만든 전송 계층. 자동 재연결은 끈다(`reconnectDelay: 0`): 재연결은 연결 관리자가 새 토큰으로 직접 한다.
@@ -25,6 +27,9 @@ export function createStompTransport(): Transport {
         brokerURL: toWebSocketUrl(env.apiBaseUrl),
         connectHeaders: { Authorization: `Bearer ${token}` },
         reconnectDelay: 0,
+        connectionTimeout: CONNECTION_TIMEOUT_MS,
+        // 하트비트가 끊기면 닫기 핸드셰이크를 기다리지 않고 소켓을 버린다. 반쯤 열린 망(모바일 전환, 절전)에서 재연결이 늦어지지 않게.
+        discardWebsocketOnCommFailure: true,
         heartbeatIncoming: HEARTBEAT_MS,
         heartbeatOutgoing: HEARTBEAT_MS,
         onConnect: () => handlers.onConnected(),

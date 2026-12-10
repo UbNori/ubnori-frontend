@@ -78,12 +78,13 @@ function playing(overrides: Partial<SnapshotMessage> = {}): GameState {
 }
 
 describe('스냅샷', () => {
-  it('스냅샷 전의 ACTION은 버린다', () => {
+  it('스냅샷 전의 ACTION은 적용하지 않는다(번호만 기억한다)', () => {
     const before = initialGameState('g1');
 
-    const result = applyMessage(before, action(6, []), NOW);
+    const result = applyMessage(before, action(6, [{ type: 'TURN_CHANGED', seat: 1 }]), NOW);
 
-    expect(result.state).toBe(before);
+    expect(result.state).toEqual({ ...before, heardSeq: 6 });
+    expect(result.state.lastAction).toBeNull();
     expect(result.needsSync).toBe(false);
   });
 
@@ -158,6 +159,30 @@ describe('ACTION의 번호 규칙', () => {
 
     expect(result.state).toBe(state);
     expect(result.needsSync).toBe(true);
+  });
+});
+
+describe('스냅샷보다 앞선 ACTION', () => {
+  it('스냅샷을 기다리는 동안 본 ACTION보다 오래된 스냅샷이면 다시 맞춰야 한다고 알린다', () => {
+    const waiting = initialGameState('g1');
+
+    const heard = applyMessage(waiting, action(6, []), NOW);
+    expect(heard.state.phase).toBe('syncing');
+    expect(heard.state.seq).toBe(-1);
+
+    const stale = applyMessage(heard.state, snapshot({ seq: 5 }), NOW);
+    expect(stale.state.seq).toBe(5);
+    expect(stale.needsSync).toBe(true);
+
+    const fresh = applyMessage(stale.state, snapshot({ seq: 6 }), NOW);
+    expect(fresh.state.seq).toBe(6);
+    expect(fresh.needsSync).toBe(false);
+  });
+
+  it('스냅샷을 기다리는 동안 ACTION이 없었으면 스냅샷만으로 충분하다', () => {
+    const result = applyMessage(initialGameState('g1'), snapshot({ seq: 5 }), NOW);
+
+    expect(result.needsSync).toBe(false);
   });
 });
 

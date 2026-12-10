@@ -16,6 +16,8 @@ export interface GameState {
   phase: 'syncing' | 'playing' | 'over';
   /** 마지막으로 반영한 상태 번호. 스냅샷 전에는 -1. */
   seq: number;
+  /** 스냅샷을 기다리는 동안 본 `ACTION`의 가장 큰 번호. 스냅샷이 이보다 오래된 것이면 다시 받아야 한다. 없으면 -1. */
+  heardSeq: number;
   mySeat: number | null;
   currentSeat: number | null;
   turn: TurnInfo;
@@ -44,6 +46,7 @@ export function initialGameState(gameId: string): GameState {
     gameId,
     phase: 'syncing',
     seq: -1,
+    heardSeq: -1,
     mySeat: null,
     currentSeat: null,
     turn: NO_TURN,
@@ -80,7 +83,7 @@ export function applyMessage(
   }
   switch (message.type) {
     case 'SNAPSHOT':
-      return { state: applySnapshot(state, message, receivedAt), needsSync: false };
+      return applySnapshot(state, message, receivedAt);
     case 'ACTION':
       return applyAction(state, message, receivedAt);
     case 'PRESENCE': {
@@ -101,29 +104,40 @@ export function applyMessage(
   }
 }
 
-function applySnapshot(state: GameState, message: SnapshotMessage, receivedAt: number): GameState {
+function applySnapshot(state: GameState, message: SnapshotMessage, receivedAt: number): Applied {
   if (message.seq < state.seq) {
-    return state;
+    return { state, needsSync: false };
   }
   return {
-    ...state,
-    phase: message.winnerSeat === null ? 'playing' : 'over',
-    seq: message.seq,
-    mySeat: message.mySeat,
-    currentSeat: message.currentSeat,
-    turn: message.turn,
-    deadline: message.deadline,
-    clockOffset: message.serverTime - receivedAt,
-    sides: message.sides,
-    winnerSeat: message.winnerSeat,
-    endReason: message.endReason,
-    connected: message.connected,
-    graceDeadlines: [null, null],
+    state: {
+      ...state,
+      phase: message.winnerSeat === null ? 'playing' : 'over',
+      seq: message.seq,
+      mySeat: message.mySeat,
+      currentSeat: message.currentSeat,
+      turn: message.turn,
+      deadline: message.deadline,
+      clockOffset: message.serverTime - receivedAt,
+      sides: message.sides,
+      winnerSeat: message.winnerSeat,
+      endReason: message.endReason,
+      connected: message.connected,
+      graceDeadlines: [null, null],
+    },
+    // 서버는 `sync`를 잠금 없이 읽어 보내므로, 스냅샷보다 나중 행동의 방송이 먼저 올 수 있다. 그 행동을 놓쳤으니 다시 받는다.
+    needsSync: state.phase === 'syncing' && state.heardSeq > message.seq,
   };
 }
 
 function applyAction(state: GameState, message: ActionMessage, receivedAt: number): Applied {
-  if (state.phase === 'syncing' || message.seq <= state.seq) {
+  if (state.phase === 'syncing') {
+    // 스냅샷 전이라 적용은 못 하지만, 스냅샷이 이보다 오래된 것으로 오면 알아챌 수 있게 번호를 기억한다.
+    return {
+      state: message.seq > state.heardSeq ? { ...state, heardSeq: message.seq } : state,
+      needsSync: false,
+    };
+  }
+  if (message.seq <= state.seq) {
     return { state, needsSync: false };
   }
   if (message.seq !== state.seq + 1) {

@@ -14,7 +14,7 @@ import type { ActionMessage, SnapshotMessage } from './protocol';
 import { fakeTransportFactory, type FakeTransport } from './testing/fakeTransport';
 
 const NOW = 1_700_000_000_000;
-const GAME = 'g1';
+const GAME = '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b';
 const TOPIC = `/topic/games/${GAME}`;
 const SYNC = `/app/games/${GAME}/sync`;
 const USER_QUEUES = ['/user/queue/match', '/user/queue/errors', '/user/queue/snapshot'];
@@ -396,6 +396,20 @@ describe('끊김과 재연결', () => {
     });
   });
 
+  it('거절당한 뒤의 강제 재발급이 네트워크 오류로 실패해도, 다음 시도는 다시 강제 재발급한다', async () => {
+    const ctx = setup();
+    ctx.connection.retain();
+    await tick();
+    last(ctx).closedBy('UNAUTHORIZED');
+    ctx.getToken.mockRejectedValueOnce(new Error('network'));
+
+    await tick(RECONNECT_BASE_MS);
+    await tick(RECONNECT_BASE_MS * 2);
+
+    expect(ctx.getToken).toHaveBeenNthCalledWith(2, true);
+    expect(ctx.getToken).toHaveBeenNthCalledWith(3, true);
+  });
+
   it('토큰을 받다가 오류가 나면(네트워크) 간격을 두고 다시 시도한다', async () => {
     const ctx = setup();
     ctx.getToken.mockRejectedValueOnce(new Error('network'));
@@ -499,8 +513,8 @@ describe('요청 보내기', () => {
     expect(ctx.connection.sendThrow()).toBe(true);
     expect(ctx.connection.sendThrow()).toBe(false);
 
-    expect(last(ctx).sentTo('/app/games/g1/throw')).toEqual([
-      { destination: '/app/games/g1/throw', body: '{"seq":5}' },
+    expect(last(ctx).sentTo(`/app/games/${GAME}/throw`)).toEqual([
+      { destination: `/app/games/${GAME}/throw`, body: '{"seq":5}' },
     ]);
     expect(ctx.store.getState().awaiting).toBe('THROW');
   });
@@ -514,7 +528,7 @@ describe('요청 보내기', () => {
 
     expect(ctx.store.getState().awaiting).toBeNull();
     expect(ctx.connection.sendThrow()).toBe(true);
-    expect(last(ctx).sentTo('/app/games/g1/throw')[1].body).toBe('{"seq":6}');
+    expect(last(ctx).sentTo(`/app/games/${GAME}/throw`)[1].body).toBe('{"seq":6}');
   });
 
   it('방송도 오류도 안 오면 시간이 지나 잠금을 풀고 sync한다', async () => {
@@ -538,7 +552,7 @@ describe('요청 보내기', () => {
 
     expect(ctx.connection.sendMove('GAE', 2)).toBe(true);
 
-    expect(last(ctx).sentTo('/app/games/g1/move')[0].body).toBe(
+    expect(last(ctx).sentTo(`/app/games/${GAME}/move`)[0].body).toBe(
       '{"seq":5,"result":"GAE","pieceId":2}',
     );
     expect(ctx.store.getState().awaiting).toBe('MOVE');
@@ -551,7 +565,7 @@ describe('요청 보내기', () => {
 
     expect(ctx.connection.sendEmote('GG')).toBe(true);
 
-    expect(last(ctx).sentTo('/app/games/g1/emote')[0].body).toBe('{"emote":"GG"}');
+    expect(last(ctx).sentTo(`/app/games/${GAME}/emote`)[0].body).toBe('{"emote":"GG"}');
   });
 
   it('연결 전, 판 없음, 스냅샷 전, 끝난 판에서는 아무것도 보내지 않는다', async () => {
@@ -581,6 +595,91 @@ describe('요청 보내기', () => {
     last(ctx).closedBy(null);
 
     expect(ctx.store.getState().awaiting).toBeNull();
+  });
+});
+
+describe('판 구독 거절', () => {
+  it.each(['GAME_NOT_FOUND', 'NOT_GAME_PLAYER'])(
+    '서버가 판 구독을 %s ERROR 프레임으로 거절하면 gameError로 알리고, 재연결 뒤에는 그 판을 다시 구독하지 않는다',
+    async (code) => {
+      const ctx = setup();
+      await connect(ctx);
+      ctx.connection.joinGame(GAME);
+      const first = last(ctx);
+
+      first.closedBy(code);
+      expect(ctx.store.getState().gameError).toBe(code);
+      await tick(RECONNECT_BASE_MS);
+      last(ctx).connected();
+
+      expect(ctx.instances).toHaveLength(2);
+      expect(last(ctx).subscriptions).toEqual(USER_QUEUES);
+      expect(last(ctx).sentTo(SYNC)).toHaveLength(0);
+      expect(ctx.store.getState().connection).toBe('connected');
+      expect(ctx.store.getState().gameError).toBe(code);
+      await tick(RECONNECT_MAX_MS);
+      expect(ctx.instances).toHaveLength(2);
+    },
+  );
+
+  it('다른 판에 다시 들어가면 거절 표시가 사라지고 정상으로 구독한다', async () => {
+    const ctx = setup();
+    await connect(ctx);
+    ctx.connection.joinGame(GAME);
+    last(ctx).closedBy('GAME_NOT_FOUND');
+    await tick(RECONNECT_BASE_MS);
+    last(ctx).connected();
+    const other = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+
+    ctx.connection.joinGame(other);
+
+    expect(ctx.store.getState().gameError).toBeNull();
+    expect(last(ctx).subscriptions).toContain(`/topic/games/${other}`);
+    expect(last(ctx).sentTo(`/app/games/${other}/sync`)).toHaveLength(1);
+  });
+
+  it('오류 큐로 거절이 와도 sync 재시도를 멈춘다', async () => {
+    const ctx = setup();
+    await connect(ctx);
+    ctx.connection.joinGame(GAME);
+    expect(last(ctx).sentTo(SYNC)).toHaveLength(1);
+
+    last(ctx).deliver('/user/queue/errors', errorBody('GAME_NOT_FOUND', 'SYNC'));
+    await tick(SYNC_RETRY_MS * (SYNC_MAX_TRIES + 1));
+
+    expect(last(ctx).sentTo(SYNC)).toHaveLength(1);
+    expect(ctx.store.getState().syncFailed).toBe(false);
+    expect(ctx.notify).toHaveBeenCalledTimes(1);
+  });
+
+  it('UUID 모양이 아닌 판 번호는 서버에 보내지 않고 GAME_NOT_FOUND로 처리한다(서버는 FORBIDDEN으로 연결을 닫는다)', async () => {
+    const ctx = setup();
+    await connect(ctx);
+
+    ctx.connection.joinGame('not-a-uuid');
+
+    expect(ctx.store.getState().gameError).toBe('GAME_NOT_FOUND');
+    expect(last(ctx).subscriptions).toEqual(USER_QUEUES);
+    expect(last(ctx).published).toEqual([]);
+  });
+});
+
+describe('스냅샷보다 앞선 방송', () => {
+  it('스냅샷을 기다리는 동안 본 ACTION이 스냅샷보다 새 것이면 다시 sync한다', async () => {
+    const ctx = setup();
+    await connect(ctx);
+    ctx.connection.joinGame(GAME);
+    last(ctx).deliver(TOPIC, action(6));
+    expect(ctx.store.getState().game?.seq).toBe(-1);
+
+    last(ctx).deliver('/user/queue/snapshot', snapshot({ seq: 5 }));
+    expect(ctx.store.getState().game?.seq).toBe(5);
+    expect(last(ctx).sentTo(SYNC)).toHaveLength(2);
+
+    last(ctx).deliver('/user/queue/snapshot', snapshot({ seq: 6 }));
+    expect(ctx.store.getState().game?.seq).toBe(6);
+    await tick(SYNC_RETRY_MS * 2);
+    expect(last(ctx).sentTo(SYNC)).toHaveLength(2);
   });
 });
 
