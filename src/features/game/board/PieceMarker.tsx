@@ -7,6 +7,8 @@ import './board.css';
 /** 말의 반지름(그림 단위). 칸 사이가 57보다 넓어서 이웃한 칸의 말과 겹치지 않는다. */
 export const PIECE_RADIUS = 24;
 const FACE_RADIUS = 20;
+/** 눌리는 영역의 반지름. 칸 사이(약 57.8)보다 작아서 이웃 칸의 눌림과 겹치지 않는다. */
+const HIT_RADIUS = 28;
 /** 심볼 그림을 놓는 정사각형의 한 변. 모서리(대각선 절반 약 21)까지 고리 안쪽 선(22) 안에 들어간다. 원으로 자르면 심볼이 잘리므로 통째로 놓는다. */
 const SYMBOL_SIZE = 30;
 const NAVY = '#14213d';
@@ -21,10 +23,12 @@ interface PieceMarkerProps {
   mine: boolean;
   /** 스크린리더가 읽는 이름(어느 칸에 누구 말이 몇 개). */
   label: string;
+  /** 있으면 이 말을 눌러 고를 수 있다(버튼이 된다). 없으면 그림이다. */
+  onPick?: () => void;
 }
 
 /** 판 위의 말(업힌 묶음) 하나. 학교 심볼, 없거나 못 불러오면 학교 색 와펜. */
-export function PieceMarker({ x, y, count, look, mine, label }: PieceMarkerProps) {
+export function PieceMarker({ x, y, count, look, mine, label, onPick }: PieceMarkerProps) {
   // 참·거짓이 아니라 실패한 주소를 기억한다. 심볼이 바뀌어 새 주소가 오면 다시 시도한다.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src = look.symbolUrl ? `${env.apiBaseUrl}${look.symbolUrl}` : null;
@@ -32,12 +36,24 @@ export function PieceMarker({ x, y, count, look, mine, label }: PieceMarkerProps
 
   return (
     <g
-      className={`ub-piece ${mine ? 'ub-piece--mine' : 'ub-piece--theirs'}`}
+      className={`ub-piece ${mine ? 'ub-piece--mine' : 'ub-piece--theirs'}${onPick ? ' ub-piece--pickable' : ''}`}
       transform={`translate(${x} ${y})`}
-      // SVG의 <g>에는 대응하는 HTML 태그가 없어서 role로 하나의 그림으로 알린다.
+      // SVG의 <g>에는 대응하는 HTML 태그가 없어서 role로 하나의 그림(또는 눌리는 버튼)으로 알린다.
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-      role="img"
+      role={onPick ? 'button' : 'img'}
       aria-label={label}
+      tabIndex={onPick ? 0 : undefined}
+      onClick={onPick}
+      onKeyDown={
+        onPick
+          ? (event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onPick();
+              }
+            }
+          : undefined
+      }
     >
       <circle className="ub-piece__ring" r={PIECE_RADIUS} />
       {src && src !== failedSrc ? (
@@ -64,6 +80,7 @@ export function PieceMarker({ x, y, count, look, mine, label }: PieceMarkerProps
           <text className="ub-piece__count">{count}</text>
         </g>
       )}
+      {onPick && <circle className="ub-piece__hit" r={HIT_RADIUS} />}
     </g>
   );
 }

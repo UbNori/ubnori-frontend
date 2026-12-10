@@ -1,0 +1,43 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const css = readFileSync(resolve(process.cwd(), 'src/features/game/play/play.css'), 'utf8');
+
+/** 줄 맨 앞에서 시작하는 `선택자 { … }` 규칙의 선언부. 없으면 오류. */
+function rule(selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const body = new RegExp(`^${escaped} \\{([^}]*)\\}`, 'm').exec(css)?.[1];
+  if (body === undefined) {
+    throw new Error(`규칙이 없다: ${selector}`);
+  }
+  return body;
+}
+
+describe('게임 화면 CSS의 약속', () => {
+  it('색은 토큰으로만 쓴다', () => {
+    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+  });
+
+  it('칩과 던지기 버튼은 누르기 쉬운 높이다', () => {
+    expect(rule('.ub-chip')).toContain('min-height: 2.75rem');
+    expect(rule('.ub-action__throw')).toContain('min-height: 2.75rem');
+  });
+
+  // 글꼴을 키우면 칩이 길어진다. 줄을 바꾸지 못하면 화면이 가로로 넘친다.
+  it('칩과 패널은 줄을 바꿔 글꼴 확대에서도 넘치지 않는다', () => {
+    expect(rule('.ub-action__chips')).toContain('flex-wrap: wrap');
+    expect(rule('.ub-turn')).toContain('flex-wrap: wrap');
+  });
+
+  it('고른 칩은 색만이 아니라 두꺼운 금색 고리로 알린다', () => {
+    const selected = rule(".ub-chip[aria-pressed='true']");
+    expect(selected).toContain('var(--color-gold)');
+    expect(selected).toMatch(/border-width: [3-9]px|box-shadow/);
+  });
+
+  it('잠긴 칩은 눌릴 것처럼 보이지 않는다', () => {
+    expect(rule('.ub-chip:disabled')).toContain('cursor: not-allowed');
+  });
+});

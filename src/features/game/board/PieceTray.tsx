@@ -10,6 +10,8 @@ interface PieceTrayProps {
   waiting: number;
   /** 졸업(날기)한 말의 수. */
   finished: number;
+  /** 있고 대기 말이 있으면 "새 말 올리기" 버튼을 보인다(내 대기석에서 입학 대기 말로 움직일 때). */
+  onPickWaiting?: () => void;
 }
 
 function Pieces({
@@ -36,7 +38,7 @@ function Pieces({
 }
 
 /** 판 밖에 있는 말들: 입학 대기와 졸업. 숫자는 글자로도 보이고, 말 모양은 장식이다. */
-export function PieceTray({ look, mine, waiting, finished }: PieceTrayProps) {
+export function PieceTray({ look, mine, waiting, finished, onPickWaiting }: PieceTrayProps) {
   const owner = mine ? '내 말' : '상대 말';
   return (
     <section
@@ -46,6 +48,11 @@ export function PieceTray({ look, mine, waiting, finished }: PieceTrayProps) {
       <div className="ub-tray__group">
         <span className="ub-tray__label">{`입학 대기 ${waiting}`}</span>
         <Pieces look={look} count={waiting} />
+        {onPickWaiting && waiting > 0 && (
+          <button type="button" className="ub-tray__pick" onClick={onPickWaiting}>
+            새 말 올리기
+          </button>
+        )}
       </div>
       <div className="ub-tray__group">
         <span className="ub-tray__label">{`졸업 ${finished}`}</span>

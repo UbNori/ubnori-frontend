@@ -49,6 +49,7 @@ src/
 │   ├── auth/       가입·로그인 폼, 입력 검사, 인증 API, 로그인 상태(AuthProvider·useAuth), 접근 규칙
 │   ├── game/       게임 실시간 연결(STOMP)과 한 판의 상태: protocol·reducer·gameStore·connection, 화면용 훅(useRealtime, useGame)
 │   │   └── board/  말판 SVG: nodes(칸 좌표·길)·stacks(칸별 묶음)·PieceMarker·PieceTray·BoardView
+│   │   └── play/   게임 화면: GameView(차례·말판·조작)·TurnPanel·ActionPanel·yut(결과 이름·움직일 말 후보)·countdown·useGameLooks
 │   ├── landing/    랜딩 화면의 구역들(소개·규칙·참여 학교·랭킹 미리보기)
 │   └── university/ 참여 학교 조회(useUniversities)
 ├── pages/        화면 하나당 파일 하나 (아직 만들지 않은 화면은 자리표시)
@@ -136,6 +137,16 @@ await api.post('/api/auth/login', { email, password }, { auth: false });
 - **좌표**는 `viewBox="0 0 400 400"` 한 장이고 화면 폭에 맞춰 줄어든다. 가장 가까운 두 칸이 약 57.8 떨어져 있어(테스트가 56 미만을 막는다) 이웃한 칸의 말이 겹치지 않는다.
 - **말**: 같은 칸의 같은 편 말은 하나로 겹쳐 개수를 숫자로 보인다. 입학 대기·졸업한 말은 판 밖 대기석(`PieceTray`)에 숫자로 센다. 학교 심볼은 흰 바탕 안에 통째로 놓고(원으로 자르면 잘린다), 없거나 못 불러오면 학교 색 와펜이다. 편은 색만으로 구분하지 않는다(내 말은 금색 실선 고리, 상대 말은 남색 점선 고리).
 - 눌러서 말을 고르는 동작은 게임 화면(#16)에서 더한다.
+
+## 게임 화면
+
+`/game/:gameId`(`src/pages/GamePage.tsx`)는 판을 구독해 서버 상태를 받고, `GameView`(`src/features/game/play`)가 그린다. `GameView`는 props만 받는 표시·조작 조각이라 스토어·연결 없이 테스트한다.
+
+- **규칙은 서버가 판정한다.** 화면은 서버가 준 `turn`으로 단계만 읽는다: 던질 기회가 남았으면 던지는 단계(`throwsLeft > 0`), 없고 결과가 쌓여 있으면 움직이는 단계. 내 차례이고 방송을 기다리는 중(`awaiting`)이 아닐 때만 던지기·결과 고르기·말 누르기가 켜진다. 요청을 보내도 화면을 미리 바꾸지 않는다(방송이 와야 바뀐다).
+- **움직일 말 후보**는 `yut.ts`의 `moveCandidates`가 좁힌다(판 위 묶음의 가장 작은 번호, 빽도가 아니면 가장 작은 대기 말). 실제로 갈 수 있는지는 서버가 `PIECE_CANNOT_MOVE`로 거절하고 연결이 토스트로 알린다.
+- **한 번에 보내기**: 쌓인 결과 종류가 하나뿐이고 후보가 하나뿐이면 누르지 않아도 같은 판 번호에서 한 번만 보낸다. 못 보내도 말이 눌리는 상태로 남아 직접 누를 수 있다.
+- **학교 모양**: 서버 스냅샷에는 학교 정보가 없어서, 내 학교는 학적 인증 현황(`/api/verifications/me`)의 신청에서, 상대 학교는 짝 알림(`matchFound`)에서 얻는다(`useGameLooks`). 주소로 바로 들어오거나 새로고침하면 상대 학교가 없어 남색 와펜이다.
+- 끝난 판의 화면은 승패와 이유만 보이는 임시 배너다(MMR 변동이 있는 결과 화면은 #22).
 
 ## 로그인 상태
 

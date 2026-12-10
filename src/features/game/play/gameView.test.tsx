@@ -1,0 +1,390 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { paths } from '@/app/paths';
+import type { SchoolLook } from '@/features/university/api';
+import type { PieceInfo, TurnInfo, YutResult } from '../protocol';
+import { initialGameState, type GameState } from '../reducer';
+import { GameView } from './GameView';
+
+const hanul: SchoolLook = {
+  name: '한울대학교',
+  shortName: '한울',
+  primaryColor: '#C1272D',
+  symbolUrl: null,
+};
+const saebit: SchoolLook = {
+  name: '새빛대학교',
+  shortName: '새빛',
+  primaryColor: '#1D4ED8',
+  symbolUrl: null,
+};
+
+const on = (id: number, node: number): PieceInfo => ({ id, state: 'ON_BOARD', node });
+const waiting = (id: number): PieceInfo => ({ id, state: 'WAITING', node: null });
+const finished = (id: number): PieceInfo => ({ id, state: 'FINISHED', node: null });
+const start = () => [0, 1, 2, 3].map(waiting);
+const turn = (throwsLeft: number, pending: YutResult[] = []): TurnInfo => ({
+  pending,
+  throwsLeft,
+  bonusThrows: 0,
+});
+
+function state(over: Partial<GameState> = {}): GameState {
+  return {
+    ...initialGameState('g1'),
+    phase: 'playing',
+    seq: 5,
+    mySeat: 0,
+    currentSeat: 0,
+    turn: turn(1),
+    sides: [start(), start()],
+    connected: [true, true],
+    ...over,
+  };
+}
+
+function view(game: GameState, props: Partial<React.ComponentProps<typeof GameView>> = {}) {
+  const onThrow = vi.fn();
+  const onMove = vi.fn();
+  const ui = (g: GameState, p: Partial<React.ComponentProps<typeof GameView>> = {}) => (
+    <MemoryRouter>
+      <GameView
+        game={g}
+        looks={[hanul, saebit]}
+        awaiting={false}
+        onThrow={onThrow}
+        onMove={onMove}
+        {...p}
+      />
+    </MemoryRouter>
+  );
+  const result = render(ui(game, props));
+  return {
+    ...result,
+    onThrow,
+    onMove,
+    update: (g: GameState, p: Partial<React.ComponentProps<typeof GameView>> = {}) =>
+      result.rerender(ui(g, p)),
+  };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(0);
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('GameView: 던지기', () => {
+  it('내 차례의 던지기 단계에서 버튼을 누르면 던진다', () => {
+    const { onThrow } = view(state());
+
+    fireEvent.click(screen.getByRole('button', { name: '윷 던지기' }));
+
+    expect(onThrow).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('내 차례예요')).toBeInTheDocument();
+  });
+
+  it('방송을 기다리는 중·상대 차례·끝난 판에서는 던질 수 없다', () => {
+    const waitingView = view(state(), { awaiting: true });
+    fireEvent.click(screen.getByRole('button', { name: '윷 던지기' }));
+    expect(waitingView.onThrow).not.toHaveBeenCalled();
+    waitingView.unmount();
+
+    const theirs = view(state({ currentSeat: 1 }));
+    expect(screen.getByRole('button', { name: '윷 던지기' })).toBeDisabled();
+    expect(screen.getByText('상대 차례예요')).toBeInTheDocument();
+    theirs.unmount();
+
+    view(state({ phase: 'over', winnerSeat: 1, endReason: 'COMPLETED' }));
+    expect(screen.queryByRole('button', { name: '윷 던지기' })).toBeNull();
+  });
+});
+
+describe('GameView: 결과 고르기와 말 누르기', () => {
+  const mid = () =>
+    state({
+      turn: turn(0, ['DO', 'MO']),
+      sides: [[on(0, 7), on(1, 7), on(2, 9), waiting(3)], start()],
+    });
+
+  it('결과를 고르기 전에는 말이 눌리지 않고, 고르면 후보 말이 눌려 그 결과로 움직인다', () => {
+    const { onMove } = view(mid());
+    expect(screen.queryAllByRole('button', { name: /눌러서 움직이기/ })).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: '도 ×1' }));
+    fireEvent.click(screen.getByRole('button', { name: '내 말 2개, 7번 칸, 눌러서 움직이기' }));
+
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith('DO', 0);
+  });
+
+  it('입학 대기 말도 새 말 올리기로 움직일 수 있다', () => {
+    const { onMove } = view(mid());
+
+    fireEvent.click(screen.getByRole('button', { name: '모 ×1' }));
+    fireEvent.click(screen.getByRole('button', { name: '새 말 올리기' }));
+
+    expect(onMove).toHaveBeenCalledWith('MO', 3);
+  });
+
+  it('고른 결과가 방송으로 쌓인 결과에서 사라지면 선택이 풀린다', () => {
+    const { update } = view(mid());
+    fireEvent.click(screen.getByRole('button', { name: '도 ×1' }));
+    expect(screen.queryAllByRole('button', { name: /눌러서 움직이기/ }).length).toBeGreaterThan(0);
+
+    update({ ...mid(), seq: 6, turn: turn(0, ['MO']) });
+
+    // 남은 결과가 모 하나뿐이라 선택은 그 하나로 자동이다. 사라진 도는 더 이상 고른 것이 아니다.
+    expect(screen.queryByRole('button', { name: '도 ×1' })).toBeNull();
+    expect(screen.getByRole('button', { name: '모 ×1' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('고른 결과가 사라지고 종류가 둘 이상 남으면 다시 고르게 한다', () => {
+    const three = () =>
+      state({
+        turn: turn(0, ['DO', 'GAE', 'MO']),
+        sides: [[on(0, 7), on(1, 9), waiting(2), waiting(3)], start()],
+      });
+    const { update } = view(three());
+    fireEvent.click(screen.getByRole('button', { name: '도 ×1' }));
+    expect(screen.getByRole('button', { name: '도 ×1' })).toHaveAttribute('aria-pressed', 'true');
+
+    update({ ...three(), seq: 6, turn: turn(0, ['GAE', 'MO']) });
+
+    expect(screen.getByRole('button', { name: '개 ×1' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: '모 ×1' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryAllByRole('button', { name: /눌러서 움직이기/ })).toHaveLength(0);
+  });
+
+  it('앞 차례에 고른 결과는 다음 행동(다른 판 번호)에서 이어지지 않는다', () => {
+    const turnOf = (pending: YutResult[]) => ({
+      ...state({
+        turn: turn(0, pending),
+        sides: [[on(0, 7), on(1, 9), waiting(2), waiting(3)], start()],
+      }),
+    });
+    const { update } = view(turnOf(['DO', 'GAE']));
+    fireEvent.click(screen.getByRole('button', { name: '개 ×1' }));
+    expect(screen.getByRole('button', { name: '개 ×1' })).toHaveAttribute('aria-pressed', 'true');
+
+    // 개를 쓴 뒤 다음 차례에 개·윷이 쌓였다(판 번호가 올랐다).
+    update({ ...turnOf(['GAE', 'YUT']), seq: 9 });
+
+    expect(screen.getByRole('button', { name: '개 ×1' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryAllByRole('button', { name: /눌러서 움직이기/ })).toHaveLength(0);
+  });
+
+  it('방송을 기다리는 중이거나 상대 차례면 말이 눌리지 않는다', () => {
+    const waitingView = view(mid(), { awaiting: true });
+    expect(screen.queryAllByRole('button', { name: /눌러서 움직이기/ })).toHaveLength(0);
+    waitingView.unmount();
+
+    view({ ...mid(), currentSeat: 1 });
+    expect(screen.queryAllByRole('button', { name: /눌러서 움직이기/ })).toHaveLength(0);
+  });
+
+  it('빽도인데 판 위에 말이 없으면 눌릴 말도 보낼 것도 없다', () => {
+    const { onMove } = view(state({ turn: turn(0, ['BACK_DO']) }));
+
+    expect(screen.queryAllByRole('button', { name: /눌러서 움직이기|새 말 올리기/ })).toHaveLength(
+      0,
+    );
+    expect(onMove).not.toHaveBeenCalled();
+  });
+});
+
+describe('GameView: 한 번에 보내기', () => {
+  const single = (over: Partial<GameState> = {}) =>
+    state({
+      turn: turn(0, ['DO']),
+      sides: [[on(0, 7), finished(1), finished(2), finished(3)], start()],
+      ...over,
+    });
+
+  it('종류가 하나이고 후보가 하나면 바로 보낸다', () => {
+    const { onMove } = view(single());
+
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith('DO', 0);
+  });
+
+  it('같은 결과가 둘이어도 종류는 하나라 바로 보낸다', () => {
+    const { onMove } = view(single({ turn: turn(0, ['DO', 'DO']) }));
+
+    expect(onMove).toHaveBeenCalledWith('DO', 0);
+  });
+
+  it('같은 판 번호에서는 다시 그려도 StrictMode에서도 한 번만 보낸다', () => {
+    const onMove = vi.fn();
+    const ui = (
+      <StrictMode>
+        <MemoryRouter>
+          <GameView
+            game={single()}
+            looks={[hanul, saebit]}
+            awaiting={false}
+            onThrow={vi.fn()}
+            onMove={onMove}
+          />
+        </MemoryRouter>
+      </StrictMode>
+    );
+    const { rerender } = render(ui);
+    rerender(ui);
+
+    expect(onMove).toHaveBeenCalledTimes(1);
+  });
+
+  it('판 번호가 바뀌어 조건이 다시 맞으면 다시 보낼 수 있다', () => {
+    const { onMove, update } = view(single());
+
+    update(single({ seq: 6 }));
+
+    expect(onMove).toHaveBeenCalledTimes(2);
+  });
+
+  it('방송을 기다리는 중·상대 차례·끝난 판이면 보내지 않는다', () => {
+    const waitingView = view(single(), { awaiting: true });
+    expect(waitingView.onMove).not.toHaveBeenCalled();
+    waitingView.unmount();
+
+    const theirs = view(single({ currentSeat: 1 }));
+    expect(theirs.onMove).not.toHaveBeenCalled();
+    theirs.unmount();
+
+    const over = view(single({ phase: 'over', winnerSeat: 1, endReason: 'COMPLETED' }));
+    expect(over.onMove).not.toHaveBeenCalled();
+  });
+
+  it('결과 종류가 둘이면 후보가 하나여도 고른 뒤 말을 눌러야 보낸다', () => {
+    const { onMove } = view(
+      state({
+        turn: turn(0, ['DO', 'MO']),
+        sides: [[on(0, 7), finished(1), finished(2), finished(3)], start()],
+      }),
+    );
+    expect(onMove).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: '도 ×1' }));
+    expect(onMove).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: '내 말 1개, 7번 칸, 눌러서 움직이기' }));
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith('DO', 0);
+  });
+
+  it('후보가 둘이면 보내지 않고 눌러서 고르게 한다', () => {
+    const { onMove } = view(
+      state({
+        turn: turn(0, ['DO']),
+        sides: [[on(0, 7), on(1, 9), finished(2), finished(3)], start()],
+      }),
+    );
+
+    expect(onMove).not.toHaveBeenCalled();
+    expect(screen.getAllByRole('button', { name: /눌러서 움직이기/ })).toHaveLength(2);
+  });
+
+  it('보낸 뒤 방송이 늦어 다시 눌러야 할 때를 위해, 방송을 기다리지 않는 상태에서는 말을 눌러도 보낼 수 있다', () => {
+    const { onMove } = view(
+      state({
+        turn: turn(0, ['DO']),
+        sides: [[on(0, 7), on(1, 9), finished(2), finished(3)], start()],
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '내 말 1개, 9번 칸, 눌러서 움직이기' }));
+
+    expect(onMove).toHaveBeenCalledWith('DO', 1);
+  });
+});
+
+describe('GameView: 알림과 시간', () => {
+  it('상대가 연결을 잃으면 알리고 기권까지 시간을 보인다', () => {
+    view(state({ connected: [true, false], graceDeadlines: [null, 30_000] }));
+
+    expect(screen.getByText('상대가 연결을 잃었어요')).toBeInTheDocument();
+    expect(screen.getByText('30초 뒤 기권')).toBeInTheDocument();
+  });
+
+  it('내가 연결을 잃은 표시는 상대 알림으로 보이지 않는다', () => {
+    view(state({ connected: [false, true] }));
+
+    expect(screen.queryByText(/상대가 연결을 잃었어요/)).toBeNull();
+  });
+
+  it('서버가 시간 초과로 대신 진행했으면 알린다', () => {
+    view(state({ lastAction: { seq: 5, auto: true, events: [] } }));
+
+    expect(screen.getByText('시간 초과로 자동 진행됐어요')).toBeInTheDocument();
+  });
+
+  it('남은 시간은 마감과 시계 차이로 계산되어 줄어든다', () => {
+    view(state({ deadline: 20_000, clockOffset: 5_000 }));
+    expect(screen.getByText('남은 시간 15초')).toBeInTheDocument();
+
+    act(() => void vi.advanceTimersByTime(3_000));
+
+    expect(screen.getByText('남은 시간 12초')).toBeInTheDocument();
+  });
+
+  it('마감이 없으면(null) 남은 시간을 보이지 않는다', () => {
+    view(state({ deadline: null }));
+
+    expect(screen.queryByText(/남은 시간/)).toBeNull();
+  });
+});
+
+describe('GameView: 끝난 판(임시 배너)', () => {
+  const over = (over: Partial<GameState>) =>
+    state({ phase: 'over', winnerSeat: 0, endReason: 'COMPLETED', ...over });
+
+  it('이겼는지 졌는지와 이유, 로비 링크를 보인다', () => {
+    const won = view(over({}));
+    expect(screen.getByText('이겼어요')).toBeInTheDocument();
+    expect(screen.getByText('졸업 완주')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '로비로' })).toHaveAttribute('href', paths.lobby);
+    won.unmount();
+
+    const lost = view(over({ winnerSeat: 1, endReason: 'IDLE_FORFEIT' }));
+    expect(screen.getByText('졌어요')).toBeInTheDocument();
+    expect(screen.getByText('시간 초과 기권')).toBeInTheDocument();
+    lost.unmount();
+
+    view(over({ endReason: 'ABSENT_FORFEIT' }));
+    expect(screen.getByText('연결 끊김 기권')).toBeInTheDocument();
+  });
+
+  it('끝난 판에서는 시간을 세는 타이머를 만들지 않는다', () => {
+    view(over({ deadline: 20_000, graceDeadlines: [null, null] }));
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('남은 시간과 차례 알림은 끝난 판에서 보이지 않는다', () => {
+    view(over({ deadline: 20_000, connected: [true, false], graceDeadlines: [null, 30_000] }));
+
+    expect(screen.queryByText(/남은 시간/)).toBeNull();
+    expect(screen.queryByText(/연결을 잃었어요/)).toBeNull();
+  });
+});
+
+describe('GameView: 데이터가 덜 온 경우', () => {
+  it('내 자리를 모르면 던질 수도 눌릴 말도 없고 오류도 없다', () => {
+    const { onMove } = view(state({ mySeat: null, currentSeat: null, turn: turn(0, ['DO']) }));
+
+    expect(screen.queryByText('내 차례예요')).toBeNull();
+    expect(screen.queryByText('상대 차례예요')).toBeNull();
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it('학교 정보가 없어도 판을 그린다', () => {
+    view(state(), { looks: [null, null] });
+
+    expect(screen.getByRole('group', { name: '말판' })).toBeInTheDocument();
+  });
+});

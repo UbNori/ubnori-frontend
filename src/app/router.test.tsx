@@ -29,11 +29,17 @@ describe('라우팅', () => {
     expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
   });
 
-  it('게임 화면은 주소의 게임 번호를 읽는다', () => {
-    renderRoutes(paths.game('abc-123'), admin);
+  it('게임 화면은 주소의 판 번호로 판을 불러온다', async () => {
+    renderRoutes(paths.game('3f6c0b6e-1d7a-4c52-9a0e-111111111111'), admin);
 
     expect(screen.getByRole('heading', { level: 1, name: '게임' })).toBeInTheDocument();
-    expect(screen.getByText('게임 번호: abc-123')).toBeInTheDocument();
+    expect(screen.getByText('판을 불러오는 중이에요')).toBeInTheDocument();
+  });
+
+  it('게임 화면은 판 번호 모양이 틀리면 없는 판이라고 알린다', async () => {
+    renderRoutes(paths.game('abc-123'), admin);
+
+    expect(await screen.findByText('없는 판이에요. 주소를 확인해 주세요.')).toBeInTheDocument();
   });
 
   it('없는 주소는 안내 화면과 처음으로 가는 링크를 보여 준다', () => {

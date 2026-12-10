@@ -29,13 +29,18 @@ interface BoardViewProps {
   mySeat: number | null;
   /** 자리별 학교 모양. 위치가 자리 번호다. 없으면 남색 와펜. */
   looks: (SchoolLook | null | undefined)[];
+  /**
+   * 눌러서 고를 수 있는 말. 내 편 묶음의 대표 번호(가장 작은 번호)나 내 대기 말 중 가장 작은 번호가 `pieceIds`에 있으면
+   * 눌리고 `onPick`에 그 번호를 준다. 상대 말은 눌리지 않는다.
+   */
+  pick?: { pieceIds: ReadonlySet<number>; onPick(pieceId: number): void };
 }
 
 /**
  * 윷판. 서버가 준 말 상태를 그리기만 한다(잡기·업기는 서버가 이미 칸 번호에 반영해 보낸다).
  * 위에 상대 대기석, 가운데 판, 아래에 내 대기석.
  */
-export function BoardView({ sides, mySeat, looks }: BoardViewProps) {
+export function BoardView({ sides, mySeat, looks, pick }: BoardViewProps) {
   const seats = sides.map((_, seat) => seat);
   // 상대 쪽을 먼저(위에) 놓는다. 대기석 순서도 이 순서를 따른다.
   const ordered = [
@@ -48,15 +53,25 @@ export function BoardView({ sides, mySeat, looks }: BoardViewProps) {
   const trays = (wantMine: boolean) =>
     ordered
       .filter((seat) => (seat === mySeat) === wantMine)
-      .map((seat) => (
-        <PieceTray
-          key={seat}
-          look={lookOf(seat)}
-          mine={seat === mySeat}
-          waiting={layouts.get(seat)?.waiting.length ?? 0}
-          finished={layouts.get(seat)?.finished.length ?? 0}
-        />
-      ));
+      .map((seat) => {
+        const layout = layouts.get(seat);
+        const mine = seat === mySeat;
+        const waitingId = layout?.waiting[0];
+        const pickWaiting =
+          mine && pick && waitingId !== undefined && pick.pieceIds.has(waitingId)
+            ? () => pick.onPick(waitingId)
+            : undefined;
+        return (
+          <PieceTray
+            key={seat}
+            look={lookOf(seat)}
+            mine={mine}
+            waiting={layout?.waiting.length ?? 0}
+            finished={layout?.finished.length ?? 0}
+            onPickWaiting={pickWaiting}
+          />
+        );
+      });
 
   return (
     // 판 전체를 하나의 묶음으로 알린다. 안의 대기석과 말 묶음이 각자 이름표를 가진다.
@@ -107,6 +122,9 @@ export function BoardView({ sides, mySeat, looks }: BoardViewProps) {
               return [];
             }
             const mine = seat === mySeat;
+            const representative = stack.pieceIds[0];
+            const pickable = mine && pick !== undefined && pick.pieceIds.has(representative);
+            const label = `${mine ? '내 말' : '상대 말'} ${stack.pieceIds.length}개, ${describeNode(stack.node)}`;
             return [
               <PieceMarker
                 key={`${seat}-${stack.node}`}
@@ -115,7 +133,8 @@ export function BoardView({ sides, mySeat, looks }: BoardViewProps) {
                 count={stack.pieceIds.length}
                 look={lookOf(seat)}
                 mine={mine}
-                label={`${mine ? '내 말' : '상대 말'} ${stack.pieceIds.length}개, ${describeNode(stack.node)}`}
+                label={pickable ? `${label}, 눌러서 움직이기` : label}
+                onPick={pickable ? () => pick.onPick(representative) : undefined}
               />,
             ];
           }),
