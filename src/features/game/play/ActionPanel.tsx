@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Button } from '@/shared/ui';
 import type { TurnInfo, YutResult } from '../protocol';
 import { groupPending, YUT_NAMES } from './yut';
@@ -46,8 +47,32 @@ export function ActionPanel({
   const hint = hintFor(turn, myTurn, chips.length);
   const canAct = myTurn && !awaiting;
 
+  // 던지기 버튼처럼 초점이 있던 조작이 사라지면 초점이 body로 떨어져 키보드 사용자가 처음부터 다시 Tab 해야 한다.
+  // 이 영역에 초점이 있었는데 사라졌다면 영역 자체로 옮긴다(다른 곳에 초점이 있으면 건드리지 않는다).
+  const area = useRef<HTMLDivElement>(null);
+  const hadFocus = useRef(false);
+  useEffect(() => {
+    const track = (event: FocusEvent) => {
+      hadFocus.current = area.current?.contains(event.target as Node) ?? false;
+    };
+    document.addEventListener('focusin', track);
+    return () => document.removeEventListener('focusin', track);
+  }, []);
+  useEffect(() => {
+    if (hadFocus.current && (!document.activeElement || document.activeElement === document.body)) {
+      area.current?.focus();
+    }
+  }, [throwing, moving, awaiting, myTurn]);
+
   return (
-    <div className="ub-action">
+    <div
+      className="ub-action"
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+      role="group"
+      aria-label="조작"
+      tabIndex={-1}
+      ref={area}
+    >
       {chips.length > 0 && (
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
         <div className="ub-action__chips" role="group" aria-label="쌓인 결과">
@@ -76,7 +101,8 @@ export function ActionPanel({
           윷 던지기
         </Button>
       )}
-      {hint && <p className="ub-action__hint">{hint}</p>}
+      {/* 단계가 바뀔 때만 글이 바뀌는 live 영역: 던진 뒤·내 차례가 왔을 때 스크린리더가 읽는다. */}
+      <output className="ub-action__hint">{hint}</output>
     </div>
   );
 }

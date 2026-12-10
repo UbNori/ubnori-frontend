@@ -32,7 +32,8 @@ interface GameViewProps {
  * (단계는 `turn`을 읽고, 말이 갈 수 있는지는 서버가 거절한다). 스토어·연결을 모르고 props만 받는다.
  */
 export function GameView({ game, looks, awaiting, onThrow, onMove }: GameViewProps) {
-  const [chosen, setChosen] = useState<YutResult | null>(null);
+  // 고른 결과는 고른 때의 판 번호에 묶는다: 다음 행동이 오면(다른 번호) 앞 차례에 고른 것이 이어지지 않는다.
+  const [chosen, setChosen] = useState<{ result: YutResult; seq: number } | null>(null);
   const sentSeq = useRef<number | null>(null);
 
   const mySeat = game.mySeat;
@@ -46,8 +47,10 @@ export function GameView({ game, looks, awaiting, onThrow, onMove }: GameViewPro
   const selected: YutResult | null =
     kinds.length === 1
       ? kinds[0].result
-      : chosen !== null && kinds.some(({ result }) => result === chosen)
-        ? chosen
+      : chosen !== null &&
+          chosen.seq === game.seq &&
+          kinds.some(({ result }) => result === chosen.result)
+        ? chosen.result
         : null;
 
   const canPick = playing && myTurn === true && moving && !awaiting && selected !== null;
@@ -111,7 +114,7 @@ export function GameView({ game, looks, awaiting, onThrow, onMove }: GameViewPro
           myTurn={playing && myTurn === true}
           awaiting={awaiting}
           selected={selected}
-          onSelect={setChosen}
+          onSelect={(result) => setChosen({ result, seq: game.seq })}
           onThrow={onThrow}
         />
       )}

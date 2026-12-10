@@ -138,7 +138,9 @@ describe('GamePage', () => {
     gameStore.setState({ game: playing(), connection: 'reconnecting' });
     mount();
 
-    expect(screen.getByRole('status')).toHaveTextContent('연결이 끊겨 다시 연결하는 중이에요');
+    expect(screen.getAllByRole('status').map((node) => node.textContent)).toContain(
+      '연결이 끊겨 다시 연결하는 중이에요',
+    );
   });
 
   it('연결이 정상이면 띠가 없다', () => {

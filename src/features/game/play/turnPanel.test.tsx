@@ -41,7 +41,10 @@ describe('TurnPanel', () => {
 
   it('상대가 연결을 잃으면 상태로 알리고, 남은 시간이 있으면 기권까지 시간을 적는다', () => {
     const view = panel({ opponentAbsent: { secondsLeft: 12 } });
-    expect(screen.getByRole('status')).toHaveTextContent('상대가 연결을 잃었어요 (12초 뒤 기권)');
+    expect(screen.getByRole('status').textContent).toBe('상대가 연결을 잃었어요');
+    // 남은 초는 live 영역 밖에 있어, 바뀔 때마다 스크린리더가 읽지 않는다.
+    expect(screen.getByText('12초 뒤 기권')).toBeInTheDocument();
+    expect(screen.getByRole('status')).not.toContainElement(screen.getByText('12초 뒤 기권'));
     view.unmount();
 
     panel({ opponentAbsent: { secondsLeft: null } });

@@ -22,11 +22,13 @@ export function TurnPanel({ myTurn, secondsLeft, opponentAbsent, autoPlayed }: T
       )}
       {secondsLeft !== null && <p className="ub-turn__time">{`남은 시간 ${secondsLeft}초`}</p>}
       {opponentAbsent && (
-        <output className="ub-turn__notice">
-          {opponentAbsent.secondsLeft === null
-            ? '상대가 연결을 잃었어요'
-            : `상대가 연결을 잃었어요 (${opponentAbsent.secondsLeft}초 뒤 기권)`}
-        </output>
+        <>
+          {/* 알림 문구만 live 영역에 둔다. 매초 바뀌는 남은 초는 밖에 두어 스크린리더가 매초 읽지 않게 한다. */}
+          <output className="ub-turn__notice">상대가 연결을 잃었어요</output>
+          {opponentAbsent.secondsLeft !== null && (
+            <p className="ub-turn__time">{`${opponentAbsent.secondsLeft}초 뒤 기권`}</p>
+          )}
+        </>
       )}
       {autoPlayed && <output className="ub-turn__notice">시간 초과로 자동 진행됐어요</output>}
     </div>

@@ -113,3 +113,69 @@ describe('ActionPanel: 이동 단계', () => {
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 });
+
+describe('ActionPanel: 접근성', () => {
+  it('단계 안내는 live 영역(status)에 있어 단계가 바뀌면 읽힌다', () => {
+    panel();
+
+    expect(screen.getByRole('status')).toHaveTextContent('윷을 던지세요');
+  });
+
+  it('던지기 버튼에 있던 초점이 버튼이 사라질 때 조작 영역으로 옮겨진다', () => {
+    const { rerender, onSelect, onThrow } = panel();
+    screen.getByRole('button', { name: '윷 던지기' }).focus();
+    expect(screen.getByRole('button', { name: '윷 던지기' })).toHaveFocus();
+
+    rerender(
+      <ActionPanel
+        turn={turn(0, ['DO', 'MO'])}
+        myTurn
+        awaiting={false}
+        selected={null}
+        onSelect={onSelect}
+        onThrow={onThrow}
+      />,
+    );
+
+    expect(screen.getByRole('group', { name: '조작' })).toHaveFocus();
+  });
+
+  it('초점이 다른 곳(입력 칸 등)에 있으면 빼앗지 않는다', () => {
+    const outside = document.createElement('input');
+    document.body.append(outside);
+    const { rerender, onSelect, onThrow } = panel();
+    outside.focus();
+
+    rerender(
+      <ActionPanel
+        turn={turn(0, ['DO', 'MO'])}
+        myTurn
+        awaiting={false}
+        selected={null}
+        onSelect={onSelect}
+        onThrow={onThrow}
+      />,
+    );
+
+    expect(outside).toHaveFocus();
+    outside.remove();
+  });
+
+  it('이 영역에 초점이 있던 적이 없으면 단계가 바뀌어도 초점을 가져오지 않는다', () => {
+    const { rerender, onSelect, onThrow } = panel();
+    expect(document.body).toHaveFocus();
+
+    rerender(
+      <ActionPanel
+        turn={turn(0, ['DO', 'MO'])}
+        myTurn
+        awaiting={false}
+        selected={null}
+        onSelect={onSelect}
+        onThrow={onThrow}
+      />,
+    );
+
+    expect(document.body).toHaveFocus();
+  });
+});

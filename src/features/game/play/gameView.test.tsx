@@ -160,6 +160,24 @@ describe('GameView: 결과 고르기와 말 누르기', () => {
     expect(screen.queryAllByRole('button', { name: /눌러서 움직이기/ })).toHaveLength(0);
   });
 
+  it('앞 차례에 고른 결과는 다음 행동(다른 판 번호)에서 이어지지 않는다', () => {
+    const turnOf = (pending: YutResult[]) => ({
+      ...state({
+        turn: turn(0, pending),
+        sides: [[on(0, 7), on(1, 9), waiting(2), waiting(3)], start()],
+      }),
+    });
+    const { update } = view(turnOf(['DO', 'GAE']));
+    fireEvent.click(screen.getByRole('button', { name: '개 ×1' }));
+    expect(screen.getByRole('button', { name: '개 ×1' })).toHaveAttribute('aria-pressed', 'true');
+
+    // 개를 쓴 뒤 다음 차례에 개·윷이 쌓였다(판 번호가 올랐다).
+    update({ ...turnOf(['GAE', 'YUT']), seq: 9 });
+
+    expect(screen.getByRole('button', { name: '개 ×1' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryAllByRole('button', { name: /눌러서 움직이기/ })).toHaveLength(0);
+  });
+
   it('방송을 기다리는 중이거나 상대 차례면 말이 눌리지 않는다', () => {
     const waitingView = view(mid(), { awaiting: true });
     expect(screen.queryAllByRole('button', { name: /눌러서 움직이기/ })).toHaveLength(0);
@@ -289,7 +307,8 @@ describe('GameView: 알림과 시간', () => {
   it('상대가 연결을 잃으면 알리고 기권까지 시간을 보인다', () => {
     view(state({ connected: [true, false], graceDeadlines: [null, 30_000] }));
 
-    expect(screen.getByText('상대가 연결을 잃었어요 (30초 뒤 기권)')).toBeInTheDocument();
+    expect(screen.getByText('상대가 연결을 잃었어요')).toBeInTheDocument();
+    expect(screen.getByText('30초 뒤 기권')).toBeInTheDocument();
   });
 
   it('내가 연결을 잃은 표시는 상대 알림으로 보이지 않는다', () => {
