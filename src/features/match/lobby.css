@@ -40,6 +40,11 @@
   font-size: var(--text-md);
 }
 
+.ub-lobby__opponent-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .ub-lobby__notice {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
@@ -68,9 +73,11 @@
 
 .ub-lobby__code-field {
   flex: 1 1 12rem;
+  min-width: 0;
 }
 
 .ub-lobby__code-field .ub-field__input {
+  width: 100%;
   font-size: var(--text-lg);
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -104,6 +111,7 @@
   /* 글자 사이 간격이 끝에 남아 가운데가 틀어지지 않게 한다. */
   padding-inline-start: 0.25em;
   overflow-wrap: anywhere;
+  text-wrap: balance;
   user-select: all;
 }
 

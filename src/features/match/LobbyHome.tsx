@@ -39,7 +39,7 @@ export function LobbyHome({ lobby }: { lobby: Lobby }) {
           </h2>
           <p className="ub-lobby__opponent">
             <SchoolBadge school={lobby.ongoing.opponent.university} />
-            <span>
+            <span className="ub-lobby__opponent-text">
               <strong>{lobby.ongoing.opponent.nickname}</strong>
               <br />
               {lobby.ongoing.opponent.university.name}

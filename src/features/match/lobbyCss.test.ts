@@ -30,10 +30,24 @@ describe('로비 CSS의 약속', () => {
     const body = rule('.ub-room__code');
     expect(body).toContain('letter-spacing');
     expect(body).toContain('overflow-wrap: anywhere');
+    // 글꼴을 키워 한 줄에 안 들어가면 5글자+1글자가 아니라 고르게 나눈다.
+    expect(body).toContain('text-wrap: balance');
   });
 
   it('입장 줄은 좁은 화면에서 줄을 바꾼다', () => {
     expect(rule('.ub-lobby__join')).toContain('flex-wrap: wrap');
+  });
+
+  // 글꼴을 키우면 rem 기준 폭이 커진다. 줄어들 수 없으면 좁은 화면에서 가로로 넘친다.
+  it('코드 입력칸은 칸 폭 안으로 줄어들 수 있다', () => {
+    expect(rule('.ub-lobby__code-field')).toContain('min-width: 0');
+    expect(rule('.ub-lobby__code-field .ub-field__input')).toContain('width: 100%');
+  });
+
+  it('상대 이름 글은 긴 닉네임·학교 이름도 줄을 바꿔 카드 안에 머문다', () => {
+    const body = rule('.ub-lobby__opponent-text');
+    expect(body).toContain('min-width: 0');
+    expect(body).toContain('overflow-wrap: anywhere');
   });
 
   it('버튼 줄은 누르기 쉬운 높이다', () => {
