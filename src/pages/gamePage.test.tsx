@@ -9,7 +9,7 @@ import { ConnectionContext } from '@/features/game/connectionContext';
 import { gameStore } from '@/features/game/gameStore';
 import type { PieceInfo } from '@/features/game/protocol';
 import { initialGameState, type GameState } from '@/features/game/reducer';
-import { api, createQueryClient } from '@/shared/api';
+import { ApiError, api, createQueryClient } from '@/shared/api';
 import { GamePage } from './GamePage';
 
 const GAME_ID = '3f6c0b6e-1d7a-4c52-9a0e-111111111111';
@@ -192,5 +192,79 @@ describe('GamePage', () => {
     act(() => gameStore.setState({ game: playing({ currentSeat: 1, seq: 4 }) }));
 
     expect(screen.getByText('상대 차례예요')).toBeInTheDocument();
+  });
+
+  describe('끝난 판', () => {
+    const detail = (mmrDelta: number | null) => ({
+      gameId: GAME_ID,
+      mode: 'QUICK',
+      endReason: 'COMPLETED',
+      mySeat: 0,
+      players: [
+        { seat: 0, nickname: '윷꾼검사', university: null, finishedPieces: 4, mmrDelta },
+        { seat: 1, nickname: '봇상대', university: null, finishedPieces: 1, mmrDelta: -12 },
+      ],
+      moves: [],
+    });
+    const over = (extra: Partial<GameState> = {}) =>
+      playing({ phase: 'over', winnerSeat: 0, endReason: 'COMPLETED', ...extra });
+    const recordCalls = () =>
+      vi.mocked(api.get).mock.calls.filter(([path]) => String(path).startsWith('/api/games/'));
+
+    it('끝난 판이면 기록을 한 번 불러, 응답 전엔 계산 중이고 응답 뒤엔 점수가 보인다', async () => {
+      let respond: (body: unknown) => void = () => {};
+      vi.mocked(api.get).mockImplementation(async (path) => {
+        if (path === `/api/games/${GAME_ID}`) {
+          return new Promise((resolve) => (respond = resolve));
+        }
+        return path === '/api/verifications/me' ? { accountStatus: 'ACTIVE', request: null } : [];
+      });
+      gameStore.setState({ game: over(), connection: 'connected' });
+
+      mount();
+
+      expect(screen.getByRole('heading', { name: '이겼어요' })).toBeInTheDocument();
+      expect(await screen.findByText('점수를 계산하는 중이에요')).toBeInTheDocument();
+      await act(async () => respond(detail(12)));
+      expect(await screen.findByText('MMR +12')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: '다시 하기' })).toBeInTheDocument();
+      expect(recordCalls()).toHaveLength(1);
+    });
+
+    it('기록을 못 불러와도 승패 카드와 로비 링크는 그대로다', async () => {
+      vi.mocked(api.get).mockImplementation(async (path) => {
+        if (path === `/api/games/${GAME_ID}`) {
+          throw new ApiError(403, 'FORBIDDEN', '권한이 없어요.');
+        }
+        return path === '/api/verifications/me' ? { accountStatus: 'ACTIVE', request: null } : [];
+      });
+      gameStore.setState({ game: over(), connection: 'connected' });
+
+      mount();
+
+      expect(await screen.findByText('점수 변동을 불러오지 못했어요')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: '이겼어요' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: '로비로' })).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: '다시 하기' })).toBeNull();
+    });
+
+    it('진행 중인 판에서는 기록을 부르지 않는다', () => {
+      gameStore.setState({ game: playing(), connection: 'connected' });
+
+      mount();
+
+      expect(recordCalls()).toHaveLength(0);
+    });
+
+    it('다른 판의 끝난 상태가 남아 있어도 이 판의 기록을 부르지 않는다', () => {
+      gameStore.setState({
+        game: { ...over(), gameId: 'other-game' },
+        connection: 'connected',
+      });
+
+      mount();
+
+      expect(recordCalls()).toHaveLength(0);
+    });
   });
 });

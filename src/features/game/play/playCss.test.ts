@@ -40,4 +40,22 @@ describe('게임 화면 CSS의 약속', () => {
   it('잠긴 칩은 눌릴 것처럼 보이지 않는다', () => {
     expect(rule('.ub-chip:disabled')).toContain('cursor: not-allowed');
   });
+
+  it('결과 카드: 닉네임은 줄바꿈되고, 줄들은 좁은 화면에서 감긴다', () => {
+    expect(rule('.ub-result__name')).toContain('overflow-wrap: anywhere');
+    expect(rule('.ub-result__actions')).toContain('flex-wrap: wrap');
+    expect(rule('.ub-result__player')).toContain('flex-wrap: wrap');
+  });
+
+  it('결과 카드: 목록 한 줄에 맞게 학교 와펜을 줄인다(기본 4rem은 크다)', () => {
+    const badge = rule('.ub-result__player .ub-school-badge');
+    expect(badge).toContain('--patch-size: 2.5rem');
+    expect(badge).toContain('width: 2.5rem');
+    expect(badge).toContain('height: 2.5rem');
+  });
+
+  it('결과 카드: 이긴 쪽은 금색 테두리(졸업장), 진 쪽은 차분한 테두리', () => {
+    expect(rule('.ub-result--win')).toContain('var(--color-gold)');
+    expect(rule('.ub-result--lose')).toContain('var(--color-border)');
+  });
 });

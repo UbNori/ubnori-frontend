@@ -96,6 +96,36 @@ afterEach(() => {
 });
 
 describe('useLobby: 들어올 때', () => {
+  it('개발 모드의 이중 마운트에서 중단된 첫 확인은 checked를 켜지 않는다', async () => {
+    let finish: (value: QueueStatus) => void = () => {};
+    vi.mocked(getQueue)
+      .mockResolvedValueOnce(queue('NONE'))
+      .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+
+    const { result } = setup({ strict: true });
+    await settle();
+    expect(result.current.checked).toBe(false);
+
+    await act(async () => finish(queue('NONE')));
+
+    expect(result.current.checked).toBe(true);
+  });
+
+  it('처음 서버 확인이 끝나면 checked가 켜진다(확인이 실패해도)', async () => {
+    const first = setup();
+    expect(first.result.current.checked).toBe(false);
+    await settle();
+    expect(first.result.current.checked).toBe(true);
+    first.unmount();
+
+    vi.mocked(getQueue).mockRejectedValue(new Error('network'));
+    vi.mocked(getMyRoom).mockRejectedValue(new Error('network'));
+    const failed = setup();
+    expect(failed.result.current.checked).toBe(false);
+    await settle();
+    expect(failed.result.current.checked).toBe(true);
+  });
+
   it('연결을 요청하고, 남아 있던 이전 짝 알림은 비운다', async () => {
     gameStore.getState().setMatchFound(match('옛 판'));
 

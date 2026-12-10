@@ -49,7 +49,8 @@ src/
 │   ├── auth/       가입·로그인 폼, 입력 검사, 인증 API, 로그인 상태(AuthProvider·useAuth), 접근 규칙
 │   ├── game/       게임 실시간 연결(STOMP)과 한 판의 상태: protocol·reducer·gameStore·connection, 화면용 훅(useRealtime, useGame)
 │   │   └── board/  말판 SVG: nodes(칸 좌표·길)·stacks(칸별 묶음)·PieceMarker·PieceTray·BoardView
-│   │   └── play/   게임 화면: GameView(차례·말판·조작)·TurnPanel·ActionPanel·yut(결과 이름·움직일 말 후보)·countdown·useGameLooks
+│   │   └── play/   게임 화면: GameView(차례·말판·조작)·TurnPanel·ActionPanel·yut(결과 이름·움직일 말 후보)·countdown·useGameLooks, 끝난 판의 ResultPanel
+│   │   └── record/ 끝난 판의 서버 기록: getGameRecord·useGameRecord(저장이 늦으면 다시 조회)·myDelta
 │   ├── match/      로비: 빠른 대전·친선전 호출(matchApi)과 초대 코드 규칙, 흐름 훅(useLobby), 화면 부품(LobbyHome·QueueWaiting·RoomWaiting)
 │   ├── landing/    랜딩 화면의 구역들(소개·규칙·참여 학교·랭킹 미리보기)
 │   └── university/ 참여 학교 조회(useUniversities)
@@ -147,7 +148,7 @@ await api.post('/api/auth/login', { email, password }, { auth: false });
 - **움직일 말 후보**는 `yut.ts`의 `moveCandidates`가 좁힌다(판 위 묶음의 가장 작은 번호, 빽도가 아니면 가장 작은 대기 말). 실제로 갈 수 있는지는 서버가 `PIECE_CANNOT_MOVE`로 거절하고 연결이 토스트로 알린다.
 - **한 번에 보내기**: 쌓인 결과 종류가 하나뿐이고 후보가 하나뿐이면 누르지 않아도 같은 판 번호에서 한 번만 보낸다. 못 보내도 말이 눌리는 상태로 남아 직접 누를 수 있다.
 - **학교 모양**: 서버 스냅샷에는 학교 정보가 없어서, 내 학교는 학적 인증 현황(`/api/verifications/me`)의 신청에서, 상대 학교는 짝 알림(`matchFound`)에서 얻는다(`useGameLooks`). 주소로 바로 들어오거나 새로고침하면 상대 학교가 없어 남색 와펜이다.
-- 끝난 판의 화면은 승패와 이유만 보이는 임시 배너다(MMR 변동이 있는 결과 화면은 #22).
+- **결과 화면**(`ResultPanel`): 승패·이유는 방송으로 받은 판 상태(`winnerSeat`·`endReason`·`mySeat`)에서 바로 그리고, 점수·양쪽 요약·판 종류는 `GET /api/games/{id}`(`useGameRecord`)에서 온다. 서버는 끝난 판을 비동기로 저장해 직후엔 404 `GAME_NOT_FOUND`라서, 404일 때만 2초 간격으로 8번까지 다시 조회한다(그동안 점수 줄은 "점수를 계산하는 중이에요"). `mmrDelta`가 null이면(친선전 등) "점수에 반영되지 않은 판이에요"이고 0으로 읽지 않는다. 기록을 못 불러와도 승패 카드와 로비 링크는 그대로다. "다시 하기"는 기록이 `QUICK`일 때만 나오고, 로비로 `state={{ rematch: true }}`를 실어 보내 로비가 서버 확인·연결이 끝난 뒤 빠른 대전을 한 번만 시작한다(시작하면 표시를 지워 새로고침에서 되풀이되지 않는다). 학교 점수 변동은 백엔드 #32 이후에 더한다.
 
 ## 로비·대기실
 
