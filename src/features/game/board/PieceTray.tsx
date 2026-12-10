@@ -37,10 +37,11 @@ function Pieces({
 
 /** 판 밖에 있는 말들: 입학 대기와 졸업. 숫자는 글자로도 보이고, 말 모양은 장식이다. */
 export function PieceTray({ look, mine, waiting, finished }: PieceTrayProps) {
+  const owner = mine ? '내 말' : '상대 말';
   return (
     <section
       className={`ub-tray ${mine ? 'ub-tray--mine' : 'ub-tray--theirs'}`}
-      aria-label={`${mine ? '내 말' : '상대 말'} · ${look.name}`}
+      aria-label={look.name ? `${owner} · ${look.name}` : owner}
     >
       <div className="ub-tray__group">
         <span className="ub-tray__label">{`입학 대기 ${waiting}`}</span>

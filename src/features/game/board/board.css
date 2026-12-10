@@ -59,6 +59,7 @@
 
 .ub-tray__group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -71,6 +72,7 @@
 
 .ub-tray__pieces {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
 }
 
@@ -88,6 +90,7 @@
 /* 판: 화면 폭에 맞춰 줄고(가로 스크롤 없음) 높이는 비율대로 따라온다. */
 .ub-board {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   width: 100%;
   max-width: 32rem;

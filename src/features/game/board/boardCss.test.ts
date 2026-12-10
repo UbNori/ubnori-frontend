@@ -46,4 +46,11 @@ describe('말판 CSS의 약속', () => {
     expect(svg).toContain('max-width');
     expect(rule('.ub-board')).toContain('max-width');
   });
+
+  // 글꼴을 키우면 대기석 안의 글자와 배지가 넓어진다. 줄을 바꾸지 못하거나 열 폭이 내용에 끌려가면 판 전체가 화면 밖으로 밀린다.
+  it('글꼴을 키워도 대기석이 줄을 바꿔 판을 넓히지 않는다', () => {
+    expect(rule('.ub-tray__group')).toContain('flex-wrap: wrap');
+    expect(rule('.ub-tray__pieces')).toContain('flex-wrap: wrap');
+    expect(rule('.ub-board')).toContain('grid-template-columns: minmax(0, 1fr)');
+  });
 });

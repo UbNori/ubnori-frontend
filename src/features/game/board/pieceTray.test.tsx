@@ -63,4 +63,10 @@ describe('PieceTray', () => {
       'ub-tray--theirs',
     );
   });
+
+  it('학교 이름이 비어 있으면 이름표에 가운뎃점을 남기지 않는다', () => {
+    tray({ look: { ...hanul, name: '' }, mine: true });
+
+    expect(screen.getByRole('region', { name: '내 말' })).toBeInTheDocument();
+  });
 });

@@ -7,8 +7,8 @@ import './board.css';
 /** 말의 반지름(그림 단위). 칸 사이가 57보다 넓어서 이웃한 칸의 말과 겹치지 않는다. */
 export const PIECE_RADIUS = 24;
 const FACE_RADIUS = 20;
-/** 심볼 그림을 놓는 정사각형의 한 변(원에 들어가는 크기). 원으로 자르면 심볼이 잘리므로 통째로 놓는다. */
-const SYMBOL_SIZE = 34;
+/** 심볼 그림을 놓는 정사각형의 한 변. 모서리(대각선 절반 약 21)까지 고리 안쪽 선(22) 안에 들어간다. 원으로 자르면 심볼이 잘리므로 통째로 놓는다. */
+const SYMBOL_SIZE = 30;
 const NAVY = '#14213d';
 
 interface PieceMarkerProps {

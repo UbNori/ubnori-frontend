@@ -116,4 +116,24 @@ describe('PieceMarker', () => {
     expect(theirs.container.querySelector('g')).toHaveClass('ub-piece--theirs');
     expect(theirs.container.querySelector('g')).not.toHaveClass('ub-piece--mine');
   });
+
+  it('심볼 그림은 고리 안쪽 원에 모서리까지 들어가는 크기다', () => {
+    const { container } = render(
+      <svg>
+        <PieceMarker
+          x={0}
+          y={0}
+          count={1}
+          look={{ ...hanul, symbolUrl: '/api/universities/1/symbol?v=abc' }}
+          mine={false}
+          label="말"
+        />
+      </svg>,
+    );
+
+    const image = container.querySelector('image') as SVGImageElement;
+    const halfDiagonal = (Number(image.getAttribute('width')) * Math.SQRT2) / 2;
+    // 상대 말의 고리 선은 반지름 24에서 안쪽으로 1.5 들어온다.
+    expect(halfDiagonal).toBeLessThanOrEqual(22.5);
+  });
 });
