@@ -54,3 +54,15 @@ describe('학교 배지', () => {
     expect(container.querySelector('img')).toHaveAttribute('src', `${env.apiBaseUrl}${symbolUrl}`);
   });
 });
+
+describe('SchoolBadge가 받는 학교 모양', () => {
+  it('번호 없이 이름·약칭·색·심볼만 있는 학교도 그린다', () => {
+    render(
+      <SchoolBadge
+        school={{ name: '한울대학교', shortName: '한울', primaryColor: '#C1272D', symbolUrl: null }}
+      />,
+    );
+
+    expect(screen.getByText('한')).toBeInTheDocument();
+  });
+});

@@ -11,6 +11,9 @@ export interface University {
   symbolUrl: string | null;
 }
 
+/** 학교를 그리는 데 필요한 것(번호는 필요 없다). 판의 말처럼 번호 없이 학교 정보만 받는 곳에서 쓴다. */
+export type SchoolLook = Pick<University, 'name' | 'shortName' | 'primaryColor' | 'symbolUrl'>;
+
 /** 참여 학교 목록. 로그인 없이 부를 수 있다(랜딩·가입 화면). */
 export function useUniversities() {
   return useQuery({

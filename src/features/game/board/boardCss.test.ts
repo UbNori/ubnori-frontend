@@ -1,0 +1,34 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const css = readFileSync(resolve(process.cwd(), 'src/features/game/board/board.css'), 'utf8');
+
+/** 줄 맨 앞에서 시작하는 `선택자 { … }` 규칙의 선언부. 없으면 오류. */
+function rule(selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const body = new RegExp(`^${escaped} \\{([^}]*)\\}`, 'm').exec(css)?.[1];
+  if (body === undefined) {
+    throw new Error(`규칙이 없다: ${selector}`);
+  }
+  return body;
+}
+
+// jsdom은 CSS 배치와 색을 계산하지 못해서, 되돌리기 쉬운 약속을 CSS 글자로 지킨다.
+describe('말판 CSS의 약속', () => {
+  it('색은 토큰으로만 쓴다(학교 색은 인라인 스타일)', () => {
+    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+  });
+
+  // 같은 학교끼리 만나면 학교 색으로는 편을 가를 수 없으므로, 고리의 모양(실선/점선)으로도 구분한다.
+  it('내 말은 금색 실선 고리, 상대 말은 남색 점선 고리다', () => {
+    const mine = rule('.ub-piece--mine .ub-piece__ring');
+    expect(mine).toContain('stroke: var(--color-gold)');
+    expect(mine).not.toContain('stroke-dasharray');
+
+    const theirs = rule('.ub-piece--theirs .ub-piece__ring');
+    expect(theirs).toContain('stroke: var(--color-navy)');
+    expect(theirs).toContain('stroke-dasharray');
+  });
+});

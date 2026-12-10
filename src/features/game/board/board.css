@@ -1,0 +1,39 @@
+/* 말판과 말. 색은 토큰만 쓰고, 학교 색은 인라인 스타일로 들어온다. */
+
+/* 말: 흰 바탕 위에 고리. 같은 학교끼리 만나도 구분되게 고리의 모양(실선/점선)이 다르다. */
+.ub-piece__ring {
+  fill: var(--color-white);
+}
+
+.ub-piece--mine .ub-piece__ring {
+  stroke: var(--color-gold);
+  stroke-width: 4;
+}
+
+.ub-piece--theirs .ub-piece__ring {
+  stroke: var(--color-navy);
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+}
+
+.ub-piece__letter {
+  font-family: var(--font-display);
+  font-size: 22px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.ub-piece__count-bg {
+  fill: var(--color-navy);
+  stroke: var(--color-white);
+  stroke-width: 2;
+}
+
+.ub-piece__count {
+  fill: var(--color-white);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: var(--weight-bold);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
