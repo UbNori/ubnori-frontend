@@ -5,7 +5,11 @@ import { gameStore, useGameStore, type ConnectionStatus } from '@/features/game/
 import { useGame } from '@/features/game/hooks';
 import { GameView } from '@/features/game/play/GameView';
 import { useGameLooks } from '@/features/game/play/useGameLooks';
+import type { RecordState } from '@/features/game/record/recordApi';
 import { Button, ButtonLink, JacketHeader, LoadingScreen } from '@/shared/ui';
+
+// 기록 조회는 다음 작업에서 연결한다(그때까지 결과 카드는 승패만 보인다).
+const NO_RECORD: RecordState = { status: 'idle', record: null };
 
 const CONNECTION_NOTICE: Partial<Record<ConnectionStatus, string>> = {
   connecting: '연결하는 중이에요',
@@ -65,6 +69,7 @@ export function GamePage() {
       <GameView
         game={game}
         looks={looks}
+        record={NO_RECORD}
         awaiting={awaiting !== null}
         onThrow={() => void connection.sendThrow()}
         onMove={(result, pieceId) => void connection.sendMove(result, pieceId)}

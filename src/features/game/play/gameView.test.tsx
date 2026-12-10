@@ -53,6 +53,7 @@ function view(game: GameState, props: Partial<React.ComponentProps<typeof GameVi
       <GameView
         game={g}
         looks={[hanul, saebit]}
+        record={{ status: 'idle', record: null }}
         awaiting={false}
         onThrow={onThrow}
         onMove={onMove}
@@ -226,6 +227,7 @@ describe('GameView: 한 번에 보내기', () => {
           <GameView
             game={single()}
             looks={[hanul, saebit]}
+            record={{ status: 'idle', record: null }}
             awaiting={false}
             onThrow={vi.fn()}
             onMove={onMove}
@@ -339,7 +341,7 @@ describe('GameView: 알림과 시간', () => {
   });
 });
 
-describe('GameView: 끝난 판(임시 배너)', () => {
+describe('GameView: 끝난 판', () => {
   const over = (over: Partial<GameState>) =>
     state({ phase: 'over', winnerSeat: 0, endReason: 'COMPLETED', ...over });
 
@@ -357,6 +359,12 @@ describe('GameView: 끝난 판(임시 배너)', () => {
 
     view(over({ endReason: 'ABSENT_FORFEIT' }));
     expect(screen.getByText('연결 끊김 기권')).toBeInTheDocument();
+  });
+
+  it('결과 카드에 기록 상태를 그대로 넘긴다', () => {
+    view(over({}), { record: { status: 'loading', record: null } });
+
+    expect(screen.getByRole('status')).toHaveTextContent('점수를 계산하는 중이에요');
   });
 
   it('끝난 판에서는 시간을 세는 타이머를 만들지 않는다', () => {
