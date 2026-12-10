@@ -1,6 +1,6 @@
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
-import type { GameBroadcast, MatchFoundMessage, SnapshotMessage } from './protocol';
+import type { GameBroadcast, MatchInfo, SnapshotMessage } from './protocol';
 import { applyMessage, initialGameState, type GameState } from './reducer';
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'closed';
@@ -18,8 +18,8 @@ export interface GameStoreState {
   gameError: GameErrorCode | null;
   /** 스냅샷을 여러 번 요청해도 받지 못했다. */
   syncFailed: boolean;
-  /** 짝이 지어졌다는 알림. 로비·대기실이 받아 판으로 이동한다. */
-  matchFound: MatchFoundMessage | null;
+  /** 짝이 지어졌다는 알림(또는 응답). 로비·대기실이 받아 판으로 이동하고, 판 화면은 거기서 상대 학교를 읽는다. */
+  matchFound: MatchInfo | null;
 
   setConnection(status: ConnectionStatus, reason?: string): void;
   joinGame(gameId: string): void;
@@ -29,7 +29,7 @@ export interface GameStoreState {
   setAwaiting(awaiting: 'THROW' | 'MOVE' | null): void;
   setGameError(code: GameErrorCode | null): void;
   setSyncFailed(failed: boolean): void;
-  setMatchFound(match: MatchFoundMessage | null): void;
+  setMatchFound(match: MatchInfo | null): void;
   reset(): void;
 }
 

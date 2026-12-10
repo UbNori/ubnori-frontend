@@ -128,8 +128,9 @@ describe('심사 중 화면', () => {
 
   it('승인되면 학적 인증 화면에서 로비로 저절로 넘어간다', async () => {
     mockServer({ accountStatus: 'ACTIVE', request: request({ status: 'APPROVED' }) });
+    // 처음 부를 때만 "심사 중"으로 복구한다. 로비가 연결하려고 다시 불러도 이미 바뀐 상태를 되돌리지 않는다.
     vi.spyOn(api, 'restoreSession').mockImplementation(async () => {
-      const auth = member('UNDER_REVIEW');
+      const auth = api.session.getAuth() ?? member('UNDER_REVIEW');
       api.session.set(auth);
       return auth;
     });

@@ -1,0 +1,133 @@
+/* 로비와 대기 화면. 색은 토큰만 쓴다. */
+
+.ub-lobby {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ub-lobby__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.ub-lobby__ongoing {
+  border-color: var(--color-vermilion);
+}
+
+.ub-lobby__title {
+  margin: 0;
+  color: var(--color-navy);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+}
+
+.ub-lobby__title:focus {
+  outline: none;
+}
+
+.ub-lobby__opponent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.ub-lobby__opponent-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ub-lobby__notice {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-soft);
+  color: var(--color-text);
+  font-size: var(--text-md);
+}
+
+.ub-lobby__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ub-lobby__actions .ub-btn {
+  min-height: 3.25rem;
+  font-size: var(--text-lg);
+}
+
+.ub-lobby__join {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.ub-lobby__code-field {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.ub-lobby__code-field .ub-field__input {
+  width: 100%;
+  font-size: var(--text-lg);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.ub-lobby__error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+}
+
+.ub-wait {
+  align-items: center;
+  text-align: center;
+}
+
+.ub-wait__time {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+}
+
+.ub-room__code {
+  margin: 0;
+  max-width: 100%;
+  color: var(--color-navy);
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  letter-spacing: 0.25em;
+  /* 글자 사이 간격이 끝에 남아 가운데가 틀어지지 않게 한다. */
+  padding-inline-start: 0.25em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  user-select: all;
+}
+
+.ub-lobby__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+@media (min-width: 40rem) {
+  .ub-lobby__actions {
+    flex-direction: row;
+  }
+
+  .ub-lobby__actions .ub-btn {
+    flex: 1;
+  }
+}
