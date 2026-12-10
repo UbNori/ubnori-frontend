@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useParams } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useParams } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { paths } from '@/app/paths';
 import { ConnectionProvider } from '@/features/game/ConnectionProvider';
@@ -22,6 +22,10 @@ const opponent = {
   mascot: null,
 };
 const match = (gameId = 'g1') => ({ gameId, mySeat: 0, opponent });
+
+function StateProbe() {
+  return <p data-testid="nav-state">{JSON.stringify(useLocation().state)}</p>;
+}
 
 function GameStub() {
   return <p>게임 화면 {useParams().gameId}</p>;
@@ -47,7 +51,10 @@ function mockServer() {
   vi.spyOn(api, 'delete').mockResolvedValue({ status: 'NONE', waitedSeconds: 0 });
 }
 
-async function mount() {
+async function mount(
+  entry: Parameters<typeof MemoryRouter>[0]['initialEntries'] = [paths.lobby],
+  { connect = true } = {},
+) {
   render(
     <ToastProvider>
       <ConnectionProvider
@@ -57,9 +64,17 @@ async function mount() {
           session,
         }}
       >
-        <MemoryRouter initialEntries={[paths.lobby]}>
+        <MemoryRouter initialEntries={entry}>
           <Routes>
-            <Route path={paths.lobby} element={<LobbyPage />} />
+            <Route
+              path={paths.lobby}
+              element={
+                <>
+                  <LobbyPage />
+                  <StateProbe />
+                </>
+              }
+            />
             <Route path="/game/:gameId" element={<GameStub />} />
           </Routes>
         </MemoryRouter>
@@ -67,8 +82,10 @@ async function mount() {
     </ToastProvider>,
   );
   await act(async () => {});
-  act(() => transports.instances[0]?.connected());
-  await act(async () => {});
+  if (connect) {
+    act(() => transports.instances[0]?.connected());
+    await act(async () => {});
+  }
 }
 
 beforeEach(() => {
@@ -216,5 +233,78 @@ describe('LobbyPage', () => {
     await mount();
 
     expect(await screen.findByText('ABCDEF')).toBeInTheDocument();
+  });
+
+  describe('다시 하기로 들어왔을 때', () => {
+    const rematch = [{ pathname: paths.lobby, state: { rematch: true } }];
+    const queuePosts = () =>
+      vi.mocked(api.post).mock.calls.filter(([url]) => url === '/api/matches/queue');
+
+    it('연결되면 줄을 한 번 서서 대기 화면이 되고, 다시 하기 표시는 지워진다', async () => {
+      await mount(rematch);
+
+      expect(
+        await screen.findByRole('heading', { name: '상대를 찾는 중이에요' }),
+      ).toBeInTheDocument();
+      expect(queuePosts()).toHaveLength(1);
+      expect(screen.getByTestId('nav-state')).toHaveTextContent('null');
+    });
+
+    it('연결되기 전에는 기다렸다가, 연결되면 그때 시작한다', async () => {
+      await mount(rematch, { connect: false });
+      expect(queuePosts()).toHaveLength(0);
+      expect(screen.queryByRole('heading', { name: '상대를 찾는 중이에요' })).toBeNull();
+
+      await act(async () => transports.instances[0]?.connected());
+
+      expect(
+        await screen.findByRole('heading', { name: '상대를 찾는 중이에요' }),
+      ).toBeInTheDocument();
+      expect(queuePosts()).toHaveLength(1);
+    });
+
+    it('진행 중인 판이 있으면 시작하지 않고 카드로 알리며, 표시는 지워진다', async () => {
+      server.queue = { status: 'MATCHED', waitedSeconds: 0, match: match('g9') };
+
+      await mount(rematch);
+
+      expect(await screen.findByRole('button', { name: /진행 중인 판/ })).toBeInTheDocument();
+      expect(queuePosts()).toHaveLength(0);
+      expect(screen.getByTestId('nav-state')).toHaveTextContent('null');
+    });
+
+    it('서버 확인이 아직 끝나지 않았으면 연결돼 있어도 기다리고, 진행 중인 판이 나오면 시작하지 않는다', async () => {
+      let release: () => void = () => {};
+      vi.mocked(api.get).mockImplementation(async (url: string) => {
+        if (url.includes('/rooms/mine')) return server.room;
+        await new Promise<void>((resolve) => (release = resolve));
+        return server.queue;
+      });
+      server.queue = { status: 'MATCHED', waitedSeconds: 0, match: match('g9') };
+
+      await mount(rematch);
+      expect(queuePosts()).toHaveLength(0);
+      expect(screen.getByTestId('nav-state')).toHaveTextContent('rematch');
+
+      await act(async () => release());
+
+      expect(await screen.findByRole('button', { name: /진행 중인 판/ })).toBeInTheDocument();
+      expect(queuePosts()).toHaveLength(0);
+    });
+
+    it('다시 하기 표시가 없으면 저절로 시작하지 않는다', async () => {
+      await mount();
+
+      expect(screen.getByRole('button', { name: '빠른 대전' })).toBeEnabled();
+      expect(queuePosts()).toHaveLength(0);
+    });
+
+    it('줄 서기 응답이 곧바로 짝이면 판으로 이동한다', async () => {
+      vi.mocked(api.post).mockResolvedValue({ status: 'MATCHED', match: match('g5') });
+
+      await mount(rematch);
+
+      expect(await screen.findByText('게임 화면 g5')).toBeInTheDocument();
+    });
   });
 });

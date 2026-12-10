@@ -36,6 +36,8 @@ export interface Lobby {
   /** 요청을 보내고 답을 기다리는 동작. 있는 동안 모든 시작·취소가 잠긴다. */
   busy: LobbyBusy | null;
   error: string | null;
+  /** 들어올 때의 서버 확인(진행 중인 판·기다리던 줄/방)이 한 번 끝났다. 실패해도 끝난 것이다. */
+  checked: boolean;
   /** 서버 연결과 구독이 끝났다(시작 요청을 보낼 수 있다). */
   connected: boolean;
   startQuick(): void;
@@ -65,6 +67,7 @@ export function useLobby(): Lobby {
   const [ongoing, setOngoingState] = useState<MatchInfo | null>(null);
   const [busy, setBusyState] = useState<LobbyBusy | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
 
   // 같은 틱의 두 번째 호출과 늦게 도착한 응답을 막으려고 최신 값을 ref로도 둔다.
   const phaseRef = useRef<LobbyPhase>(phase);
@@ -139,7 +142,11 @@ export function useLobby(): Lobby {
     const controller = new AbortController();
     // 상태는 서버 응답을 기다린 뒤에만 바뀐다(효과 안에서 곧바로 바꾸지 않는다).
     // oxlint-disable-next-line react/set-state-in-effect
-    void checkServer(controller.signal);
+    void checkServer(controller.signal).then(() => {
+      if (!controller.signal.aborted) {
+        setChecked(true);
+      }
+    });
     return () => controller.abort();
   }, [checkServer]);
 
@@ -297,6 +304,7 @@ export function useLobby(): Lobby {
     ongoing,
     busy,
     error,
+    checked,
     connected,
 
     startQuick() {

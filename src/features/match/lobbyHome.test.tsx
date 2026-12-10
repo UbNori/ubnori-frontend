@@ -30,6 +30,7 @@ function lobbyOf(patch: Partial<Lobby> = {}): Lobby {
     ongoing: null,
     busy: null,
     error: null,
+    checked: true,
     connected: true,
     startQuick: vi.fn(),
     createRoom: vi.fn(),
