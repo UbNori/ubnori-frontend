@@ -5,11 +5,8 @@ import { gameStore, useGameStore, type ConnectionStatus } from '@/features/game/
 import { useGame } from '@/features/game/hooks';
 import { GameView } from '@/features/game/play/GameView';
 import { useGameLooks } from '@/features/game/play/useGameLooks';
-import type { RecordState } from '@/features/game/record/recordApi';
+import { useGameRecord } from '@/features/game/record/recordApi';
 import { Button, ButtonLink, JacketHeader, LoadingScreen } from '@/shared/ui';
-
-// 기록 조회는 다음 작업에서 연결한다(그때까지 결과 카드는 승패만 보인다).
-const NO_RECORD: RecordState = { status: 'idle', record: null };
 
 const CONNECTION_NOTICE: Partial<Record<ConnectionStatus, string>> = {
   connecting: '연결하는 중이에요',
@@ -36,6 +33,8 @@ export function GamePage() {
   // 이전 판의 상태가 남아 있을 수 있으니 이 판의 것일 때만 쓴다.
   const game = stored?.gameId === gameId ? stored : null;
   const looks = useGameLooks({ gameId, mySeat: game?.mySeat ?? null });
+  // 끝난 판의 점수·양쪽 요약. 저장이 늦을 수 있어 기록이 올 때까지 훅이 알아서 다시 부른다.
+  const record = useGameRecord(gameId, game?.phase === 'over');
   const notice = CONNECTION_NOTICE[status];
 
   const retry = () => {
@@ -69,7 +68,7 @@ export function GamePage() {
       <GameView
         game={game}
         looks={looks}
-        record={NO_RECORD}
+        record={record}
         awaiting={awaiting !== null}
         onThrow={() => void connection.sendThrow()}
         onMove={(result, pieceId) => void connection.sendMove(result, pieceId)}

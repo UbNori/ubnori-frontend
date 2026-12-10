@@ -4,6 +4,7 @@ import { ButtonLink } from '@/shared/ui';
 import type { EndReason } from '../protocol';
 import { myDelta, type GameRecord, type RecordState } from '../record/recordApi';
 import type { GameState } from '../reducer';
+import './play.css';
 
 const END_REASONS: Record<EndReason, string> = {
   COMPLETED: '졸업 완주',

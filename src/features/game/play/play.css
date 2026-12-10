@@ -154,6 +154,13 @@
   min-width: 0;
 }
 
+.ub-result__player .ub-school-badge {
+  --patch-size: 2.5rem;
+
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
 .ub-result__name {
   min-width: 0;
   overflow-wrap: anywhere;
