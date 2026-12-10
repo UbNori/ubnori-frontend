@@ -11,11 +11,13 @@ interface RoomWaitingProps {
   /** 방이 닫히는 시각(로컬 ms). 모르면 null. */
   expiresAt: number | null;
   busy: LobbyBusy | null;
+  /** 방 닫기가 실패했을 때의 이유. */
+  error: string | null;
   onClose(): void;
 }
 
 /** 친선전 방을 만든 사람이 손님을 기다리는 화면. */
-export function RoomWaiting({ code, expiresAt, busy, onClose }: RoomWaitingProps) {
+export function RoomWaiting({ code, expiresAt, busy, error, onClose }: RoomWaitingProps) {
   const heading = useFocusOnMount<HTMLHeadingElement>();
   const remaining = useRemainingSeconds(expiresAt, 0);
   const toast = useToast();
@@ -41,6 +43,11 @@ export function RoomWaiting({ code, expiresAt, busy, onClose }: RoomWaitingProps
       {remaining !== null && (
         <p className="ub-wait__time">
           {remaining === 0 ? '방이 곧 닫혀요' : `남은 시간 ${formatClock(remaining)}`}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="ub-lobby__error">
+          {error}
         </p>
       )}
       <div className="ub-lobby__row">

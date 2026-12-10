@@ -150,24 +150,41 @@ export function useLobby(): Lobby {
     }
   }, [matchFound, phase.kind, busy, enterGame]);
 
-  /** 줄에 선다. 이미 서 있어도 안전하다(처음 선 시각이 이어진다). */
-  const stand = useCallback(async (): Promise<boolean> => {
-    const status = await joinQueue();
-    if (!mounted.current || entered.current) {
-      return true;
-    }
-    if (status.status === 'MATCHED' && status.match) {
-      enterGame(status.match);
-      return true;
-    }
-    if (status.status === 'WAITING') {
-      if (phaseRef.current.kind !== 'queue') {
-        setPhase({ kind: 'queue', startedAt: Date.now() - status.waitedSeconds * 1000 });
+  /**
+   * 줄에 선다. 이미 서 있어도 안전하다(처음 선 시각이 이어진다).
+   * `background`는 사용자가 누른 게 아니라 확인·재연결이 다시 서는 경우다. 이 응답이 오기 전에 사용자가 취소했거나
+   * 로비를 떠났다면 늦게 온 대기 응답으로 화면을 되살리지 않고, 서버에 남은 줄 항목을 다시 뺀다.
+   */
+  const stand = useCallback(
+    async (background = false): Promise<boolean> => {
+      const status = await joinQueue();
+      if (entered.current) {
+        return true;
       }
-      return true;
-    }
-    return false;
-  }, [enterGame, setPhase]);
+      if (!mounted.current) {
+        if (status.status === 'WAITING') {
+          leaveQueue().catch(() => {});
+        }
+        return true;
+      }
+      if (status.status === 'MATCHED' && status.match) {
+        enterGame(status.match);
+        return true;
+      }
+      if (status.status === 'WAITING') {
+        if (background && (phaseRef.current.kind !== 'queue' || busyRef.current === 'cancel')) {
+          leaveQueue().catch(() => {});
+          return true;
+        }
+        if (phaseRef.current.kind !== 'queue') {
+          setPhase({ kind: 'queue', startedAt: Date.now() - status.waitedSeconds * 1000 });
+        }
+        return true;
+      }
+      return false;
+    },
+    [enterGame, setPhase],
+  );
 
   // 기다리는 동안 서버에 다시 묻는다(알림 유실 대비, 줄을 잃었는지 확인).
   const phaseKind = phase.kind;
@@ -176,26 +193,35 @@ export function useLobby(): Lobby {
       return;
     }
     let active = true;
+    // 사용자가 취소·닫기를 보내는 동안엔 묻지 않는다. 그 사이의 확인이 줄을 다시 서거나 닫힘 오류를 만든다.
+    // 응답을 기다리는 사이에 상황이 바뀌었는지(phaseRef는 화면 반영보다 먼저 바뀐다)도 다시 본다.
+    const stale = () => !active || entered.current || phaseRef.current.kind !== phaseKind;
     const tick = async () => {
+      if (busyRef.current) {
+        return;
+      }
       try {
         if (phaseKind === 'queue') {
           const status = await getQueue();
-          if (!active || entered.current) {
+          if (stale()) {
             return;
           }
           if (status.status === 'MATCHED' && status.match) {
             enterGame(status.match);
-          } else if (status.status === 'NONE' && isConnectedNow()) {
-            await stand();
+          } else if (status.status === 'NONE' && isConnectedNow() && !busyRef.current) {
+            await stand(true);
           }
         } else {
           const status = await getMyRoom();
-          if (!active || entered.current) {
+          if (stale()) {
             return;
           }
           if (status.status === 'MATCHED' && status.match) {
             enterGame(status.match);
           } else if (status.status === 'NONE') {
+            if (busyRef.current) {
+              return;
+            }
             setPhase({ kind: 'idle' });
             setError('방이 닫혔어요. 다시 만들어 주세요.');
           } else if (status.code) {
@@ -223,8 +249,13 @@ export function useLobby(): Lobby {
   // 연결이 끊겼다 돌아오면 서버가 줄에서 뺐을 수 있으므로 다시 선다(방은 남으므로 확인만 한다).
   const wasConnected = useRef(connected);
   useEffect(() => {
-    if (connected && !wasConnected.current && phaseRef.current.kind === 'queue') {
-      stand().catch(() => {});
+    if (
+      connected &&
+      !wasConnected.current &&
+      phaseRef.current.kind === 'queue' &&
+      !busyRef.current
+    ) {
+      stand(true).catch(() => {});
     }
     wasConnected.current = connected;
   }, [connected, stand]);

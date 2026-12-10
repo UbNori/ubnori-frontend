@@ -16,6 +16,7 @@ export function LobbyPage() {
         startedAt={phase.startedAt}
         connected={lobby.connected}
         busy={lobby.busy}
+        error={lobby.error}
         onCancel={lobby.cancel}
       />
     );
@@ -25,6 +26,7 @@ export function LobbyPage() {
         code={phase.code}
         expiresAt={phase.expiresAt}
         busy={lobby.busy}
+        error={lobby.error}
         onClose={lobby.cancel}
       />
     );

@@ -9,7 +9,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-const props = { startedAt: 88_000, connected: true, busy: null, onCancel: vi.fn() };
+const props = { startedAt: 88_000, connected: true, busy: null, error: null, onCancel: vi.fn() };
 
 describe('QueueWaiting', () => {
   it('상대를 찾는 중이라 알리고 기다린 시간을 m:ss로 보인다', () => {
@@ -26,6 +26,15 @@ describe('QueueWaiting', () => {
 
     const time = screen.getByText('기다린 시간 0:17');
     expect(time.closest('output, [aria-live], [role="status"], [role="alert"]')).toBeNull();
+  });
+
+  it('취소가 실패했다는 오류는 알림으로 보이고, 없으면 알림 자리도 없다', () => {
+    const { rerender } = render(<QueueWaiting {...props} />);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    rerender(<QueueWaiting {...props} error="네트워크가 불안정해요." />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('네트워크가 불안정해요.');
   });
 
   it('나타나면 제목으로 초점이 간다', () => {

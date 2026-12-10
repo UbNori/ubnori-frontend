@@ -572,6 +572,176 @@ describe('useLobby: 친선전', () => {
   });
 });
 
+describe('useLobby: 취소·이탈과 겹치는 배경 요청', () => {
+  async function queued() {
+    const view = setup();
+    connect();
+    await settle();
+    act(() => view.result.current.startQuick());
+    await settle();
+    return view;
+  }
+  const deferred = <T,>() => {
+    let resolve: (value: T) => void = () => {};
+    const promise = new Promise<T>((done) => (resolve = done));
+    return { promise, resolve };
+  };
+
+  it('취소하는 동안에는 3초 확인이 서버를 묻지도, 다시 서지도 않는다', async () => {
+    const { result } = await queued();
+    const leaving = deferred<QueueStatus>();
+    vi.mocked(leaveQueue).mockReturnValue(leaving.promise);
+    vi.mocked(getQueue).mockClear();
+
+    act(() => result.current.cancel());
+    await settle(POLL_MS);
+
+    expect(getQueue).not.toHaveBeenCalled();
+    expect(joinQueue).toHaveBeenCalledTimes(1);
+    await act(async () => leaving.resolve(queue('NONE')));
+    expect(result.current.phase).toEqual({ kind: 'idle' });
+  });
+
+  it('3초 확인이 서 있던 줄을 다시 서는 중에 취소가 끝나면, 늦게 온 응답으로 대기 화면이 되살아나지 않고 줄에서 다시 나온다', async () => {
+    const { result } = await queued();
+    const standing = deferred<QueueStatus>();
+    vi.mocked(joinQueue).mockReturnValue(standing.promise);
+
+    await settle(POLL_MS); // 확인이 NONE을 보고 다시 서는 요청을 보냈다(응답 전).
+    expect(joinQueue).toHaveBeenCalledTimes(2);
+    act(() => result.current.cancel());
+    await settle();
+    expect(result.current.phase).toEqual({ kind: 'idle' });
+    vi.mocked(leaveQueue).mockClear();
+
+    await act(async () => standing.resolve(queue('WAITING', 0)));
+
+    expect(result.current.phase).toEqual({ kind: 'idle' });
+    expect(leaveQueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('방을 닫는 동안 3초 확인이 방 없음을 봐도, 직접 닫은 사람에게 닫혔다는 오류를 보이지 않는다', async () => {
+    const { result } = setup();
+    connect();
+    await settle();
+    act(() => result.current.createRoom());
+    await settle();
+    const closing = deferred<RoomStatus>();
+    vi.mocked(closeRoom).mockReturnValue(closing.promise);
+    vi.mocked(getMyRoom).mockResolvedValue(room('NONE'));
+
+    act(() => result.current.cancel());
+    await settle(POLL_MS);
+    await act(async () => closing.resolve(room('NONE')));
+
+    expect(result.current.phase).toEqual({ kind: 'idle' });
+    expect(result.current.error).toBeNull();
+  });
+
+  it('3초 확인의 응답을 기다리는 사이 취소가 끝나면(화면 반영 전이어도), 줄 서기 요청 자체를 보내지 않는다', async () => {
+    const { result } = await queued();
+    const asking = deferred<QueueStatus>();
+    const leaving = deferred<QueueStatus>();
+    vi.mocked(getQueue).mockReturnValue(asking.promise);
+    vi.mocked(leaveQueue).mockReturnValue(leaving.promise);
+
+    await settle(POLL_MS); // 확인이 응답을 기다리는 중
+    act(() => result.current.cancel());
+    // 한 번의 반영 안에서: 취소가 끝나 상태가 바뀐 뒤, 아직 화면에 반영되기 전에 확인 응답이 온다.
+    await act(async () => {
+      leaving.resolve(queue('NONE'));
+      for (let hop = 0; hop < 10; hop += 1) {
+        await Promise.resolve();
+      }
+      asking.resolve(queue('NONE'));
+    });
+
+    expect(joinQueue).toHaveBeenCalledTimes(1);
+    expect(result.current.phase).toEqual({ kind: 'idle' });
+  });
+
+  it('3초 확인의 응답을 기다리는 사이 취소가 시작되면, 응답이 NONE이어도 다시 서지 않는다', async () => {
+    const { result } = await queued();
+    const asking = deferred<QueueStatus>();
+    const leaving = deferred<QueueStatus>();
+    vi.mocked(getQueue).mockReturnValue(asking.promise);
+    vi.mocked(leaveQueue).mockReturnValue(leaving.promise);
+
+    await settle(POLL_MS);
+    act(() => result.current.cancel());
+    await act(async () => asking.resolve(queue('NONE')));
+
+    expect(joinQueue).toHaveBeenCalledTimes(1);
+    await act(async () => leaving.resolve(queue('NONE')));
+  });
+
+  it('3초 확인의 응답을 기다리는 사이 방 닫기가 시작되면, 방 없음 응답에도 닫혔다는 오류를 보이지 않는다', async () => {
+    const { result } = setup();
+    connect();
+    await settle();
+    act(() => result.current.createRoom());
+    await settle();
+    const asking = deferred<RoomStatus>();
+    const closing = deferred<RoomStatus>();
+    vi.mocked(getMyRoom).mockReturnValue(asking.promise);
+    vi.mocked(closeRoom).mockReturnValue(closing.promise);
+
+    await settle(POLL_MS);
+    act(() => result.current.cancel());
+    await act(async () => asking.resolve(room('NONE')));
+    await act(async () => closing.resolve(room('NONE')));
+
+    expect(result.current.phase).toEqual({ kind: 'idle' });
+    expect(result.current.error).toBeNull();
+  });
+
+  it('취소하는 중에 연결이 끊겼다 돌아와도 다시 서지 않는다', async () => {
+    const { result } = await queued();
+    const leaving = deferred<QueueStatus>();
+    vi.mocked(leaveQueue).mockReturnValue(leaving.promise);
+
+    act(() => result.current.cancel());
+    disconnect();
+    connect();
+    await settle();
+
+    expect(joinQueue).toHaveBeenCalledTimes(1);
+    await act(async () => leaving.resolve(queue('NONE')));
+  });
+
+  it('줄 서기 응답이 오기 전에 로비를 떠나면, 늦게 온 대기 응답에 줄에서 나온다', async () => {
+    const { result, unmount } = setup();
+    connect();
+    await settle();
+    const standing = deferred<QueueStatus>();
+    vi.mocked(joinQueue).mockReturnValue(standing.promise);
+    act(() => result.current.startQuick());
+    await settle();
+
+    unmount();
+    expect(leaveQueue).not.toHaveBeenCalled();
+    await act(async () => standing.resolve(queue('WAITING', 0)));
+
+    expect(leaveQueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('떠난 뒤 온 응답이 이미 지어진 판(MATCHED)이면 줄에서 나오지도, 이동하지도 않는다', async () => {
+    const { result, unmount } = setup();
+    connect();
+    await settle();
+    const standing = deferred<QueueStatus>();
+    vi.mocked(joinQueue).mockReturnValue(standing.promise);
+    act(() => result.current.startQuick());
+    await settle();
+
+    unmount();
+    await act(async () => standing.resolve(queue('MATCHED', 0, match('late'))));
+
+    expect(leaveQueue).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
 describe('useLobby: 떠날 때', () => {
   it('줄을 서 기다리다 떠나면 줄에서 나온다', async () => {
     const { result, unmount } = setup();

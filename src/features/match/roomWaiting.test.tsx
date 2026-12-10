@@ -14,7 +14,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const base = { code: 'K7M2QX', expiresAt: 100_000 + 581_000, busy: null, onClose: vi.fn() };
+const base = {
+  code: 'K7M2QX',
+  expiresAt: 100_000 + 581_000,
+  busy: null,
+  error: null,
+  onClose: vi.fn(),
+};
 const view = (props: Partial<Parameters<typeof RoomWaiting>[0]> = {}) =>
   render(
     <ToastProvider>
@@ -24,6 +30,16 @@ const view = (props: Partial<Parameters<typeof RoomWaiting>[0]> = {}) =>
 const user = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
 describe('RoomWaiting', () => {
+  it('방 닫기가 실패했다는 오류는 알림으로 보이고, 없으면 알림 자리도 없다', () => {
+    const { unmount } = view();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    unmount();
+
+    view({ error: '네트워크가 불안정해요.' });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('네트워크가 불안정해요.');
+  });
+
   it('코드를 붙여 쓴 그대로 크게 보이고, 스크린리더에는 글자 하나씩 읽힌다', () => {
     view();
 

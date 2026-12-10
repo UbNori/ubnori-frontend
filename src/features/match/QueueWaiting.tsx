@@ -9,11 +9,13 @@ interface QueueWaitingProps {
   startedAt: number;
   connected: boolean;
   busy: LobbyBusy | null;
+  /** 취소가 실패했을 때의 이유. */
+  error: string | null;
   onCancel(): void;
 }
 
 /** 빠른 대전 줄에서 상대를 기다리는 화면. */
-export function QueueWaiting({ startedAt, connected, busy, onCancel }: QueueWaitingProps) {
+export function QueueWaiting({ startedAt, connected, busy, error, onCancel }: QueueWaitingProps) {
   const heading = useFocusOnMount<HTMLHeadingElement>();
   const elapsed = useElapsedSeconds(startedAt);
   return (
@@ -26,6 +28,11 @@ export function QueueWaiting({ startedAt, connected, busy, onCancel }: QueueWait
       <p className="ub-wait__time">기다린 시간 {formatClock(elapsed)}</p>
       {!connected && (
         <output className="ub-lobby__notice">연결이 끊겨 다시 연결하는 중이에요</output>
+      )}
+      {error && (
+        <p role="alert" className="ub-lobby__error">
+          {error}
+        </p>
       )}
       <Button variant="secondary" loading={busy === 'cancel'} onClick={onCancel}>
         취소

@@ -6,7 +6,7 @@ import { paths } from '@/app/paths';
 import { ConnectionProvider } from '@/features/game/ConnectionProvider';
 import { gameStore } from '@/features/game/gameStore';
 import { fakeTransportFactory } from '@/features/game/testing/fakeTransport';
-import { api } from '@/shared/api';
+import { ApiError, api } from '@/shared/api';
 import { ToastProvider } from '@/shared/ui';
 import { LobbyPage } from './LobbyPage';
 
@@ -142,6 +142,34 @@ describe('LobbyPage', () => {
     await userEvent.click(screen.getByRole('button', { name: '방 닫기' }));
     expect(await screen.findByRole('button', { name: '친선전 방 만들기' })).toBeInTheDocument();
     expect(api.delete).toHaveBeenCalledWith('/api/rooms/mine');
+  });
+
+  it('취소가 실패하면 대기 화면에 머물고 이유를 보인다', async () => {
+    await mount();
+    await userEvent.click(screen.getByRole('button', { name: '빠른 대전' }));
+    await screen.findByRole('heading', { name: '상대를 찾는 중이에요' });
+    vi.spyOn(api, 'delete').mockRejectedValue(
+      new ApiError(0, 'NETWORK_ERROR', '네트워크가 불안정해요.'),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: '취소' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('네트워크가 불안정해요.');
+    expect(screen.getByRole('heading', { name: '상대를 찾는 중이에요' })).toBeInTheDocument();
+  });
+
+  it('방 닫기가 실패해도 방 대기 화면에 머물고 이유를 보인다', async () => {
+    await mount();
+    await userEvent.click(screen.getByRole('button', { name: '친선전 방 만들기' }));
+    await screen.findByText('K7M2QX');
+    vi.spyOn(api, 'delete').mockRejectedValue(
+      new ApiError(0, 'NETWORK_ERROR', '네트워크가 불안정해요.'),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: '방 닫기' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('네트워크가 불안정해요.');
+    expect(screen.getByText('K7M2QX')).toBeInTheDocument();
   });
 
   it('친선전: 코드로 입장하면 판으로 이동한다', async () => {
