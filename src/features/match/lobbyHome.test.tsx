@@ -1,5 +1,7 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render as baseRender, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gameStore } from '../game/gameStore';
 import type { MatchInfo } from '../game/protocol';
@@ -7,6 +9,8 @@ import { LobbyHome } from './LobbyHome';
 import type { Lobby } from './useLobby';
 
 afterEach(() => gameStore.getState().reset());
+
+const render = (ui: ReactElement) => baseRender(<MemoryRouter>{ui}</MemoryRouter>);
 
 const opponent: MatchInfo = {
   gameId: 'g1',
@@ -40,6 +44,20 @@ function lobbyOf(patch: Partial<Lobby> = {}): Lobby {
     ...patch,
   };
 }
+
+describe('LobbyHome 랭킹 입구', () => {
+  it('"랭킹 보기" 링크가 랭킹 화면으로 간다', () => {
+    render(<LobbyHome lobby={lobbyOf()} />);
+
+    expect(screen.getByRole('link', { name: '랭킹 보기' })).toHaveAttribute('href', '/ranking');
+  });
+
+  it('진행 중인 판이 있으면 링크를 보이지 않는다', () => {
+    render(<LobbyHome lobby={lobbyOf({ ongoing: opponent })} />);
+
+    expect(screen.queryByRole('link', { name: '랭킹 보기' })).toBeNull();
+  });
+});
 
 describe('LobbyHome', () => {
   it('빠른 대전·방 만들기·코드 입장이 보이고 연결 안내는 없다', () => {
