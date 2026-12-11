@@ -81,12 +81,12 @@ export function SchoolRankingTab({ period }: { period: RankingPeriod }) {
                 <span className="ub-ranking__name">
                   <strong>{entry.university.shortName}</strong>
                   <span className="ub-ranking__sub">{entry.university.name}</span>
+                  <span className="ub-ranking__sub">{`${entry.wins}승 ${entry.losses}패`}</span>
                   {entry.rank === null && (
                     <span className="ub-ranking__sub">{noRank(entry, minGames)}</span>
                   )}
                   {mine && <span className="ub-ranking__mine">내 학교</span>}
                 </span>
-                <span className="ub-ranking__record">{`${entry.wins}승 ${entry.losses}패`}</span>
                 <strong className="ub-ranking__rate">{formatWinRate(entry.winRate)}</strong>
               </li>
             );

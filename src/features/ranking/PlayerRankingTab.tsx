@@ -88,16 +88,16 @@ export function PlayerRankingTab({ scope, page }: { scope: PlayerScope; page: nu
                   {item.university && (
                     <span className="ub-ranking__sub">{item.university.shortName}</span>
                   )}
+                  <span className="ub-ranking__sub">{`${item.games}판`}</span>
                   {mine && <span className="ub-ranking__mine">나</span>}
                 </span>
-                <span className="ub-ranking__record">{`${item.games}판`}</span>
                 <strong className="ub-ranking__rate">{`MMR ${item.mmr}`}</strong>
               </li>
             );
           })}
         </ol>
       )}
-      {totalPages > 1 && (
+      {totalPages > 1 && !outOfRange && (
         <nav className="ub-ranking__pager" aria-label="쪽 이동">
           {page > 1 ? (
             <ButtonLink variant="secondary" to={rankingHref({ tab, page: page - 1 })}>

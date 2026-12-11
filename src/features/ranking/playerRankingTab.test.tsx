@@ -173,6 +173,8 @@ describe('개인·교내 탭 쪽 넘김', () => {
       '/ranking?tab=players',
     );
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    // "999 / 2 쪽"이나 의미 없는 이전 링크를 보이지 않는다.
+    expect(screen.queryByRole('navigation', { name: '쪽 이동' })).not.toBeInTheDocument();
   });
 
   it('아무도 없으면 비었다고 알린다', async () => {
