@@ -92,6 +92,13 @@ describe('formatPeriodRange', () => {
   });
 });
 
+describe('formatPeriodRange 오류 입력', () => {
+  it('날짜로 읽을 수 없으면 던지지 않고 빈 글자', () => {
+    expect(formatPeriodRange('x', '2026-12-13T15:00:00Z')).toBe('');
+    expect(formatPeriodRange('2026-12-06T15:00:00Z', 'y')).toBe('');
+  });
+});
+
 describe('gamesToQualify', () => {
   it('자격까지 모자란 판 수, 넘으면 0', () => {
     expect(gamesToQualify(5, 20)).toBe(15);

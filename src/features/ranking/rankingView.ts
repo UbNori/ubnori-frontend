@@ -67,6 +67,9 @@ const day = new Intl.DateTimeFormat('ko-KR', {
 export function formatPeriodRange(startIso: string, endIso: string): string {
   const start = new Date(startIso);
   const lastMoment = new Date(new Date(endIso).getTime() - 1);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(lastMoment.getTime())) {
+    return '';
+  }
   return `${day.format(start)} ~ ${day.format(lastMoment)}`;
 }
 
