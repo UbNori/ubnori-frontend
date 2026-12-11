@@ -201,6 +201,12 @@ describe('개인·교내 탭 쪽 넘김', () => {
 
     await waitFor(() => expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'true'));
     expect(screen.getByText('윷꾼2')).toBeInTheDocument();
+    // 쪽 번호·이동 링크는 보이는 데이터(1쪽)를 따른다. 새 쪽 번호와 이전 데이터를 섞지 않는다.
+    expect(screen.getByText('1 / 2 쪽')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '다음' })).toHaveAttribute(
+      'href',
+      '/ranking?tab=players&page=2',
+    );
     await act(async () => {
       resolveSecond(
         body({}, { items: [player(21, '새얼굴')], page: 1, totalPages: 2, totalElements: 4 }),
@@ -235,6 +241,20 @@ describe('개인·교내 탭 포커스', () => {
 
     // 캐시에 있으니 첫 렌더부터 제목이 있다.
     expect(screen.getByRole('heading', { name: '개인 랭킹' })).not.toHaveFocus();
+  });
+});
+
+describe('개인·교내 탭 포커스 보류', () => {
+  it('오류 상태에서 쪽이 바뀌면 제목이 생긴 뒤에 포커스를 옮긴다', async () => {
+    vi.spyOn(api, 'get')
+      .mockRejectedValueOnce(new ApiError(400, 'INVALID_INPUT', '안 돼요.'))
+      .mockResolvedValue(body({}, { totalPages: 3, totalElements: 45 }));
+    const view = renderRanking(<PlayerRankingTab scope="all" page={1} />);
+    await screen.findByRole('alert');
+
+    view.rerender(<PlayerRankingTab scope="all" page={2} />);
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: '개인 랭킹' })).toHaveFocus());
   });
 });
 

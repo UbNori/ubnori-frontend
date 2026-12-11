@@ -102,7 +102,7 @@ describe('학교 탭 요약과 안내', () => {
   it('내 학교가 순위 밖이면 몇 판 더 필요한지 알려 준다', async () => {
     show(body({ me: third }));
 
-    expect(await screen.findByText('순위 없음 · 순위까지 49판 더')).toBeInTheDocument();
+    expect(await screen.findByText('내 학교 · 순위 없음 · 순위까지 49판 더')).toBeInTheDocument();
   });
 
   it('내 학교 기록이 없으면 기간 이름을 넣어 알려 준다', async () => {
@@ -131,6 +131,37 @@ describe('학교 탭 요약과 안내', () => {
     show(body());
 
     expect(await screen.findByText(/이번 시즌 · 10월 1일 ~ 12월 31일/)).toBeInTheDocument();
+  });
+});
+
+describe('학교 탭 기간 전환', () => {
+  it('새 기간 응답이 오는 동안 이전 기간의 날짜를 새 기간 이름 옆에 붙이지 않는다', async () => {
+    let resolveWeek: (value: unknown) => void = () => {};
+    vi.spyOn(api, 'get').mockImplementation(async (_url, options) =>
+      (options as { query: { period: string } }).query.period === 'season'
+        ? body()
+        : new Promise((resolve) => {
+            resolveWeek = resolve;
+          }),
+    );
+    const view = renderRanking(<SchoolRankingTab period="season" />);
+    await screen.findByText(/이번 시즌 · 10월 1일 ~ 12월 31일/);
+
+    view.rerender(<SchoolRankingTab period="week" />);
+
+    await waitFor(() => expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'true'));
+    expect(screen.queryByText(/10월 1일/)).not.toBeInTheDocument();
+    resolveWeek(
+      body({
+        period: {
+          kind: 'WEEK',
+          start: '2026-12-06T15:00:00Z',
+          end: '2026-12-13T15:00:00Z',
+          minGames: 20,
+        },
+      }),
+    );
+    expect(await screen.findByText('이번 주 · 12월 7일 ~ 12월 13일')).toBeInTheDocument();
   });
 });
 

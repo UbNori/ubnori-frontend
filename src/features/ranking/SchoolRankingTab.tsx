@@ -16,8 +16,8 @@ function summary(me: SchoolEntry | null, minGames: number | null, period: Rankin
   }
   if (me.rank === null) {
     return minGames === null
-      ? '순위 없음'
-      : `순위 없음 · 순위까지 ${gamesToQualify(me.games, minGames)}판 더`;
+      ? '내 학교 · 순위 없음'
+      : `내 학교 · 순위 없음 · 순위까지 ${gamesToQualify(me.games, minGames)}판 더`;
   }
   return `내 학교 · ${me.rank}위 · ${me.wins}승 ${me.losses}패 · ${formatWinRate(me.winRate)}`;
 }
@@ -40,7 +40,11 @@ export function SchoolRankingTab({ period }: { period: RankingPeriod }) {
   }
 
   const { minGames, me, entries } = ranking;
-  const range = ranking.start && ranking.end ? formatPeriodRange(ranking.start, ranking.end) : '';
+  // 기간을 바꾸는 동안에는 이전 기간의 데이터라, 새 기간 이름 옆에 이전 날짜가 붙지 않게 날짜를 숨긴다.
+  const range =
+    !query.isPlaceholderData && ranking.start && ranking.end
+      ? formatPeriodRange(ranking.start, ranking.end)
+      : '';
 
   return (
     <section className="ub-ranking__body" aria-labelledby="ub-ranking-schools-title">

@@ -143,4 +143,24 @@ describe('랭킹 화면', () => {
     expect(await screen.findByRole('heading', { name: '개인 랭킹' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: '기간' })).not.toBeInTheDocument();
   });
+
+  it('개인 탭에서 교내 탭으로 옮기면 교내 응답이 오기 전까지 전체 목록과 내 순위를 보이지 않는다', async () => {
+    vi.spyOn(api, 'get').mockImplementation(async (_url: string, options) =>
+      (options as { query: { scope: string } }).query.scope === 'all'
+        ? playerBody
+        : new Promise(() => {}),
+    );
+    renderRanking(<RankingPage />, { route: '/ranking?tab=players' });
+    expect(await screen.findByText('내 순위 5위 · MMR 1000 · 반영 3판')).toBeInTheDocument();
+
+    await userEvent.click(
+      within(screen.getByRole('navigation', { name: '랭킹 종류' })).getByRole('link', {
+        name: '교내',
+      }),
+    );
+
+    expect(await screen.findByRole('status')).toBeInTheDocument();
+    expect(screen.queryByText(/내 순위 5위/)).not.toBeInTheDocument();
+    expect(screen.queryByText('윷꾼2')).not.toBeInTheDocument();
+  });
 });

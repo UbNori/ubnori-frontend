@@ -108,11 +108,12 @@ function toSchoolEntry(value: unknown): SchoolEntry | null {
 function toPlayerEntry(value: unknown): PlayerEntry | null {
   const raw = asObject(value);
   const nickname = str(raw.nickname);
-  if (nickname === null) {
+  // 순위가 양의 정수가 아니면 "0위" 같은 틀린 줄이 되므로 버린다.
+  if (nickname === null || !Number.isInteger(raw.rank) || (raw.rank as number) < 1) {
     return null;
   }
   return {
-    rank: num(raw.rank),
+    rank: raw.rank as number,
     nickname,
     university: toSchool(raw.university),
     mmr: num(raw.mmr),
@@ -188,35 +189,42 @@ function retry(failureCount: number, error: unknown): boolean {
 }
 
 /**
- * 쪽·기간이 바뀌는 동안 이전 목록을 남기되, **같은 회원일 때만**이다(키의 세 번째 자리가 회원 번호).
- * 계정을 바꿨는데 앞 사람의 "내 위치"가 잠깐이라도 보이면 안 된다.
+ * 쪽·기간이 바뀌는 동안 이전 목록을 남긴다. 단, **마지막 자리(쪽·기간)만 다를 때**다: 앞자리(종류·회원 번호·범위)가
+ * 하나라도 다르면 남기지 않는다. 계정을 바꿨거나 개인↔교내를 옮겼는데 이전 목록·"내 순위"가 보이면 틀린 정보다.
+ * 키의 세 번째 자리가 회원 번호다.
  */
-function keepForSameUser(userId: number | null) {
+function keepWhenOnlyLastPartChanged(key: readonly unknown[]) {
+  const stem = JSON.stringify(key.slice(0, -1));
   return <T>(
     previous: T | undefined,
     previousQuery: { queryKey: readonly unknown[] } | undefined,
-  ) => (previousQuery?.queryKey[2] === userId ? previous : undefined);
+  ) =>
+    previousQuery && JSON.stringify(previousQuery.queryKey.slice(0, -1)) === stem
+      ? previous
+      : undefined;
 }
 
 export function useSchoolRanking(period: RankingPeriod) {
   const userId = useAuth().auth?.userId ?? null;
+  const queryKey = ['ranking', 'schools', userId, period] as const;
   return useQuery({
-    queryKey: ['ranking', 'schools', userId, period],
+    queryKey,
     queryFn: ({ signal }) => getSchoolRanking(period, signal),
     staleTime: STALE_MS,
     retry,
-    placeholderData: keepForSameUser(userId),
+    placeholderData: keepWhenOnlyLastPartChanged(queryKey),
   });
 }
 
 /** `page`는 0부터. */
 export function usePlayerRanking(scope: PlayerScope, page: number) {
   const userId = useAuth().auth?.userId ?? null;
+  const queryKey = ['ranking', 'players', userId, scope, page] as const;
   return useQuery({
-    queryKey: ['ranking', 'players', userId, scope, page],
+    queryKey,
     queryFn: ({ signal }) => getPlayerRanking(scope, page, signal),
     staleTime: STALE_MS,
     retry,
-    placeholderData: keepForSameUser(userId),
+    placeholderData: keepWhenOnlyLastPartChanged(queryKey),
   });
 }

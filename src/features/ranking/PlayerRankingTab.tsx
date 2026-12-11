@@ -24,16 +24,18 @@ export function PlayerRankingTab({ scope, page }: { scope: PlayerScope; page: nu
   const nickname = useAuth().auth?.nickname ?? null;
   const query = usePlayerRanking(scope, page - 1);
   const heading = useRef<HTMLHeadingElement>(null);
+  const hasData = query.data !== undefined;
   const shownPage = useRef(page);
   const tab = scope === 'all' ? 'players' : 'mates';
 
   // 쪽을 넘긴 뒤에는 목록 제목으로 초점을 옮겨 바뀐 것을 알린다. 처음 그릴 때는 옮기지 않는다.
   useEffect(() => {
-    if (shownPage.current !== page) {
+    // 제목이 아직 없으면(불러오는 중·오류) 옮기지 않고 기억도 갱신하지 않아, 제목이 생긴 뒤에 옮긴다.
+    if (shownPage.current !== page && heading.current) {
       shownPage.current = page;
-      heading.current?.focus();
+      heading.current.focus();
     }
-  }, [page]);
+  }, [page, hasData]);
 
   const ranking = query.data;
   if (!ranking) {
@@ -50,6 +52,8 @@ export function PlayerRankingTab({ scope, page }: { scope: PlayerScope; page: nu
 
   const title = scope === 'all' ? '개인 랭킹' : '교내 랭킹';
   const { items, totalPages, totalElements, me } = ranking;
+  // 쪽을 넘기는 동안은 이전 쪽의 데이터가 보이므로, 쪽 번호·이동 링크도 보이는 데이터의 쪽을 따른다.
+  const visiblePage = query.isPlaceholderData ? ranking.page + 1 : page;
   const nobody = items.length === 0 && totalElements === 0;
   const outOfRange = items.length === 0 && !nobody;
 
@@ -99,16 +103,16 @@ export function PlayerRankingTab({ scope, page }: { scope: PlayerScope; page: nu
       )}
       {totalPages > 1 && !outOfRange && (
         <nav className="ub-ranking__pager" aria-label="쪽 이동">
-          {page > 1 ? (
-            <ButtonLink variant="secondary" to={rankingHref({ tab, page: page - 1 })}>
+          {visiblePage > 1 ? (
+            <ButtonLink variant="secondary" to={rankingHref({ tab, page: visiblePage - 1 })}>
               이전
             </ButtonLink>
           ) : (
             <span />
           )}
-          <span>{`${page} / ${totalPages} 쪽`}</span>
-          {page < totalPages ? (
-            <ButtonLink variant="secondary" to={rankingHref({ tab, page: page + 1 })}>
+          <span>{`${visiblePage} / ${totalPages} 쪽`}</span>
+          {visiblePage < totalPages ? (
+            <ButtonLink variant="secondary" to={rankingHref({ tab, page: visiblePage + 1 })}>
               다음
             </ButtonLink>
           ) : (

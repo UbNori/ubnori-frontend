@@ -128,6 +128,21 @@ describe('getPlayerRanking', () => {
     expect(ranking.items[1].university).toBeNull();
   });
 
+  it('순위가 양의 정수가 아닌 항목은 버린다("0위"가 보이면 안 된다)', async () => {
+    const body = playerBody();
+    (body.ranking.items as unknown[]).push(
+      { rank: 0, nickname: '영위', mmr: 1, games: 1 },
+      { rank: '3', nickname: '문자', mmr: 1, games: 1 },
+      { nickname: '없음', mmr: 1, games: 1 },
+      { rank: 2.5, nickname: '소수', mmr: 1, games: 1 },
+    );
+    vi.spyOn(api, 'get').mockResolvedValue(body);
+
+    const ranking = await getPlayerRanking('all', 0);
+
+    expect(ranking.items.map((item) => item.nickname)).toEqual(['윷꾼', '무소속']);
+  });
+
   it('닉네임이 문자열이 아닌 항목은 버리고 me가 없으면 null', async () => {
     const body = playerBody({ me: null });
     (body.ranking.items as unknown[]).push({ rank: 3, nickname: 5, mmr: 1, games: 1 });

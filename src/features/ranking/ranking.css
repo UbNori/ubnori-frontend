@@ -18,7 +18,7 @@
   font-size: var(--text-xl);
 }
 
-.ub-ranking__title:focus {
+.ub-ranking__title:focus:not(:focus-visible) {
   outline: none;
 }
 
