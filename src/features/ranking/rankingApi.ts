@@ -182,7 +182,8 @@ export async function getPlayerRanking(
 
 const STALE_MS = 30_000;
 
-function retry(failureCount: number, error: unknown): boolean {
+/** 모양이 이상한 응답(`INVALID_RANKING`)은 다시 불러도 같으니 재시도하지 않는다. 그 밖엔 앱 기본 규칙. */
+export function retryRanking(failureCount: number, error: unknown): boolean {
   return error instanceof Error && error.message === 'INVALID_RANKING'
     ? false
     : shouldRetry(failureCount, error);
@@ -211,7 +212,7 @@ export function useSchoolRanking(period: RankingPeriod) {
     queryKey,
     queryFn: ({ signal }) => getSchoolRanking(period, signal),
     staleTime: STALE_MS,
-    retry,
+    retry: retryRanking,
     placeholderData: keepWhenOnlyLastPartChanged(queryKey),
   });
 }
@@ -224,7 +225,7 @@ export function usePlayerRanking(scope: PlayerScope, page: number) {
     queryKey,
     queryFn: ({ signal }) => getPlayerRanking(scope, page, signal),
     staleTime: STALE_MS,
-    retry,
+    retry: retryRanking,
     placeholderData: keepWhenOnlyLastPartChanged(queryKey),
   });
 }

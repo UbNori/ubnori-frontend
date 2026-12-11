@@ -2,7 +2,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { paths } from '@/app/paths';
+import { testSchoolEntry } from '@/features/ranking/testing';
 import type { GameRecord, RecordState } from '../record/recordApi';
+import type { SchoolStanding } from '../record/schoolStanding';
 import { ResultPanel } from './ResultPanel';
 
 const school = {
@@ -15,8 +17,22 @@ const record = (over: Partial<GameRecord> = {}, mine: number | null = 12): GameR
   mode: 'QUICK',
   mySeat: 0,
   players: [
-    { seat: 0, nickname: '윷꾼검사', university: school, finishedPieces: 4, mmrDelta: mine },
-    { seat: 1, nickname: '봇상대', university: null, finishedPieces: 2, mmrDelta: -12 },
+    {
+      seat: 0,
+      nickname: '윷꾼검사',
+      university: school,
+      finishedPieces: 4,
+      mmrDelta: mine,
+      schoolCounted: true,
+    },
+    {
+      seat: 1,
+      nickname: '봇상대',
+      university: null,
+      finishedPieces: 2,
+      mmrDelta: -12,
+      schoolCounted: true,
+    },
   ],
   ...over,
 });
@@ -24,13 +40,20 @@ const ready = (r: GameRecord = record()): RecordState => ({ status: 'ready', rec
 const idle: RecordState = { status: 'idle', record: null };
 const win = { mySeat: 0, winnerSeat: 0, endReason: 'COMPLETED' } as const;
 
+const noStanding: SchoolStanding = { status: 'idle', standing: null, minGames: null };
+const standingOf = (over: Partial<SchoolStanding>): SchoolStanding => ({ ...noStanding, ...over });
+
 function LocationState() {
   return <p data-testid="loc">{JSON.stringify(useLocation().state)}</p>;
 }
-function panel(game: Parameters<typeof ResultPanel>[0]['game'], state: RecordState = idle) {
+function panel(
+  game: Parameters<typeof ResultPanel>[0]['game'],
+  state: RecordState = idle,
+  schoolStanding: SchoolStanding = noStanding,
+) {
   return render(
     <MemoryRouter>
-      <ResultPanel game={game} record={state} />
+      <ResultPanel game={game} record={state} schoolStanding={schoolStanding} />
       <LocationState />
     </MemoryRouter>,
   );
@@ -118,7 +141,7 @@ describe('ResultPanel: 점수 줄', () => {
 
     view.rerender(
       <MemoryRouter>
-        <ResultPanel game={win} record={ready()} />
+        <ResultPanel game={win} record={ready()} schoolStanding={noStanding} />
       </MemoryRouter>,
     );
 
@@ -181,5 +204,140 @@ describe('ResultPanel: 버튼', () => {
       expect(screen.getByRole('link', { name: '로비로' })).toBeInTheDocument();
       view.unmount();
     }
+  });
+});
+
+describe('ResultPanel: 학교 점수', () => {
+  const lose = { mySeat: 0, winnerSeat: 1, endReason: 'COMPLETED' } as const;
+  const withCounted = (schoolCounted: boolean, mmrDelta: number | null = 12) =>
+    ready(
+      record({
+        players: [
+          {
+            seat: 0,
+            nickname: '윷꾼검사',
+            university: null,
+            finishedPieces: 4,
+            mmrDelta,
+            schoolCounted,
+          },
+          {
+            seat: 1,
+            nickname: '봇상대',
+            university: null,
+            finishedPieces: 2,
+            mmrDelta: -12,
+            schoolCounted: true,
+          },
+        ],
+      }),
+    );
+  const block = () => screen.queryByLabelText('학교 점수');
+
+  it('이겼고 반영됐으면 쌓였다고, 졌고 반영됐으면 들어갔다고 한다', () => {
+    const view = panel(win, withCounted(true));
+    expect(block()).toHaveTextContent('이긴 판이 우리 학교 기록에 쌓였어요');
+    view.unmount();
+
+    panel(lose, withCounted(true));
+    expect(block()).toHaveTextContent('이 판이 우리 학교 기록에 들어갔어요');
+    expect(block()).not.toHaveTextContent('쌓였어요');
+  });
+
+  it('반영 한도를 넘은 판은 한도 문구만 있고 쌓였다는 말이 없다', () => {
+    panel(
+      win,
+      withCounted(false),
+      standingOf({ status: 'ready', standing: testSchoolEntry(2, 3) }),
+    );
+
+    expect(block()).toHaveTextContent('반영 한도를 넘어 학교 기록에는 안 들어갔어요');
+    expect(block()).not.toHaveTextContent('쌓였어요');
+    expect(block()).not.toHaveTextContent('이 판이 우리 학교 기록에 들어갔어요');
+    expect(block()).not.toHaveTextContent('이번 시즌');
+    expect(screen.queryByRole('link', { name: '랭킹 보기' })).toBeNull();
+  });
+
+  it('점수에 안 넣은 판·기록이 없을 때·내 자리를 모를 때는 블록이 없다', () => {
+    const cases: RecordState[] = [
+      withCounted(true, null),
+      idle,
+      { status: 'loading', record: null },
+      { status: 'unavailable', record: null },
+      ready(record({ mySeat: 5 })),
+    ];
+    for (const state of cases) {
+      const view = panel(
+        win,
+        state,
+        standingOf({ status: 'ready', standing: testSchoolEntry(2, 3) }),
+      );
+      expect(block()).toBeNull();
+      view.unmount();
+    }
+  });
+
+  it('위치를 불러오는 중이면 그렇게 알려 준다', () => {
+    panel(win, withCounted(true), standingOf({ status: 'loading' }));
+
+    expect(block()).toHaveTextContent('학교 순위를 불러오는 중이에요');
+    expect(screen.queryByRole('link', { name: '랭킹 보기' })).toBeNull();
+  });
+
+  it('순위가 있으면 학교·시즌 순위·승률과 랭킹 보기 링크가 보인다', () => {
+    panel(
+      win,
+      withCounted(true),
+      standingOf({
+        status: 'ready',
+        standing: {
+          ...testSchoolEntry(2, 3, { winRate: 0.6 }),
+          university: { ...testSchoolEntry(2, 3).university, shortName: '가야' },
+        },
+        minGames: 50,
+      }),
+    );
+
+    expect(block()).toHaveTextContent('가야 · 이번 시즌 3위 · 승률 60.0%');
+    expect(screen.getByRole('link', { name: '랭킹 보기' })).toHaveAttribute('href', paths.ranking);
+  });
+
+  it('순위가 없으면 몇 판 더 필요한지(모르면 순위 없음만) 말하고 0위·null이 보이지 않는다', () => {
+    const entry = {
+      ...testSchoolEntry(2, null, { games: 1 }),
+      university: { ...testSchoolEntry(2, null).university, shortName: '가야' },
+    };
+    const view = panel(
+      win,
+      withCounted(true),
+      standingOf({ status: 'ready', standing: entry, minGames: 50 }),
+    );
+    expect(block()).toHaveTextContent('가야 · 이번 시즌 순위 없음 · 순위까지 49판 더');
+    expect(screen.getByRole('link', { name: '랭킹 보기' })).toBeInTheDocument();
+    view.unmount();
+
+    panel(win, withCounted(true), standingOf({ status: 'ready', standing: entry, minGames: null }));
+    expect(block()).toHaveTextContent('가야 · 이번 시즌 순위 없음');
+    expect(block()).not.toHaveTextContent(/판 더|0위|null|undefined/);
+  });
+
+  it('위치를 못 불러왔거나 내 학교 줄이 없으면 반영 줄만 남는다', () => {
+    for (const s of [
+      standingOf({ status: 'unavailable' }),
+      standingOf({ status: 'idle' }),
+      standingOf({ status: 'ready', standing: null }),
+    ]) {
+      const view = panel(win, withCounted(true), s);
+      expect(block()).toHaveTextContent('이긴 판이 우리 학교 기록에 쌓였어요');
+      expect(screen.queryByRole('link', { name: '랭킹 보기' })).toBeNull();
+      expect(block()).not.toHaveTextContent('이번 시즌');
+      view.unmount();
+    }
+  });
+
+  it('MMR 줄은 여전히 하나뿐인 status다', () => {
+    panel(win, withCounted(true), standingOf({ status: 'loading' }));
+
+    expect(screen.getAllByRole('status')).toHaveLength(1);
   });
 });
