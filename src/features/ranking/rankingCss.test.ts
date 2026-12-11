@@ -30,6 +30,12 @@ describe('랭킹 CSS의 약속', () => {
     expect(rule(".ub-ranking__row[aria-current='true']")).toContain('border');
   });
 
+  it('현재 탭은 색뿐 아니라 굵기와 밑줄로도 구분한다', () => {
+    const body = rule(".ub-ranking__tab[aria-current='page']");
+    expect(body).toContain('font-weight');
+    expect(body).toContain('border-bottom-color');
+  });
+
   it('목록은 불릿·기본 여백이 없다', () => {
     const body = rule('.ub-ranking__list');
     expect(body).toContain('list-style: none');

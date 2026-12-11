@@ -143,3 +143,35 @@
 .ub-ranking__pager .ub-btn {
   min-width: 5rem;
 }
+
+.ub-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ub-ranking__tabs,
+.ub-ranking__periods {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.ub-ranking__tab {
+  flex: 1 1 0;
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-md);
+  text-align: center;
+  text-decoration: none;
+}
+
+.ub-ranking__tab[aria-current='page'] {
+  border-bottom-color: var(--color-vermilion);
+  background: var(--color-navy);
+  color: var(--color-white);
+  font-weight: var(--weight-bold);
+}

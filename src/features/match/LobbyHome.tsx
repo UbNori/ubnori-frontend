@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
+import { paths } from '@/app/paths';
 import { SchoolBadge } from '@/features/university/SchoolBadge';
-import { Button, TextField } from '@/shared/ui';
+import { Button, ButtonLink, TextField } from '@/shared/ui';
 import { useGameStore } from '../game/gameStore';
 import type { Lobby, LobbyBusy } from './useLobby';
 import { useFocusOnMount } from './useFocusOnMount';
@@ -92,6 +93,11 @@ export function LobbyHome({ lobby }: { lobby: Lobby }) {
           </p>
         )}
       </section>
+      {lobby.ongoing === null && (
+        <ButtonLink variant="secondary" to={paths.ranking}>
+          랭킹 보기
+        </ButtonLink>
+      )}
     </div>
   );
 }
