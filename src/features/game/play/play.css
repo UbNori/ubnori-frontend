@@ -137,6 +137,25 @@
   font-weight: 700;
 }
 
+.ub-result__school {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+  min-width: 0;
+  color: var(--color-text-muted);
+}
+
+.ub-result__school p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ub-result__school-link {
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 .ub-result__players {
   display: grid;
   gap: var(--space-2);
