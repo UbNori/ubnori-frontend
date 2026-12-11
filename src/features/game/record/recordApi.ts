@@ -15,6 +15,8 @@ export interface RecordPlayer {
   finishedPieces: number;
   /** 이 판의 MMR 증감. 점수에 넣지 않은 판이면 null. */
   mmrDelta: number | null;
+  /** 이 판이 이 사람의 학교 기록에 들어갔다. 점수에 안 넣은 판·학교 없음·주/시즌 한도 초과면 false. */
+  schoolCounted: boolean;
 }
 
 export interface GameRecord {
@@ -50,6 +52,7 @@ function toPlayer(value: unknown): RecordPlayer {
     university: toSchool(raw.university),
     finishedPieces: typeof raw.finishedPieces === 'number' ? raw.finishedPieces : 0,
     mmrDelta: typeof raw.mmrDelta === 'number' ? raw.mmrDelta : null,
+    schoolCounted: raw.schoolCounted === true,
   };
 }
 
@@ -70,6 +73,11 @@ export async function getGameRecord(gameId: string, signal?: AbortSignal): Promi
 /** 내 점수 변동. 점수에 넣지 않은 판이면 null, 기록에 내 자리가 없으면 undefined(알 수 없음). */
 export function myDelta(record: GameRecord): number | null | undefined {
   return record.players.find((player) => player.seat === record.mySeat)?.mmrDelta;
+}
+
+/** 이 판이 내 학교 기록에 들어갔는지. 기록에 내 자리가 없으면 undefined(알 수 없음). */
+export function mySchoolCounted(record: GameRecord): boolean | undefined {
+  return record.players.find((player) => player.seat === record.mySeat)?.schoolCounted;
 }
 
 /** 끝난 판의 기록. `enabled`가 거짓이면(판이 아직 안 끝남) 요청하지 않는다. */

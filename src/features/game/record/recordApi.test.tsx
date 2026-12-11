@@ -6,6 +6,7 @@ import { api, ApiError, createQueryClient } from '@/shared/api';
 import {
   getGameRecord,
   myDelta,
+  mySchoolCounted,
   RECORD_NOT_YET_RETRIES,
   RECORD_RETRY_MS,
   useGameRecord,
@@ -26,6 +27,7 @@ const player = (seat: number, over: Record<string, unknown> = {}) => ({
   finishedPieces: 4,
   result: seat === 0 ? 'WIN' : 'LOSE',
   mmrDelta: seat === 0 ? 16 : -16,
+  schoolCounted: seat === 0,
   ...over,
 });
 const detail = (over: Record<string, unknown> = {}) => ({
@@ -56,8 +58,22 @@ describe('getGameRecord', () => {
       mode: 'QUICK',
       mySeat: 0,
       players: [
-        { seat: 0, nickname: '윷꾼검사', university: school, finishedPieces: 4, mmrDelta: 16 },
-        { seat: 1, nickname: '봇상대', university: school, finishedPieces: 4, mmrDelta: -16 },
+        {
+          seat: 0,
+          nickname: '윷꾼검사',
+          university: school,
+          finishedPieces: 4,
+          mmrDelta: 16,
+          schoolCounted: true,
+        },
+        {
+          seat: 1,
+          nickname: '봇상대',
+          university: school,
+          finishedPieces: 4,
+          mmrDelta: -16,
+          schoolCounted: false,
+        },
       ],
     });
   });
@@ -84,6 +100,18 @@ describe('getGameRecord', () => {
     expect(record.players[1]).toMatchObject({ university: null, mmrDelta: null });
   });
 
+  it('schoolCounted는 true일 때만 true다(없거나 문자열이면 false)', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue(
+      detail({
+        players: [player(0, { schoolCounted: undefined }), player(1, { schoolCounted: 'true' })],
+      }),
+    );
+
+    const record = await getGameRecord('g1');
+
+    expect(record.players.map((p) => p.schoolCounted)).toEqual([false, false]);
+  });
+
   it('players가 배열이 아니거나 mySeat이 숫자가 아니거나 객체가 아니면 INVALID_RECORD', async () => {
     for (const body of [detail({ players: 'x' }), detail({ mySeat: '0' }), null, []]) {
       vi.spyOn(api, 'get').mockResolvedValue(body);
@@ -97,8 +125,22 @@ describe('myDelta', () => {
     mode: 'QUICK',
     mySeat: 1,
     players: [
-      { seat: 0, nickname: 'a', university: null, finishedPieces: 0, mmrDelta: 7 },
-      { seat: 1, nickname: 'b', university: null, finishedPieces: 0, mmrDelta },
+      {
+        seat: 0,
+        nickname: 'a',
+        university: null,
+        finishedPieces: 0,
+        mmrDelta: 7,
+        schoolCounted: false,
+      },
+      {
+        seat: 1,
+        nickname: 'b',
+        university: null,
+        finishedPieces: 0,
+        mmrDelta,
+        schoolCounted: false,
+      },
     ],
   });
 
@@ -113,6 +155,33 @@ describe('myDelta', () => {
 
   it('기록에 내 자리가 없으면 undefined(알 수 없음)', () => {
     expect(myDelta({ ...record(3), mySeat: 5 })).toBeUndefined();
+  });
+});
+
+describe('mySchoolCounted', () => {
+  const record = (schoolCounted: boolean): GameRecord => ({
+    mode: 'QUICK',
+    mySeat: 1,
+    players: [
+      {
+        seat: 0,
+        nickname: 'a',
+        university: null,
+        finishedPieces: 0,
+        mmrDelta: 7,
+        schoolCounted: !schoolCounted,
+      },
+      { seat: 1, nickname: 'b', university: null, finishedPieces: 0, mmrDelta: 7, schoolCounted },
+    ],
+  });
+
+  it('내 자리 선수의 값이다(상대 값이 아니다)', () => {
+    expect(mySchoolCounted(record(true))).toBe(true);
+    expect(mySchoolCounted(record(false))).toBe(false);
+  });
+
+  it('기록에 내 자리가 없으면 undefined', () => {
+    expect(mySchoolCounted({ ...record(true), mySeat: 5 })).toBeUndefined();
   });
 });
 

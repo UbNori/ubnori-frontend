@@ -15,8 +15,22 @@ const record = (over: Partial<GameRecord> = {}, mine: number | null = 12): GameR
   mode: 'QUICK',
   mySeat: 0,
   players: [
-    { seat: 0, nickname: '윷꾼검사', university: school, finishedPieces: 4, mmrDelta: mine },
-    { seat: 1, nickname: '봇상대', university: null, finishedPieces: 2, mmrDelta: -12 },
+    {
+      seat: 0,
+      nickname: '윷꾼검사',
+      university: school,
+      finishedPieces: 4,
+      mmrDelta: mine,
+      schoolCounted: true,
+    },
+    {
+      seat: 1,
+      nickname: '봇상대',
+      university: null,
+      finishedPieces: 2,
+      mmrDelta: -12,
+      schoolCounted: true,
+    },
   ],
   ...over,
 });
