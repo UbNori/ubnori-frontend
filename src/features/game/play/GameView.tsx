@@ -3,6 +3,7 @@ import type { SchoolLook } from '@/features/university/api';
 import { BoardView } from '../board/BoardView';
 import type { YutResult } from '../protocol';
 import type { RecordState } from '../record/recordApi';
+import type { SchoolStanding } from '../record/schoolStanding';
 import type { GameState } from '../reducer';
 import { ActionPanel } from './ActionPanel';
 import { useRemainingSeconds } from './countdown';
@@ -17,6 +18,8 @@ interface GameViewProps {
   looks: (SchoolLook | null | undefined)[];
   /** 끝난 판의 서버 기록(점수 변동·양쪽 요약·판 종류). 판이 끝나기 전엔 `idle`. */
   record: RecordState;
+  /** 이 판이 반영된 뒤의 내 학교 시즌 위치(결과 카드의 학교 점수). 반영되지 않은 판이면 `idle`. */
+  schoolStanding: SchoolStanding;
   /** 요청을 보내고 방송을 기다리는 중. 모든 조작이 잠긴다. */
   awaiting: boolean;
   onThrow(): void;
@@ -27,7 +30,15 @@ interface GameViewProps {
  * 한 판의 화면: 차례·시간, 말판, 던지기·결과 고르기. 서버가 준 상태만 그리고 규칙은 판정하지 않는다
  * (단계는 `turn`을 읽고, 말이 갈 수 있는지는 서버가 거절한다). 스토어·연결을 모르고 props만 받는다.
  */
-export function GameView({ game, looks, record, awaiting, onThrow, onMove }: GameViewProps) {
+export function GameView({
+  game,
+  looks,
+  record,
+  schoolStanding,
+  awaiting,
+  onThrow,
+  onMove,
+}: GameViewProps) {
   // 고른 결과는 고른 때의 판 번호에 묶는다: 다음 행동이 오면(다른 번호) 앞 차례에 고른 것이 이어지지 않는다.
   const [chosen, setChosen] = useState<{ result: YutResult; seq: number } | null>(null);
   const sentSeq = useRef<number | null>(null);
@@ -82,7 +93,7 @@ export function GameView({ game, looks, record, awaiting, onThrow, onMove }: Gam
   return (
     <div className="ub-game">
       {game.phase === 'over' ? (
-        <ResultPanel game={game} record={record} />
+        <ResultPanel game={game} record={record} schoolStanding={schoolStanding} />
       ) : (
         <TurnPanel
           myTurn={myTurn}

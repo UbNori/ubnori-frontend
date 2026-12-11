@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { paths } from '@/app/paths';
 import type { SchoolLook } from '@/features/university/api';
 import type { PieceInfo, TurnInfo, YutResult } from '../protocol';
+import type { RecordState } from '../record/recordApi';
 import { initialGameState, type GameState } from '../reducer';
 import { GameView } from './GameView';
 
@@ -54,6 +55,7 @@ function view(game: GameState, props: Partial<React.ComponentProps<typeof GameVi
         game={g}
         looks={[hanul, saebit]}
         record={{ status: 'idle', record: null }}
+        schoolStanding={{ status: 'idle', standing: null, minGames: null }}
         awaiting={false}
         onThrow={onThrow}
         onMove={onMove}
@@ -228,6 +230,7 @@ describe('GameView: 한 번에 보내기', () => {
             game={single()}
             looks={[hanul, saebit]}
             record={{ status: 'idle', record: null }}
+            schoolStanding={{ status: 'idle', standing: null, minGames: null }}
             awaiting={false}
             onThrow={vi.fn()}
             onMove={onMove}
@@ -359,6 +362,33 @@ describe('GameView: 끝난 판', () => {
 
     view(over({ endReason: 'ABSENT_FORFEIT' }));
     expect(screen.getByText('연결 끊김 기권')).toBeInTheDocument();
+  });
+
+  it('결과 카드에 학교 순위 상태를 그대로 넘긴다', () => {
+    const counted: RecordState = {
+      status: 'ready',
+      record: {
+        mode: 'QUICK',
+        mySeat: 0,
+        players: [
+          {
+            seat: 0,
+            nickname: 'a',
+            university: null,
+            finishedPieces: 4,
+            mmrDelta: 12,
+            schoolCounted: true,
+          },
+        ],
+      },
+    };
+
+    view(over({ winnerSeat: 0 }), {
+      record: counted,
+      schoolStanding: { status: 'loading', standing: null, minGames: null },
+    });
+
+    expect(screen.getByLabelText('학교 점수')).toHaveTextContent('학교 순위를 불러오는 중이에요');
   });
 
   it('결과 카드에 기록 상태를 그대로 넘긴다', () => {

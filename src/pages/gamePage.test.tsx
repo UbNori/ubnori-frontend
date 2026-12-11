@@ -1,11 +1,12 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { paths } from '@/app/paths';
 import type { GameConnection } from '@/features/game/connection';
 import { ConnectionContext } from '@/features/game/connectionContext';
+import { AuthContext } from '@/features/auth/authContext';
 import { gameStore } from '@/features/game/gameStore';
 import type { PieceInfo } from '@/features/game/protocol';
 import { initialGameState, type GameState } from '@/features/game/reducer';
@@ -51,13 +52,29 @@ function mount(path = `/game/${GAME_ID}`, { strict = false } = {}) {
   const fake = fakeConnection();
   const tree = (
     <QueryClientProvider client={createQueryClient()}>
-      <ConnectionContext value={fake.connection}>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route path="/game/:gameId" element={<GamePage />} />
-          </Routes>
-        </MemoryRouter>
-      </ConnectionContext>
+      <AuthContext
+        value={{
+          status: 'ready',
+          auth: {
+            userId: 1,
+            nickname: '윷꾼검사',
+            accountStatus: 'ACTIVE',
+            accessToken: 't',
+            tokenType: 'Bearer',
+            expiresIn: 1800,
+          },
+          role: null,
+          restoreError: null,
+        }}
+      >
+        <ConnectionContext value={fake.connection}>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route path="/game/:gameId" element={<GamePage />} />
+            </Routes>
+          </MemoryRouter>
+        </ConnectionContext>
+      </AuthContext>
     </QueryClientProvider>
   );
   const view = render(strict ? <StrictMode>{tree}</StrictMode> : tree);
@@ -229,6 +246,124 @@ describe('GamePage', () => {
       expect(await screen.findByText('MMR +12')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: '다시 하기' })).toBeInTheDocument();
       expect(recordCalls()).toHaveLength(1);
+    });
+
+    describe('학교 점수', () => {
+      const counted = (mmrDelta: number | null, schoolCounted: boolean) => ({
+        ...detail(mmrDelta),
+        players: [
+          {
+            seat: 0,
+            nickname: '윷꾼검사',
+            university: null,
+            finishedPieces: 4,
+            mmrDelta,
+            schoolCounted,
+          },
+          {
+            seat: 1,
+            nickname: '봇상대',
+            university: null,
+            finishedPieces: 1,
+            mmrDelta: -12,
+            schoolCounted: true,
+          },
+        ],
+      });
+      const standing = {
+        period: {
+          kind: 'SEASON',
+          start: '2026-09-30T15:00:00Z',
+          end: '2026-12-31T15:00:00Z',
+          minGames: 50,
+        },
+        ranking: [],
+        me: {
+          rank: 3,
+          university: {
+            id: 2,
+            name: '가야대학교',
+            shortName: '가야',
+            primaryColor: '#1D4ED8',
+            symbolUrl: null,
+          },
+          wins: 12,
+          losses: 8,
+          games: 20,
+          winRate: 0.6,
+        },
+      };
+      const mockApi = (record: unknown, rankings: () => unknown = () => standing) =>
+        vi.mocked(api.get).mockImplementation(async (path) => {
+          if (path === `/api/games/${GAME_ID}`) {
+            return record;
+          }
+          if (path === '/api/rankings/universities') {
+            return rankings();
+          }
+          return path === '/api/verifications/me' ? { accountStatus: 'ACTIVE', request: null } : [];
+        });
+      const rankingCalls = () =>
+        vi.mocked(api.get).mock.calls.filter(([path]) => path === '/api/rankings/universities');
+
+      it('반영된 판이면 시즌 순위를 한 번 불러 결과 카드에 보인다', async () => {
+        mockApi(counted(12, true));
+        gameStore.setState({ game: over(), connection: 'connected' });
+
+        mount();
+
+        expect(await screen.findByText('가야 · 이번 시즌 3위 · 승률 60.0%')).toBeInTheDocument();
+        expect(screen.getByLabelText('학교 점수')).toHaveTextContent(
+          '이긴 판이 우리 학교 기록에 쌓였어요',
+        );
+        expect(screen.getByRole('link', { name: '랭킹 보기' })).toHaveAttribute(
+          'href',
+          paths.ranking,
+        );
+        expect(rankingCalls()).toHaveLength(1);
+        expect(rankingCalls()[0][1]).toMatchObject({ query: { period: 'season' } });
+      });
+
+      it('점수에 안 넣은 판이면 순위를 부르지 않고 학교 점수 블록도 없다', async () => {
+        mockApi(counted(null, false));
+        gameStore.setState({ game: over(), connection: 'connected' });
+
+        mount();
+
+        expect(await screen.findByText('점수에 반영되지 않은 판이에요')).toBeInTheDocument();
+        expect(screen.queryByLabelText('학교 점수')).toBeNull();
+        expect(rankingCalls()).toHaveLength(0);
+      });
+
+      it('반영 한도를 넘은 판이면 한도 문구만 보이고 순위를 부르지 않는다', async () => {
+        mockApi(counted(12, false));
+        gameStore.setState({ game: over(), connection: 'connected' });
+
+        mount();
+
+        expect(
+          await screen.findByText('반영 한도를 넘어 학교 기록에는 안 들어갔어요'),
+        ).toBeInTheDocument();
+        expect(screen.getByText('MMR +12')).toBeInTheDocument();
+        expect(rankingCalls()).toHaveLength(0);
+      });
+
+      it('순위를 못 불러와도 MMR과 반영 줄은 그대로다', async () => {
+        mockApi(counted(12, true), () => {
+          throw new ApiError(500, 'INTERNAL', '서버 오류');
+        });
+        gameStore.setState({ game: over(), connection: 'connected' });
+
+        mount();
+
+        expect(await screen.findByText('MMR +12')).toBeInTheDocument();
+        await waitFor(() => expect(rankingCalls().length).toBeGreaterThanOrEqual(1));
+        expect(screen.getByLabelText('학교 점수')).toHaveTextContent(
+          '이긴 판이 우리 학교 기록에 쌓였어요',
+        );
+        expect(screen.queryByText(/이번 시즌/)).toBeNull();
+        expect(screen.getByRole('heading', { name: '이겼어요' })).toBeInTheDocument();
+      });
     });
 
     it('기록을 못 불러와도 승패 카드와 로비 링크는 그대로다', async () => {

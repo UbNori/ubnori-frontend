@@ -6,6 +6,7 @@ import { useGame } from '@/features/game/hooks';
 import { GameView } from '@/features/game/play/GameView';
 import { useGameLooks } from '@/features/game/play/useGameLooks';
 import { useGameRecord } from '@/features/game/record/recordApi';
+import { useSchoolStanding } from '@/features/game/record/schoolStanding';
 import { Button, ButtonLink, JacketHeader, LoadingScreen } from '@/shared/ui';
 
 const CONNECTION_NOTICE: Partial<Record<ConnectionStatus, string>> = {
@@ -35,6 +36,8 @@ export function GamePage() {
   const looks = useGameLooks({ gameId, mySeat: game?.mySeat ?? null });
   // 끝난 판의 점수·양쪽 요약. 저장이 늦을 수 있어 기록이 올 때까지 훅이 알아서 다시 부른다.
   const record = useGameRecord(gameId, game?.phase === 'over');
+  // 이 판이 내 학교 기록에 들어갔을 때만 불러오는, 방금 판이 반영된 내 학교의 시즌 위치.
+  const schoolStanding = useSchoolStanding(gameId, record);
   const notice = CONNECTION_NOTICE[status];
 
   const retry = () => {
@@ -69,6 +72,7 @@ export function GamePage() {
         game={game}
         looks={looks}
         record={record}
+        schoolStanding={schoolStanding}
         awaiting={awaiting !== null}
         onThrow={() => void connection.sendThrow()}
         onMove={(result, pieceId) => void connection.sendMove(result, pieceId)}
