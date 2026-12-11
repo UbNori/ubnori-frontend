@@ -1,4 +1,4 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -8,9 +8,13 @@ import { createQueryClient } from '@/shared/api';
 /** 랭킹 화면 테스트용: 라우터·쿼리·로그인 상태를 씌워 그린다. */
 export function renderRanking(
   ui: ReactElement,
-  { userId = 1, nickname = '윷꾼', route = '/ranking' } = {},
+  {
+    userId = 1,
+    nickname = '윷꾼',
+    route = '/ranking',
+    client = createQueryClient(),
+  }: { userId?: number; nickname?: string; route?: string; client?: QueryClient } = {},
 ) {
-  const client = createQueryClient();
   const view = (element: ReactElement) => (
     <QueryClientProvider client={client}>
       <AuthContext

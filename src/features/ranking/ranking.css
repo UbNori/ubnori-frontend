@@ -130,3 +130,16 @@
   color: var(--color-danger);
   font-weight: var(--weight-bold);
 }
+
+.ub-ranking__pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.ub-ranking__pager .ub-btn {
+  min-width: 5rem;
+}
