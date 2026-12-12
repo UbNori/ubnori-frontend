@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { EndReason, GameMode } from '@/features/game/protocol';
 import type { ReportReason } from '@/features/moderation/reportApi';
 import { api, type AccountStatus } from '@/shared/api';
@@ -62,5 +62,36 @@ export function useReportList(status: ReportStatus, page: number) {
     // 다른 관리자도 처리하므로 열 때마다 새로 받는다.
     staleTime: 0,
     refetchOnWindowFocus: true,
+  });
+}
+
+export function useReportDetail(id: number) {
+  return useQuery({
+    queryKey: reportDetailKey(id),
+    queryFn: ({ signal }) => api.get<ReportDetail>(`/api/admin/reports/${id}`, { signal }),
+    // 주소의 번호가 숫자가 아니면 서버에 묻지 않는다.
+    enabled: Number.isInteger(id) && id > 0,
+    staleTime: 0,
+  });
+}
+
+export function useResolveReport(id: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (action: ResolveAction) =>
+      api.post<ReportDetail>(`/api/admin/reports/${id}/resolve`, { action }),
+    onSuccess: (detail) => {
+      queryClient.setQueryData(reportDetailKey(id), detail);
+      void queryClient.invalidateQueries({ queryKey: [...reportsKey, 'list'] });
+    },
+  });
+}
+
+export function useUnsuspend(userId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<ReportedUser>(`/api/admin/users/${userId}/unsuspend`),
+    // 계정 상태는 상세와 목록에 모두 보인다.
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: reportsKey }),
   });
 }

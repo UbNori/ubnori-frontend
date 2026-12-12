@@ -144,6 +144,11 @@
   flex: 1;
 }
 
+/* 단추가 셋 이상인 곳: 좁으면 다음 줄로 */
+.adm-actions--wrap {
+  flex-wrap: wrap;
+}
+
 .adm-doc {
   display: flex;
   flex-wrap: wrap;
