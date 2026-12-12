@@ -56,6 +56,14 @@ describe('LobbyMyCard', () => {
     expect(section()).toHaveTextContent('학교2대학교');
   });
 
+  it('마이페이지로 가는 링크가 있고, 값을 못 불러와도 링크는 남는다', async () => {
+    serve({ schools: failure, players: failure, recent: failure });
+    renderRanking(<LobbyMyCard />, {});
+
+    await screen.findByRole('button', { name: '내 순위 다시 시도' });
+    expect(screen.getByRole('link', { name: '마이페이지' })).toHaveAttribute('href', '/me');
+  });
+
   it('10판 미만이면 센 판 수를 그대로 적는다', async () => {
     serve({ recent: recentBody(['LOSE', 'WIN', 'WIN', 'WIN']) });
     renderRanking(<LobbyMyCard />);
