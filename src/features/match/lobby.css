@@ -212,3 +212,10 @@
   color: var(--color-navy);
   font-weight: var(--weight-bold);
 }
+
+.ub-lobby__extras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}

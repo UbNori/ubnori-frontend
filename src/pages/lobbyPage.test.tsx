@@ -1,12 +1,15 @@
-import { act, render, screen } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation, useParams } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { paths } from '@/app/paths';
+import { AuthContext } from '@/features/auth/authContext';
 import { ConnectionProvider } from '@/features/game/ConnectionProvider';
 import { gameStore } from '@/features/game/gameStore';
 import { fakeTransportFactory } from '@/features/game/testing/fakeTransport';
-import { ApiError, api } from '@/shared/api';
+import { testSchoolEntry } from '@/features/ranking/testing';
+import { ApiError, api, createQueryClient } from '@/shared/api';
 import { ToastProvider } from '@/shared/ui';
 import { LobbyPage } from './LobbyPage';
 
@@ -33,16 +36,43 @@ function GameStub() {
 
 const session = { getAuth: () => ({ userId: 1 }), subscribe: () => () => {} };
 let transports: ReturnType<typeof fakeTransportFactory>;
+type Reply = unknown | (() => unknown);
 let server: {
   queue: unknown;
   room: unknown;
   join: unknown;
+  schools: Reply;
+  players: Reply;
+  recent: Reply;
 };
+const pick = (reply: Reply) => (typeof reply === 'function' ? (reply as () => unknown)() : reply);
+const schoolsBody = {
+  period: {
+    kind: 'SEASON',
+    start: '2026-09-30T15:00:00Z',
+    end: '2026-12-31T15:00:00Z',
+    minGames: 50,
+  },
+  ranking: [testSchoolEntry(1, 1), testSchoolEntry(2, 2)],
+  me: testSchoolEntry(2, 2),
+};
+const playersBody = {
+  ranking: { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 },
+  me: { rank: 5, mmr: 1032, games: 9 },
+};
+const recentBody = { items: [{ result: 'WIN' }, { result: 'LOSE' }], page: 0, size: 10 };
+const down = () => {
+  throw new ApiError(400, 'INVALID_INPUT', '잘못된 요청이에요.');
+};
+const calls = (url: string) => vi.mocked(api.get).mock.calls.filter(([u]) => u === url).length;
 
 function mockServer() {
-  vi.spyOn(api, 'get').mockImplementation(async (url: string) =>
-    url.includes('/rooms/mine') ? server.room : server.queue,
-  );
+  vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+    if (url === '/api/rankings/universities') return pick(server.schools);
+    if (url === '/api/rankings/users') return pick(server.players);
+    if (url === '/api/games/me') return pick(server.recent);
+    return url.includes('/rooms/mine') ? server.room : server.queue;
+  });
   vi.spyOn(api, 'post').mockImplementation(async (url: string) => {
     if (url === '/api/matches/queue') return { status: 'WAITING', waitedSeconds: 0 };
     if (url === '/api/rooms') return { status: 'OPEN', code: 'K7M2QX', expiresInSeconds: 600 };
@@ -56,30 +86,48 @@ async function mount(
   { connect = true } = {},
 ) {
   render(
-    <ToastProvider>
-      <ConnectionProvider
-        connectionOptions={{
-          createTransport: transports.create,
-          getToken: async () => 'token',
-          session,
+    <QueryClientProvider client={createQueryClient()}>
+      <AuthContext
+        value={{
+          status: 'ready',
+          auth: {
+            userId: 1,
+            nickname: '윷꾼검사',
+            accountStatus: 'ACTIVE',
+            accessToken: 't',
+            tokenType: 'Bearer',
+            expiresIn: 1800,
+          },
+          role: null,
+          restoreError: null,
         }}
       >
-        <MemoryRouter initialEntries={entry}>
-          <Routes>
-            <Route
-              path={paths.lobby}
-              element={
-                <>
-                  <LobbyPage />
-                  <StateProbe />
-                </>
-              }
-            />
-            <Route path="/game/:gameId" element={<GameStub />} />
-          </Routes>
-        </MemoryRouter>
-      </ConnectionProvider>
-    </ToastProvider>,
+        <ToastProvider>
+          <ConnectionProvider
+            connectionOptions={{
+              createTransport: transports.create,
+              getToken: async () => 'token',
+              session,
+            }}
+          >
+            <MemoryRouter initialEntries={entry}>
+              <Routes>
+                <Route
+                  path={paths.lobby}
+                  element={
+                    <>
+                      <LobbyPage />
+                      <StateProbe />
+                    </>
+                  }
+                />
+                <Route path="/game/:gameId" element={<GameStub />} />
+              </Routes>
+            </MemoryRouter>
+          </ConnectionProvider>
+        </ToastProvider>
+      </AuthContext>
+    </QueryClientProvider>,
   );
   await act(async () => {});
   if (connect) {
@@ -94,6 +142,9 @@ beforeEach(() => {
     queue: { status: 'NONE', waitedSeconds: 0 },
     room: { status: 'NONE' },
     join: { status: 'MATCHED', match: match('g7') },
+    schools: schoolsBody,
+    players: playersBody,
+    recent: recentBody,
   };
   mockServer();
 });
@@ -306,5 +357,73 @@ describe('LobbyPage', () => {
 
       expect(await screen.findByText('게임 화면 g5')).toBeInTheDocument();
     });
+  });
+});
+
+describe('LobbyPage 학교 순위·내 전적', () => {
+  const card = () => screen.getByRole('region', { name: '내 카드' });
+  const topRegion = () => screen.getByRole('region', { name: '이번 시즌 학교 순위' });
+
+  it('시작 화면에 내 카드와 이번 시즌 학교 순위가 보인다', async () => {
+    await mount();
+
+    expect(await screen.findByText('내 순위 5위 · MMR 1032')).toBeInTheDocument();
+    expect(await screen.findByText('최근 2판 1승 1패')).toBeInTheDocument();
+    expect(card()).toHaveTextContent('윷꾼검사');
+    expect(await within(topRegion()).findAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('세 요청이 모두 실패해도 시작 버튼은 눌리고 구역마다 불러오지 못했다고 한다', async () => {
+    server.schools = down;
+    server.players = down;
+    server.recent = down;
+    await mount();
+
+    expect(await screen.findByRole('button', { name: '학교 순위 다시 시도' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '내 순위 다시 시도' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '최근 전적 다시 시도' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '빠른 대전' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '친선전 방 만들기' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '입장' })).toBeEnabled();
+  });
+
+  it('최근 전적만 실패해도 나머지 구역에는 값이 보인다', async () => {
+    server.recent = down;
+    await mount();
+
+    expect(await screen.findByRole('button', { name: '최근 전적 다시 시도' })).toBeInTheDocument();
+    expect(await screen.findByText('내 순위 5위 · MMR 1032')).toBeInTheDocument();
+    expect(await within(topRegion()).findAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('빠른 대전 대기 화면에는 두 구역도 요청도 없다', async () => {
+    server.queue = { status: 'WAITING', waitedSeconds: 0 };
+    await mount();
+
+    expect(
+      await screen.findByRole('heading', { name: '상대를 찾는 중이에요' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '내 카드' })).toBeNull();
+    expect(screen.queryByRole('region', { name: '이번 시즌 학교 순위' })).toBeNull();
+    expect(calls('/api/rankings/universities')).toBe(0);
+    expect(calls('/api/rankings/users')).toBe(0);
+    expect(calls('/api/games/me')).toBe(0);
+  });
+
+  it('랭킹으로 가는 링크는 전체 보기 하나뿐이다', async () => {
+    await mount();
+
+    await screen.findByRole('link', { name: '전체 보기' });
+    expect(screen.getAllByRole('link', { name: /랭킹|전체 보기/ })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: '전체 보기' })).toHaveAttribute('href', '/ranking');
+    expect(screen.queryByRole('link', { name: '랭킹 보기' })).toBeNull();
+  });
+
+  it('학교 순위는 카드와 순위 구역이 캐시를 나눠 한 번만 부른다', async () => {
+    await mount();
+
+    await screen.findByText('내 순위 5위 · MMR 1032');
+    await within(topRegion()).findAllByRole('listitem');
+    expect(calls('/api/rankings/universities')).toBe(1);
   });
 });

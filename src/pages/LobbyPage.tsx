@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { paths } from '@/app/paths';
 import { LobbyHome } from '@/features/match/LobbyHome';
+import { LobbyMyCard } from '@/features/match/LobbyMyCard';
+import { LobbySchoolTop } from '@/features/match/LobbySchoolTop';
 import { QueueWaiting } from '@/features/match/QueueWaiting';
 import { RoomWaiting } from '@/features/match/RoomWaiting';
 import { useLobby } from '@/features/match/useLobby';
@@ -57,7 +59,18 @@ export function LobbyPage() {
       />
     );
   } else {
-    body = <LobbyHome lobby={lobby} />;
+    body = (
+      <>
+        <LobbyHome lobby={lobby} />
+        {/* 줄·방 확인이 끝난 뒤에 그린다: 대기 중이던 사람에게 잠깐 보였다 사라지며 요청만 보내지 않게. */}
+        {checked && (
+          <div className="ub-lobby__extras">
+            <LobbyMyCard />
+            <LobbySchoolTop />
+          </div>
+        )}
+      </>
+    );
   }
 
   return (
