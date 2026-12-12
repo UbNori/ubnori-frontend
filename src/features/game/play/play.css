@@ -247,3 +247,24 @@
 .ub-emote--mine {
   justify-self: end;
 }
+
+/* 이모티콘 고르기: 칩은 줄바꿈되고, 잠긴 토글은 흐리게 보인다(포커스는 그대로). */
+.ub-emote-panel {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ub-emote-panel__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ub-emote-panel__chips .ub-btn {
+  min-height: var(--tap-size);
+}
+
+.ub-emote-panel__toggle[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
