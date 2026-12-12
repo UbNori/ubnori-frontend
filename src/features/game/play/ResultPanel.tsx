@@ -3,17 +3,12 @@ import { paths } from '@/app/paths';
 import { formatWinRate, gamesToQualify } from '@/features/ranking/rankingView';
 import { SchoolBadge } from '@/features/university/SchoolBadge';
 import { ButtonLink } from '@/shared/ui';
-import type { EndReason } from '../protocol';
+
 import { myDelta, mySchoolCounted, type GameRecord, type RecordState } from '../record/recordApi';
 import type { SchoolStanding } from '../record/schoolStanding';
 import type { GameState } from '../reducer';
+import { END_REASONS } from './endReasons';
 import './play.css';
-
-const END_REASONS: Record<EndReason, string> = {
-  COMPLETED: '졸업 완주',
-  IDLE_FORFEIT: '시간 초과 기권',
-  ABSENT_FORFEIT: '연결 끊김 기권',
-};
 
 const PIECES_PER_SIDE = 4;
 

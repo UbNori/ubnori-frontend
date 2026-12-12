@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { paths } from '@/app/paths';
 import { useAuth } from '@/features/auth/authContext';
 import { summarizeRecent, useMyRecent } from '@/features/game/record/myRecentApi';
 import { usePlayerRanking, useSchoolRanking } from '@/features/ranking/rankingApi';
@@ -79,6 +81,9 @@ export function LobbyMyCard() {
           ? `최근 ${summary.games}판 ${summary.wins}승 ${summary.losses}패`
           : '아직 둔 판이 없어요'}
       </Line>
+      <Link to={paths.me} className="ub-lobby__mypage">
+        마이페이지
+      </Link>
     </section>
   );
 }
