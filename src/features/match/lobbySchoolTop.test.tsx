@@ -125,6 +125,24 @@ describe('LobbySchoolTop', () => {
     expect(await within(top()).findAllByRole('listitem')).toHaveLength(3);
   });
 
+  it('실패는 알림으로 읽히고, 다시 시도를 누르면 불러오는 중으로 돌아간다', async () => {
+    let attempt = 0;
+    serve(() => {
+      attempt += 1;
+      return attempt === 1 ? failure() : new Promise(() => {});
+    });
+    renderRanking(<LobbySchoolTop />);
+
+    const retry = await screen.findByRole('button', { name: '학교 순위 다시 시도' });
+    expect(within(top()).getByRole('alert')).toHaveTextContent('불러오지 못했어요');
+
+    await userEvent.click(retry);
+
+    // 실패가 풀려 다시 부르는 동안은 불러오는 중으로 돌아가 버튼이 사라진다(눌렀는데 반응이 없어 보이지 않는다).
+    expect(await screen.findByText('불러오는 중이에요')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '학교 순위 다시 시도' })).toBeNull();
+  });
+
   it('어느 상태에도 0위·null·undefined 글자가 없다', async () => {
     serve(body([testSchoolEntry(8, null, { games: 3 })], testSchoolEntry(8, null, { games: 3 })));
     renderRanking(<LobbySchoolTop />);

@@ -25,7 +25,7 @@ function Line({
   }
   if (isError) {
     return (
-      <p className="ub-lobby__line">
+      <p role="alert" className="ub-lobby__line">
         불러오지 못했어요{' '}
         <Button variant="secondary" aria-label={retryLabel} onClick={onRetry}>
           다시 시도

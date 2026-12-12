@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderRanking, testSchoolEntry } from '@/features/ranking/testing';
@@ -102,6 +102,26 @@ describe('LobbyMyCard', () => {
     await userEvent.click(retry);
 
     expect(await screen.findByText('최근 1판 1승 0패')).toBeInTheDocument();
+  });
+
+  it('실패는 알림으로 읽히고, 다시 시도를 누르면 불러오는 중으로 돌아간다', async () => {
+    let attempt = 0;
+    serve({
+      players: () => {
+        attempt += 1;
+        return attempt === 1 ? failure() : never();
+      },
+    });
+    renderRanking(<LobbyMyCard />);
+
+    const retry = await screen.findByRole('button', { name: '내 순위 다시 시도' });
+    expect(within(section()).getByRole('alert')).toHaveTextContent('불러오지 못했어요');
+
+    await userEvent.click(retry);
+
+    // 실패가 풀려 다시 부르는 동안은 불러오는 중으로 돌아가 버튼이 사라진다(눌렀는데 반응이 없어 보이지 않는다).
+    expect(await screen.findByText('불러오는 중이에요')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '내 순위 다시 시도' })).toBeNull();
   });
 
   it.each([
