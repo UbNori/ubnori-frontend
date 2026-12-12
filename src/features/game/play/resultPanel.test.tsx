@@ -1,8 +1,11 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { paths } from '@/app/paths';
 import { testSchoolEntry } from '@/features/ranking/testing';
+import { createQueryClient } from '@/shared/api';
+import { ToastProvider } from '@/shared/ui';
 import type { GameRecord, RecordState } from '../record/recordApi';
 import type { SchoolStanding } from '../record/schoolStanding';
 import { ResultPanel } from './ResultPanel';
@@ -38,7 +41,7 @@ const record = (over: Partial<GameRecord> = {}, mine: number | null = 12): GameR
 });
 const ready = (r: GameRecord = record()): RecordState => ({ status: 'ready', record: r });
 const idle: RecordState = { status: 'idle', record: null };
-const win = { mySeat: 0, winnerSeat: 0, endReason: 'COMPLETED' } as const;
+const win = { gameId: 'g1', mySeat: 0, winnerSeat: 0, endReason: 'COMPLETED' } as const;
 
 const noStanding: SchoolStanding = { status: 'idle', standing: null, minGames: null };
 const standingOf = (over: Partial<SchoolStanding>): SchoolStanding => ({ ...noStanding, ...over });
@@ -72,7 +75,7 @@ describe('ResultPanel: 승패', () => {
   });
 
   it('지면 아쉬운 결과 카드와 격려, 이유 두 가지', () => {
-    const lost = panel({ mySeat: 0, winnerSeat: 1, endReason: 'IDLE_FORFEIT' });
+    const lost = panel({ gameId: 'g1', mySeat: 0, winnerSeat: 1, endReason: 'IDLE_FORFEIT' });
     expect(screen.getByRole('heading', { name: '졌어요' })).toBeInTheDocument();
     expect(screen.getByText('다음 판엔 이길 수 있어요')).toBeInTheDocument();
     expect(screen.getByText('시간 초과 기권')).toBeInTheDocument();
@@ -80,12 +83,12 @@ describe('ResultPanel: 승패', () => {
     expect(screen.getByLabelText('결과')).toHaveClass('ub-result--lose');
     lost.unmount();
 
-    panel({ mySeat: 0, winnerSeat: 1, endReason: 'ABSENT_FORFEIT' });
+    panel({ gameId: 'g1', mySeat: 0, winnerSeat: 1, endReason: 'ABSENT_FORFEIT' });
     expect(screen.getByText('연결 끊김 기권')).toBeInTheDocument();
   });
 
   it('내 자리를 모르면 "게임이 끝났어요"이고 카드 변형이 없다', () => {
-    panel({ mySeat: null, winnerSeat: 0, endReason: 'COMPLETED' });
+    panel({ gameId: 'g1', mySeat: null, winnerSeat: 0, endReason: 'COMPLETED' });
 
     expect(screen.getByRole('heading', { name: '게임이 끝났어요' })).toBeInTheDocument();
     expect(screen.getByLabelText('결과')).not.toHaveClass('ub-result--win', 'ub-result--lose');
@@ -94,7 +97,7 @@ describe('ResultPanel: 승패', () => {
   });
 
   it('자리도 승자도 모를 때(null 둘)는 이긴 것으로 치지 않는다', () => {
-    panel({ mySeat: null, winnerSeat: null, endReason: null });
+    panel({ gameId: 'g1', mySeat: null, winnerSeat: null, endReason: null });
 
     expect(screen.getByRole('heading', { name: '게임이 끝났어요' })).toBeInTheDocument();
     expect(screen.queryByText('졸업장')).toBeNull();
@@ -208,7 +211,7 @@ describe('ResultPanel: 버튼', () => {
 });
 
 describe('ResultPanel: 학교 점수', () => {
-  const lose = { mySeat: 0, winnerSeat: 1, endReason: 'COMPLETED' } as const;
+  const lose = { gameId: 'g1', mySeat: 0, winnerSeat: 1, endReason: 'COMPLETED' } as const;
   const withCounted = (schoolCounted: boolean, mmrDelta: number | null = 12) =>
     ready(
       record({
@@ -339,5 +342,52 @@ describe('ResultPanel: 학교 점수', () => {
     panel(win, withCounted(true), standingOf({ status: 'loading' }));
 
     expect(screen.getAllByRole('status')).toHaveLength(1);
+  });
+});
+
+describe('ResultPanel: 상대 신고', () => {
+  const reportButton = () => screen.queryByRole('button', { name: '상대 신고' });
+  const result = (game: Parameters<typeof ResultPanel>[0]['game'], state: RecordState) => (
+    <QueryClientProvider client={createQueryClient()}>
+      <ToastProvider>
+        <MemoryRouter>
+          <ResultPanel game={game} record={state} schoolStanding={noStanding} />
+        </MemoryRouter>
+      </ToastProvider>
+    </QueryClientProvider>
+  );
+
+  it('기록이 있으면 상대를 신고할 수 있다', () => {
+    render(result(win, ready()));
+
+    fireEvent.click(reportButton()!);
+
+    expect(screen.getByRole('dialog', { name: '봇상대 님을 신고할까요?' })).toBeInTheDocument();
+  });
+
+  it('기록을 아직 못 받았거나 못 불러오면 버튼이 없다', () => {
+    for (const status of ['idle', 'loading', 'unavailable'] as const) {
+      const view = render(result(win, { status, record: null }));
+      expect(reportButton()).toBeNull();
+      view.unmount();
+    }
+  });
+
+  it('내 자리를 모르거나 기록에 상대가 없으면 버튼이 없다', () => {
+    const unknown = render(result({ ...win, mySeat: null }, ready()));
+    expect(reportButton()).toBeNull();
+    unknown.unmount();
+
+    render(result(win, ready(record({ players: [record().players[0]!] }))));
+    expect(reportButton()).toBeNull();
+  });
+
+  it('다른 판으로 바뀌면 열어 둔 신고 창이 닫힌다', () => {
+    const view = render(result(win, ready()));
+    fireEvent.click(reportButton()!);
+
+    view.rerender(result({ ...win, gameId: 'g2' }, ready()));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { END_REASONS } from '@/features/game/play/endReasons';
 import { useMyGames, type MyGame } from '@/features/game/record/myGamesApi';
+import { ReportButton } from '@/features/moderation/ReportButton';
 import { errorMessage } from '@/shared/api';
 import { Button, ButtonLink, Spinner } from '@/shared/ui';
 import { formatEndedDate, formatMmrDelta, myPageHref } from './myPageView';
@@ -15,6 +16,7 @@ function Row({ game }: { game: MyGame }) {
   const forfeit =
     game.endReason && game.endReason !== 'COMPLETED' ? END_REASONS[game.endReason] : null;
   const detail = [game.mode && MODES[game.mode], forfeit].filter(Boolean).join(' · ');
+  const opponent = game.opponentNickname ?? '알 수 없는 상대';
 
   return (
     <li className="ub-me__row">
@@ -22,13 +24,21 @@ function Row({ game }: { game: MyGame }) {
         {game.result === 'WIN' ? '승' : '패'}
       </strong>
       <span className="ub-me__opponent">
-        <strong>{game.opponentNickname ?? '알 수 없는 상대'}</strong>
+        <strong>{opponent}</strong>
         {game.opponentSchool && <span className="ub-me__sub">{game.opponentSchool}</span>}
         {detail && <span className="ub-me__sub">{detail}</span>}
       </span>
       <span className="ub-me__meta">
         {delta && <strong>{delta}</strong>}
         {date && <span className="ub-me__sub">{date}</span>}
+        <ReportButton
+          gameId={game.gameId}
+          opponent={opponent}
+          aria-label={['신고:', opponent, date].filter(Boolean).join(' ')}
+          className="ub-me__report"
+        >
+          신고
+        </ReportButton>
       </span>
     </li>
   );

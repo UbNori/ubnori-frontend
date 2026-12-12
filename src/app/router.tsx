@@ -1,6 +1,8 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { AdminLayout } from '@/features/admin/AdminLayout';
 import { AdminMfaGate } from '@/features/admin/AdminMfaGate';
+import { ReportDetailPage } from '@/features/admin/reports/ReportDetailPage';
+import { ReportListPage } from '@/features/admin/reports/ReportListPage';
 import { VerificationDetailPage } from '@/features/admin/verifications/VerificationDetailPage';
 import { VerificationListPage } from '@/features/admin/verifications/VerificationListPage';
 import { GamePage } from '@/pages/GamePage';
@@ -74,6 +76,8 @@ export const routes: RouteObject[] = [
                       { index: true, element: <Navigate to={paths.adminVerifications} replace /> },
                       { path: 'verifications', element: <VerificationListPage /> },
                       { path: 'verifications/:id', element: <VerificationDetailPage /> },
+                      { path: 'reports', element: <ReportListPage /> },
+                      { path: 'reports/:id', element: <ReportDetailPage /> },
                       // 머리는 관리자 레이아웃이 그리므로 404가 자기 머리를 그리지 않는다.
                       { path: '*', element: <NotFoundPage withHeader={false} /> },
                     ],

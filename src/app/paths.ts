@@ -14,4 +14,6 @@ export const paths = {
   admin: '/admin',
   adminVerifications: '/admin/verifications',
   adminVerification: (id: number | string) => `/admin/verifications/${id}`,
+  adminReports: '/admin/reports',
+  adminReport: (id: number | string) => `/admin/reports/${id}`,
 } as const;

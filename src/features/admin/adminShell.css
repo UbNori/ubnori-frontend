@@ -7,6 +7,7 @@
 
 .adm-header__inner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   width: 100%;
@@ -35,6 +36,28 @@
 .adm-header__label {
   font-family: var(--font-display);
   font-size: var(--text-lg);
+}
+
+/* 관리자 메뉴: 오른쪽 끝에 두고, 지금 화면은 금색 밑줄로 알린다. */
+.adm-header__nav {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.adm-header__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-size);
+  padding-inline: var(--space-2);
+  border-bottom: 3px solid transparent;
+  color: inherit;
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+}
+
+.adm-header__link[aria-current='page'] {
+  border-bottom-color: var(--color-gold);
 }
 
 @media (min-width: 40rem) {
