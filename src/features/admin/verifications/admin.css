@@ -149,6 +149,10 @@
   flex-wrap: wrap;
 }
 
+.adm-actions--wrap .ub-btn {
+  white-space: nowrap;
+}
+
 .adm-doc {
   display: flex;
   flex-wrap: wrap;

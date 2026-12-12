@@ -283,7 +283,8 @@
 }
 
 /* 결과 카드 맨 아래의 신고: 다음 행동(로비로·다시 하기)보다 눈에 덜 띄게. */
-.ub-result__report {
+/* 공용 버튼 모양보다 앞서도록 .ub-btn을 함께 적는다. */
+.ub-btn.ub-result__report {
   justify-self: center;
   align-self: center;
   border-color: transparent;
