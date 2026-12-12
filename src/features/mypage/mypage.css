@@ -39,3 +39,77 @@
 .ub-me__muted {
   color: var(--color-text-muted);
 }
+
+.ub-me__title {
+  margin: 0;
+  color: var(--color-navy);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+
+.ub-me__state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+
+.ub-me__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 승패 · 상대(남는 폭, 긴 이름은 꺾인다) · 점수와 날짜 */
+.ub-me__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.ub-me__result {
+  font-size: var(--text-lg);
+}
+
+.ub-me__result--win {
+  color: var(--color-vermilion);
+}
+
+.ub-me__result--lose {
+  color: var(--color-text-muted);
+}
+
+.ub-me__opponent,
+.ub-me__meta {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.ub-me__meta {
+  justify-items: end;
+}
+
+.ub-me__sub {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.ub-me__pager {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ub-me__pager > :last-child {
+  justify-self: end;
+}
+
+.ub-me__pager > :first-child {
+  justify-self: start;
+}
