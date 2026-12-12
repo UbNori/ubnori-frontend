@@ -36,6 +36,13 @@ export function EmoteBubble({ entry, mine }: EmoteBubbleProps) {
     entry !== null && now - entry.receivedAt < EMOTE_SHOW_MS ? emoteLabel(entry.emote) : null;
 
   return (
-    <output className={`ub-emote ${mine ? 'ub-emote--mine' : 'ub-emote--theirs'}`}>{label}</output>
+    <output className={`ub-emote ${mine ? 'ub-emote--mine' : 'ub-emote--theirs'}`}>
+      {label !== null && (
+        <>
+          <span className="ub-visually-hidden">{mine ? '나: ' : '상대: '}</span>
+          {label}
+        </>
+      )}
+    </output>
   );
 }

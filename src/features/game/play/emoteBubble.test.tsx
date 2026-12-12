@@ -26,6 +26,15 @@ describe('EmoteBubble', () => {
     expect(bubble()).toHaveClass('ub-emote--mine');
   });
 
+  it('스크린리더가 보낸 쪽을 알 수 있게 눈에 안 보이는 머리말을 붙인다', () => {
+    const { rerender } = render(<EmoteBubble entry={entry('GG')} mine={false} />);
+    expect(bubble()).toHaveTextContent('상대: 수고했어요');
+    expect(bubble().querySelector('.ub-visually-hidden')).toHaveTextContent('상대:');
+
+    rerender(<EmoteBubble entry={entry('GG')} mine />);
+    expect(bubble()).toHaveTextContent('나: 수고했어요');
+  });
+
   it('받은 지 3초가 되면 스스로 비운다', () => {
     render(<EmoteBubble entry={entry('NICE')} mine />);
 

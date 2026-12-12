@@ -16,6 +16,14 @@ function rule(selector: string): string {
 }
 
 describe('게임 화면 CSS의 약속', () => {
+  // 비어 있는 말풍선을 display:none으로 접근성 트리에서 빼면, 채워질 때 스크린리더가 읽지 못한다. 눈에만 안 보이게 한다.
+  it('빈 말풍선은 접근성 트리에 남기고 자리만 차지하지 않는다', () => {
+    const empty = rule('.ub-emote:empty');
+    expect(empty).not.toContain('display: none');
+    expect(empty).toContain('position: absolute');
+    expect(empty).toContain('clip-path: inset(50%)');
+  });
+
   it('색은 토큰으로만 쓴다', () => {
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   });

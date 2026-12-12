@@ -236,8 +236,16 @@
   overflow-wrap: anywhere;
 }
 
+/* 비어 있어도 접근성 트리에는 남겨 둔다(채워질 때 스크린리더가 읽도록). 눈에만 안 보이고 자리를 차지하지 않는다. */
 .ub-emote:empty {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .ub-emote--theirs {
