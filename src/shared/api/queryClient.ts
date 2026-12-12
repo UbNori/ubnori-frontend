@@ -28,3 +28,19 @@ export function createQueryClient(): QueryClient {
     },
   });
 }
+
+/**
+ * 쪽·기간이 바뀌는 동안 이전 목록을 남긴다(`placeholderData`). 단, **마지막 자리만 다를 때**다: 앞자리(종류·회원 번호·범위)가
+ * 하나라도 다르면 남기지 않는다. 계정을 바꿨거나 개인↔교내를 옮겼는데 이전 목록·"내 순위"가 보이면 틀린 정보다.
+ * `keepPreviousData`는 캐시를 비워도 화면이 쥔 값을 남기므로 회원별 목록에는 쓰지 않는다.
+ */
+export function keepWhenOnlyLastPartChanged(key: readonly unknown[]) {
+  const stem = JSON.stringify(key.slice(0, -1));
+  return <T>(
+    previous: T | undefined,
+    previousQuery: { queryKey: readonly unknown[] } | undefined,
+  ) =>
+    previousQuery && JSON.stringify(previousQuery.queryKey.slice(0, -1)) === stem
+      ? previous
+      : undefined;
+}

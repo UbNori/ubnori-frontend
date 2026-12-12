@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/authContext';
 import type { SchoolLook } from '@/features/university/api';
 import { api } from '@/shared/api';
-import { shouldRetry } from '@/shared/api/queryClient';
+import { keepWhenOnlyLastPartChanged, shouldRetry } from '@/shared/api/queryClient';
 
 export type RankingPeriod = 'season' | 'week';
 export type PlayerScope = 'all' | 'school';
@@ -187,22 +187,6 @@ export function retryRanking(failureCount: number, error: unknown): boolean {
   return error instanceof Error && error.message === 'INVALID_RANKING'
     ? false
     : shouldRetry(failureCount, error);
-}
-
-/**
- * 쪽·기간이 바뀌는 동안 이전 목록을 남긴다. 단, **마지막 자리(쪽·기간)만 다를 때**다: 앞자리(종류·회원 번호·범위)가
- * 하나라도 다르면 남기지 않는다. 계정을 바꿨거나 개인↔교내를 옮겼는데 이전 목록·"내 순위"가 보이면 틀린 정보다.
- * 키의 세 번째 자리가 회원 번호다.
- */
-function keepWhenOnlyLastPartChanged(key: readonly unknown[]) {
-  const stem = JSON.stringify(key.slice(0, -1));
-  return <T>(
-    previous: T | undefined,
-    previousQuery: { queryKey: readonly unknown[] } | undefined,
-  ) =>
-    previousQuery && JSON.stringify(previousQuery.queryKey.slice(0, -1)) === stem
-      ? previous
-      : undefined;
 }
 
 /** `fresh`: 화면에 들어올 때마다 다시 부른다(캐시된 값은 불러오는 동안만 보인다). 쿼리 키는 그대로라 캐시는 공유한다. */

@@ -1,7 +1,7 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/authContext';
 import { api } from '@/shared/api';
-import { shouldRetry } from '@/shared/api/queryClient';
+import { keepWhenOnlyLastPartChanged, shouldRetry } from '@/shared/api/queryClient';
 import type { EndReason, GameMode } from '../protocol';
 
 /** 마이페이지의 한 쪽에 보이는 판 수. */
@@ -77,10 +77,11 @@ export async function getMyGames(page: number, signal?: AbortSignal): Promise<My
 /** 화면의 `page`(1부터)를 받는다. 들어올 때마다 새로 받고, 쪽을 넘기는 동안은 이전 쪽을 보인다. */
 export function useMyGames(page: number) {
   const userId = useAuth().auth?.userId ?? null;
+  const queryKey = ['my-games', userId, page] as const;
   return useQuery({
-    queryKey: ['my-games', userId, page],
+    queryKey,
     queryFn: ({ signal }) => getMyGames(page - 1, signal),
-    placeholderData: keepPreviousData,
+    placeholderData: keepWhenOnlyLastPartChanged(queryKey),
     staleTime: 0,
     retry: (failureCount, error) =>
       error instanceof Error && error.message === 'INVALID_HISTORY'

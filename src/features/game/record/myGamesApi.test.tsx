@@ -139,4 +139,50 @@ describe('useMyGames', () => {
     expect(get.mock.calls[0][1]).toMatchObject({ query: { page: 1, size: 10 } });
     expect(client.getQueryCache().find({ queryKey: ['my-games', 7, 2] })).toBeDefined();
   });
+
+  it('쪽을 넘기는 동안은 이전 쪽을 남기고, 회원이 바뀌면 앞 사람의 목록을 남기지 않는다', async () => {
+    let pending = false;
+    vi.spyOn(api, 'get').mockImplementation(() =>
+      pending ? new Promise(() => {}) : Promise.resolve(body([item()])),
+    );
+    const client = createQueryClient();
+    let userId = 7;
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>
+        <AuthContext
+          value={{
+            status: 'ready',
+            auth: {
+              userId,
+              nickname: 'n',
+              accountStatus: 'ACTIVE',
+              accessToken: 't',
+              tokenType: 'Bearer',
+              expiresIn: 1800,
+            },
+            role: null,
+            restoreError: null,
+          }}
+        >
+          {children}
+        </AuthContext>
+      </QueryClientProvider>
+    );
+    const { result, rerender } = renderHook(({ page }) => useMyGames(page), {
+      wrapper,
+      initialProps: { page: 1 },
+    });
+    await waitFor(() => expect(result.current.data).toBeDefined());
+
+    pending = true;
+    rerender({ page: 2 });
+    expect(result.current.isPlaceholderData).toBe(true);
+    expect(result.current.data?.items[0].gameId).toBe('g1');
+
+    // 다른 탭에서 계정이 바뀐 뒤의 토큰 갱신: 캐시를 비워도 화면은 그대로 붙어 있다.
+    userId = 8;
+    client.clear();
+    rerender({ page: 2 });
+    expect(result.current.data).toBeUndefined();
+  });
 });
