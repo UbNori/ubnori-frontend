@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderRanking } from '@/features/ranking/testing';
 import { api, ApiError } from '@/shared/api';
+import { ToastProvider } from '@/shared/ui';
 import { MyGameList } from './MyGameList';
 import { parsePage } from './myPageView';
 
@@ -138,5 +139,43 @@ describe('MyGameList', () => {
 
     await screen.findByText('2 / 3 쪽');
     expect(title()).toHaveFocus();
+  });
+});
+
+describe('MyGameList: 상대 신고', () => {
+  const reportView = () =>
+    renderRanking(
+      <ToastProvider>
+        <AtAddress />
+      </ToastProvider>,
+      { route: '/me' },
+    );
+
+  it('줄마다 신고 버튼이 있고 그 판을 신고한다', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue(body([item('a'), item('b', { endedAt: null })]));
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ id: 1 });
+    reportView();
+    await screen.findByRole('list');
+
+    expect(screen.getByRole('button', { name: '신고: 상대b' })).toHaveTextContent('신고');
+    fireEvent.click(screen.getByRole('button', { name: '신고: 상대a 6월 15일' }));
+    fireEvent.click(screen.getByRole('radio', { name: '비매너' }));
+    fireEvent.click(screen.getByRole('button', { name: '신고하기' }));
+
+    expect(await screen.findByText('신고를 접수했어요.')).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith('/api/reports', { gameId: 'a', reason: 'BAD_MANNERS' });
+  });
+
+  it('상대를 모르면 알 수 없는 상대로 신고한다', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue(
+      body([item('a', { opponent: { nickname: null, university: null }, endedAt: null })]),
+    );
+    reportView();
+    await screen.findByRole('list');
+
+    fireEvent.click(screen.getByRole('button', { name: '신고: 알 수 없는 상대' }));
+
+    const dialog = screen.getByRole('dialog', { name: '알 수 없는 상대 님을 신고할까요?' });
+    expect(dialog).not.toHaveTextContent(/null|undefined/);
   });
 });

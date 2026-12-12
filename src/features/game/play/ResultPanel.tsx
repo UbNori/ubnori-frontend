@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { paths } from '@/app/paths';
+import { ReportButton } from '@/features/moderation/ReportButton';
 import { formatWinRate, gamesToQualify } from '@/features/ranking/rankingView';
 import { SchoolBadge } from '@/features/university/SchoolBadge';
 import { ButtonLink } from '@/shared/ui';
@@ -13,7 +14,7 @@ import './play.css';
 const PIECES_PER_SIDE = 4;
 
 interface ResultPanelProps {
-  game: Pick<GameState, 'mySeat' | 'winnerSeat' | 'endReason'>;
+  game: Pick<GameState, 'gameId' | 'mySeat' | 'winnerSeat' | 'endReason'>;
   record: RecordState;
   /** 이 판이 반영된 뒤의 내 학교 시즌 위치. 반영되지 않은 판이면 `idle`. */
   schoolStanding: SchoolStanding;
@@ -81,6 +82,10 @@ export function ResultPanel({ game, record, schoolStanding }: ResultPanelProps) 
   const variant = !known ? '' : won ? ' ub-result--win' : ' ub-result--lose';
   const title = !known ? '게임이 끝났어요' : won ? '이겼어요' : '졌어요';
   const ready = record.status === 'ready' ? record.record : null;
+  // 서버는 저장된 판만 신고를 받으므로 기록을 받은 뒤에만 보인다.
+  const opponent = known
+    ? ready?.players.find((player) => player.seat !== ready.mySeat)
+    : undefined;
   const counted = countedText(ready, won);
   const position =
     ready !== null && mySchoolCounted(ready) === true ? standingText(schoolStanding) : null;
@@ -127,6 +132,17 @@ export function ResultPanel({ game, record, schoolStanding }: ResultPanelProps) 
           </ButtonLink>
         )}
       </div>
+      {opponent && (
+        // 판이 바뀌면 새로 만들어, 앞 판에서 연 신고 창이 남지 않게 한다.
+        <ReportButton
+          key={game.gameId}
+          gameId={game.gameId}
+          opponent={opponent.nickname || '알 수 없는 상대'}
+          className="ub-result__report"
+        >
+          상대 신고
+        </ReportButton>
+      )}
     </section>
   );
 }

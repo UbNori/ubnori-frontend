@@ -281,3 +281,14 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* 결과 카드 맨 아래의 신고: 다음 행동(로비로·다시 하기)보다 눈에 덜 띄게. */
+.ub-result__report {
+  justify-self: center;
+  align-self: center;
+  border-color: transparent;
+  background: transparent;
+  color: inherit;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+}
