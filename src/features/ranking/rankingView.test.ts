@@ -3,6 +3,7 @@ import {
   formatPeriodRange,
   formatWinRate,
   gamesToQualify,
+  mySchoolSummary,
   parseRankingParams,
   rankingHref,
 } from './rankingView';
@@ -104,5 +105,38 @@ describe('gamesToQualify', () => {
     expect(gamesToQualify(5, 20)).toBe(15);
     expect(gamesToQualify(20, 20)).toBe(0);
     expect(gamesToQualify(30, 20)).toBe(0);
+  });
+});
+
+describe('mySchoolSummary', () => {
+  const mine = (over: Record<string, unknown> = {}) => ({
+    rank: 3 as number | null,
+    university: {
+      id: 2,
+      name: '학교2대학교',
+      shortName: '학교2',
+      primaryColor: '#1D4ED8',
+      symbolUrl: null,
+    },
+    wins: 30,
+    losses: 20,
+    games: 50,
+    winRate: 0.6,
+    ...over,
+  });
+
+  it('내 학교 기록이 없으면 그 기간 기록이 없다고 한다', () => {
+    expect(mySchoolSummary(null, 50, 'season')).toBe('내 학교는 아직 이번 시즌 기록이 없어요');
+  });
+
+  it('순위가 없으면 남은 판 수를 알려 주고, 기준을 모르면 순위 없음만 적는다', () => {
+    expect(mySchoolSummary(mine({ rank: null, games: 1 }), 50, 'season')).toBe(
+      '내 학교 · 순위 없음 · 순위까지 49판 더',
+    );
+    expect(mySchoolSummary(mine({ rank: null }), null, 'season')).toBe('내 학교 · 순위 없음');
+  });
+
+  it('순위가 있으면 순위·승패·승률을 적는다', () => {
+    expect(mySchoolSummary(mine(), 50, 'season')).toBe('내 학교 · 3위 · 30승 20패 · 60.0%');
   });
 });

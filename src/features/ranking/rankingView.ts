@@ -1,5 +1,5 @@
 import { paths } from '@/app/paths';
-import type { RankingPeriod } from './rankingApi';
+import type { RankingPeriod, SchoolEntry } from './rankingApi';
 
 export type RankingTab = 'schools' | 'players' | 'mates';
 
@@ -76,4 +76,21 @@ export function formatPeriodRange(startIso: string, endIso: string): string {
 /** 순위 자격까지 모자란 판 수. */
 export function gamesToQualify(games: number, minGames: number): number {
   return Math.max(0, minGames - games);
+}
+
+/** 내 학교의 위치 한 줄. 랭킹 화면과 로비가 같은 문구를 쓴다. */
+export function mySchoolSummary(
+  me: SchoolEntry | null,
+  minGames: number | null,
+  period: RankingPeriod,
+): string {
+  if (me === null) {
+    return `내 학교는 아직 ${PERIOD_LABEL[period]} 기록이 없어요`;
+  }
+  if (me.rank === null) {
+    return minGames === null
+      ? '내 학교 · 순위 없음'
+      : `내 학교 · 순위 없음 · 순위까지 ${gamesToQualify(me.games, minGames)}판 더`;
+  }
+  return `내 학교 · ${me.rank}위 · ${me.wins}승 ${me.losses}패 · ${formatWinRate(me.winRate)}`;
 }

@@ -1,25 +1,19 @@
 import { SchoolBadge } from '@/features/university/SchoolBadge';
 import { RankingError, RankingLoading } from './RankingState';
 import { useSchoolRanking, type RankingPeriod, type SchoolEntry } from './rankingApi';
-import { formatPeriodRange, formatWinRate, gamesToQualify, PERIOD_LABEL } from './rankingView';
+import {
+  formatPeriodRange,
+  formatWinRate,
+  gamesToQualify,
+  mySchoolSummary,
+  PERIOD_LABEL,
+} from './rankingView';
 import './ranking.css';
 
 function noRank(entry: SchoolEntry, minGames: number | null): string {
   return minGames === null
     ? '순위 없음'
     : `순위 없음 · ${gamesToQualify(entry.games, minGames)}판 더`;
-}
-
-function summary(me: SchoolEntry | null, minGames: number | null, period: RankingPeriod): string {
-  if (me === null) {
-    return `내 학교는 아직 ${PERIOD_LABEL[period]} 기록이 없어요`;
-  }
-  if (me.rank === null) {
-    return minGames === null
-      ? '내 학교 · 순위 없음'
-      : `내 학교 · 순위 없음 · 순위까지 ${gamesToQualify(me.games, minGames)}판 더`;
-  }
-  return `내 학교 · ${me.rank}위 · ${me.wins}승 ${me.losses}패 · ${formatWinRate(me.winRate)}`;
 }
 
 /** 학교 랭킹: 내 학교 요약, 기간, 안내, 승률 순 목록. */
@@ -55,7 +49,7 @@ export function SchoolRankingTab({ period }: { period: RankingPeriod }) {
         {range ? `${PERIOD_LABEL[period]} · ${range}` : PERIOD_LABEL[period]}
       </p>
       <section className="ub-ranking__summary" aria-label="내 학교 위치">
-        <p>{summary(me, minGames, period)}</p>
+        <p>{mySchoolSummary(me, minGames, period)}</p>
       </section>
       <p className="ub-ranking__hint">
         {minGames === null
