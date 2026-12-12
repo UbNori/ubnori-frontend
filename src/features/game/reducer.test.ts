@@ -380,7 +380,7 @@ describe('접속과 이모티콘', () => {
     expect(result.state).toBe(before);
   });
 
-  it('EMOTED는 seq와 상관없이 기록한다', () => {
+  it('EMOTED는 seq와 상관없이 그 자리에 기록한다', () => {
     const state = playing({ seq: 5 });
 
     const { state: next, needsSync } = applyMessage(
@@ -389,9 +389,49 @@ describe('접속과 이모티콘', () => {
       NOW,
     );
 
-    expect(next.lastEmote).toEqual({ seat: 1, emote: 'GG', receivedAt: NOW });
+    expect(next.emotes[1]).toEqual({ emote: 'GG', receivedAt: NOW });
+    expect(next.emotes[0]).toBeNull();
     expect(next.seq).toBe(5);
     expect(needsSync).toBe(false);
+  });
+
+  it('같은 자리는 나중 것으로 덮어쓰고, 다른 자리 칸은 그대로 둔다', () => {
+    let state = playing({ seq: 5 });
+    const receive = (seat: number, emote: 'GG' | 'NICE' | 'WOW', at: number) => {
+      state = applyMessage(state, { type: 'EMOTED', gameId: 'g1', seat, emote }, at).state;
+    };
+
+    receive(0, 'NICE', NOW);
+    receive(1, 'GG', NOW + 500);
+    receive(1, 'WOW', NOW + 900);
+
+    expect(state.emotes[0]).toEqual({ emote: 'NICE', receivedAt: NOW });
+    expect(state.emotes[1]).toEqual({ emote: 'WOW', receivedAt: NOW + 900 });
+  });
+
+  it.each([2, -1, 1.5])('범위 밖 자리(%s)의 이모티콘은 상태를 바꾸지 않는다', (seat) => {
+    const state = playing({ seq: 5 });
+
+    const { state: next } = applyMessage(
+      state,
+      { type: 'EMOTED', gameId: 'g1', seat, emote: 'GG' },
+      NOW,
+    );
+
+    expect(next).toBe(state);
+  });
+
+  it('처음엔 모두 비어 있고, 스냅샷을 받아도 받은 이모티콘은 유지된다', () => {
+    expect(initialGameState('g1').emotes).toEqual([null, null]);
+    const withEmote = applyMessage(
+      playing({ seq: 5 }),
+      { type: 'EMOTED', gameId: 'g1', seat: 0, emote: 'NICE' },
+      NOW,
+    ).state;
+
+    const { state: next } = applyMessage(withEmote, snapshot({ seq: 6 }), NOW + 10);
+
+    expect(next.emotes[0]).toEqual({ emote: 'NICE', receivedAt: NOW });
   });
 });
 
