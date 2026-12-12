@@ -220,3 +220,30 @@
   gap: var(--space-3);
   justify-items: start;
 }
+
+/* 이모티콘 말풍선: 내용이 없으면 자리를 차지하지 않는다. */
+.ub-emote {
+  display: block;
+  max-width: 80%;
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--color-navy);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.ub-emote:empty {
+  display: none;
+}
+
+.ub-emote--theirs {
+  justify-self: start;
+}
+
+.ub-emote--mine {
+  justify-self: end;
+}
