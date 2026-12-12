@@ -34,7 +34,8 @@ export interface GameState {
   graceDeadlines: (number | null)[];
   /** 마지막으로 반영한 행동. 연출(이동·잡기·진급)이 읽는다. */
   lastAction: { seq: number; auto: boolean; events: GameEventMessage[] } | null;
-  lastEmote: { seat: number; emote: EmoteCode; receivedAt: number } | null;
+  /** 자리별로 마지막에 받은 이모티콘(위치가 자리 번호). `receivedAt`은 내 시계의 받은 시각이다. */
+  emotes: ({ emote: EmoteCode; receivedAt: number } | null)[];
 }
 
 /** 서버 엔진의 `Turn.start()`: 새 차례는 던질 기회 하나로 시작한다. `TURN_CHANGED`에는 이 값이 실려 오지 않는다. */
@@ -58,7 +59,7 @@ export function initialGameState(gameId: string): GameState {
     connected: [false, false],
     graceDeadlines: [null, null],
     lastAction: null,
-    lastEmote: null,
+    emotes: [null, null],
   };
 }
 
@@ -96,11 +97,15 @@ export function applyMessage(
       graceDeadlines[message.seat] = message.connected ? null : message.graceDeadline;
       return { state: { ...state, connected, graceDeadlines }, needsSync: false };
     }
-    case 'EMOTED':
-      return {
-        state: { ...state, lastEmote: { seat: message.seat, emote: message.emote, receivedAt } },
-        needsSync: false,
-      };
+    case 'EMOTED': {
+      // 자리는 0·1뿐이다. 그 밖의 값은 그릴 곳이 없으니 버린다.
+      if (message.seat !== 0 && message.seat !== 1) {
+        return { state, needsSync: false };
+      }
+      const emotes = [...state.emotes];
+      emotes[message.seat] = { emote: message.emote, receivedAt };
+      return { state: { ...state, emotes }, needsSync: false };
+    }
   }
 }
 
