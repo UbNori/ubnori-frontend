@@ -131,3 +131,34 @@
     flex: 1;
   }
 }
+
+.ub-lobby__card {
+  gap: var(--space-3);
+}
+
+.ub-lobby__me {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.ub-lobby__me-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ub-lobby__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.ub-lobby__muted {
+  color: var(--color-text-muted);
+}
