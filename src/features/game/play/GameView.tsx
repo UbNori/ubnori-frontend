@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SchoolLook } from '@/features/university/api';
 import { BoardView } from '../board/BoardView';
-import type { YutResult } from '../protocol';
+import type { EmoteCode, YutResult } from '../protocol';
 import type { RecordState } from '../record/recordApi';
 import type { SchoolStanding } from '../record/schoolStanding';
 import type { GameState } from '../reducer';
 import { ActionPanel } from './ActionPanel';
 import { useRemainingSeconds } from './countdown';
+import { EmoteBubble } from './EmoteBubble';
+import { EmotePanel } from './EmotePanel';
 import { ResultPanel } from './ResultPanel';
 import { TurnPanel } from './TurnPanel';
 import { groupPending, moveCandidates } from './yut';
@@ -24,6 +26,8 @@ interface GameViewProps {
   awaiting: boolean;
   onThrow(): void;
   onMove(result: YutResult, pieceId: number): void;
+  /** 이모티콘을 보낸다. 연결이 없어 못 보냈으면 false(칩은 접히지 않는다). */
+  onEmote(code: EmoteCode): boolean;
 }
 
 /**
@@ -38,6 +42,7 @@ export function GameView({
   awaiting,
   onThrow,
   onMove,
+  onEmote,
 }: GameViewProps) {
   // 고른 결과는 고른 때의 판 번호에 묶는다: 다음 행동이 오면(다른 번호) 앞 차례에 고른 것이 이어지지 않는다.
   const [chosen, setChosen] = useState<{ result: YutResult; seq: number } | null>(null);
@@ -102,7 +107,13 @@ export function GameView({
           autoPlayed={playing && game.lastAction?.auto === true}
         />
       )}
+      {game.phase !== 'over' && opponentSeat !== null && (
+        <EmoteBubble entry={game.emotes[opponentSeat] ?? null} mine={false} />
+      )}
       <BoardView sides={game.sides} mySeat={mySeat} looks={looks} pick={pick} />
+      {game.phase !== 'over' && mySeat !== null && (
+        <EmoteBubble entry={game.emotes[mySeat] ?? null} mine />
+      )}
       {game.phase !== 'over' && (
         <ActionPanel
           turn={game.turn}
@@ -113,6 +124,7 @@ export function GameView({
           onThrow={onThrow}
         />
       )}
+      {game.phase !== 'over' && <EmotePanel onSend={onEmote} />}
     </div>
   );
 }

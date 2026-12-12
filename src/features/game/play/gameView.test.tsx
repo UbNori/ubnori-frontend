@@ -49,6 +49,7 @@ function state(over: Partial<GameState> = {}): GameState {
 function view(game: GameState, props: Partial<React.ComponentProps<typeof GameView>> = {}) {
   const onThrow = vi.fn();
   const onMove = vi.fn();
+  const onEmote = vi.fn(() => true);
   const ui = (g: GameState, p: Partial<React.ComponentProps<typeof GameView>> = {}) => (
     <MemoryRouter>
       <GameView
@@ -59,6 +60,7 @@ function view(game: GameState, props: Partial<React.ComponentProps<typeof GameVi
         awaiting={false}
         onThrow={onThrow}
         onMove={onMove}
+        onEmote={onEmote}
         {...p}
       />
     </MemoryRouter>
@@ -68,6 +70,7 @@ function view(game: GameState, props: Partial<React.ComponentProps<typeof GameVi
     ...result,
     onThrow,
     onMove,
+    onEmote,
     update: (g: GameState, p: Partial<React.ComponentProps<typeof GameView>> = {}) =>
       result.rerender(ui(g, p)),
   };
@@ -234,6 +237,7 @@ describe('GameView: 한 번에 보내기', () => {
             awaiting={false}
             onThrow={vi.fn()}
             onMove={onMove}
+            onEmote={() => true}
           />
         </MemoryRouter>
       </StrictMode>
@@ -424,5 +428,79 @@ describe('GameView: 데이터가 덜 온 경우', () => {
     view(state(), { looks: [null, null] });
 
     expect(screen.getByRole('group', { name: '말판' })).toBeInTheDocument();
+  });
+});
+
+describe('GameView: 이모티콘', () => {
+  const sent = (emote: 'GG' | 'NICE' | 'OOPS') => ({ emote, receivedAt: Date.now() });
+  const bubbles = () => ({
+    theirs: document.querySelector('output.ub-emote--theirs') as HTMLElement | null,
+    mine: document.querySelector('output.ub-emote--mine') as HTMLElement | null,
+  });
+
+  it('상대 이모티콘은 상대 말풍선에, 내 것은 내 말풍선에 보이고 내 자리가 바뀌면 반대가 된다', () => {
+    const first = view(state({ mySeat: 0, emotes: [sent('NICE'), sent('GG')] }));
+    expect(bubbles().theirs).toHaveTextContent('수고했어요');
+    expect(bubbles().mine).toHaveTextContent('멋져요');
+    first.unmount();
+
+    view(state({ mySeat: 1, emotes: [sent('NICE'), sent('GG')] }));
+    expect(bubbles().theirs).toHaveTextContent('멋져요');
+    expect(bubbles().mine).toHaveTextContent('수고했어요');
+  });
+
+  it('위에서 아래로 상대 말풍선, 말판, 내 말풍선, 던지기, 이모티콘 순서다', () => {
+    view(state({ emotes: [sent('NICE'), sent('GG')] }));
+    const order = [
+      bubbles().theirs,
+      document.querySelector('svg'),
+      bubbles().mine,
+      screen.getByRole('button', { name: '윷 던지기' }),
+      screen.getByRole('button', { name: '이모티콘' }),
+    ] as Node[];
+
+    order.slice(1).forEach((node, index) => {
+      expect(
+        order[index].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+  });
+
+  it('칩을 펼쳐도 던지기 버튼이 그대로 눌린다', () => {
+    const { onThrow } = view(state());
+    fireEvent.click(screen.getByRole('button', { name: '이모티콘' }));
+
+    fireEvent.click(screen.getByRole('button', { name: '윷 던지기' }));
+
+    expect(onThrow).toHaveBeenCalledTimes(1);
+  });
+
+  it('내 차례가 아니어도 이모티콘을 보낼 수 있고, 누른 칩의 코드로 보낸다', () => {
+    const { onEmote } = view(state({ currentSeat: 1 }));
+
+    fireEvent.click(screen.getByRole('button', { name: '이모티콘' }));
+    fireEvent.click(screen.getByRole('button', { name: '아차' }));
+
+    expect(onEmote).toHaveBeenCalledWith('OOPS');
+  });
+
+  it('끝난 판에는 이모티콘 버튼도 말풍선도 없다', () => {
+    view(
+      state({
+        phase: 'over',
+        winnerSeat: 1,
+        endReason: 'COMPLETED',
+        emotes: [sent('NICE'), sent('GG')],
+      }),
+    );
+
+    expect(screen.queryByRole('button', { name: '이모티콘' })).toBeNull();
+    expect(document.querySelector('.ub-emote')).toBeNull();
+  });
+
+  it('내 자리를 모르면 말풍선은 그리지 않고 오류도 없다', () => {
+    view(state({ mySeat: null, currentSeat: null, emotes: [sent('NICE'), sent('GG')] }));
+
+    expect(document.querySelector('.ub-emote')).toBeNull();
   });
 });

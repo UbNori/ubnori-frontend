@@ -76,6 +76,7 @@ export function GamePage() {
         awaiting={awaiting !== null}
         onThrow={() => void connection.sendThrow()}
         onMove={(result, pieceId) => void connection.sendMove(result, pieceId)}
+        onEmote={(code) => connection.sendEmote(code)}
       />
     );
   }

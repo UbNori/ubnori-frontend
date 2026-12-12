@@ -60,18 +60,13 @@ export function EmotePanel({ onSend }: EmotePanelProps) {
         이모티콘
       </button>
       {open && (
-        <div
-          id={groupId}
-          role="group"
-          aria-label="이모티콘 보내기"
-          className="ub-emote-panel__chips"
-        >
+        <fieldset id={groupId} aria-label="이모티콘 보내기" className="ub-emote-panel__chips">
           {EMOTES.map((emote) => (
             <Button key={emote.code} variant="secondary" onClick={() => send(emote.code)}>
               {emote.label}
             </Button>
           ))}
-        </div>
+        </fieldset>
       )}
     </div>
   );

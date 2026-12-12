@@ -176,6 +176,28 @@ describe('GamePage', () => {
     expect(connection.sendThrow).toHaveBeenCalledTimes(1);
   });
 
+  it('이모티콘 칩을 누르면 연결로 그 코드를 보낸다', () => {
+    gameStore.setState({ game: playing(), connection: 'connected' });
+    const { connection } = mount();
+
+    fireEvent.click(screen.getByRole('button', { name: '이모티콘' }));
+    fireEvent.click(screen.getByRole('button', { name: '수고했어요' }));
+
+    expect(connection.sendEmote).toHaveBeenCalledTimes(1);
+    expect(connection.sendEmote).toHaveBeenCalledWith('GG');
+  });
+
+  it('연결이 못 보냈으면(false) 칩이 펼친 채 남는다', () => {
+    gameStore.setState({ game: playing(), connection: 'connected' });
+    const { connection } = mount();
+    vi.mocked(connection.sendEmote).mockReturnValue(false);
+
+    fireEvent.click(screen.getByRole('button', { name: '이모티콘' }));
+    fireEvent.click(screen.getByRole('button', { name: '수고했어요' }));
+
+    expect(screen.getByRole('group', { name: '이모티콘 보내기' })).toBeInTheDocument();
+  });
+
   it('방송을 기다리는 중(awaiting)에는 던지기가 잠긴다', () => {
     gameStore.setState({ game: playing(), connection: 'connected', awaiting: 'THROW' });
     const { connection } = mount();
