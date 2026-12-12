@@ -7,20 +7,13 @@ import { academicStatusOptions } from '@/features/onboarding/academicStatus';
 import { ApiError, errorMessage } from '@/shared/api';
 import { formatDateTime } from '@/shared/format/dateTime';
 import { Button, LoadingScreen } from '@/shared/ui';
+import { accountStatusLabel } from '../accountStatusLabel';
 import { detailKey, useVerificationDetail } from './api';
 import { DocumentViewer } from './DocumentViewer';
 import { DuplicateWarning } from './DuplicateWarning';
 import { rejectReasonLabel, statusLabel } from './labels';
 import { ReviewActions } from './ReviewActions';
 import './admin.css';
-
-const accountStatusLabel = {
-  PENDING_VERIFICATION: '인증 전',
-  UNDER_REVIEW: '심사 중',
-  ACTIVE: '활성',
-  REJECTED: '반려됨',
-  SUSPENDED: '정지',
-} as const;
 
 /** 신청 한 건의 심사 화면: 신청 정보와 증명서를 나란히 보고, 중복 경고를 확인한 뒤 승인·반려한다. */
 export function VerificationDetailPage() {

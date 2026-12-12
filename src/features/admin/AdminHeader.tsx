@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, NavLink } from 'react-router';
 import { paths } from '@/app/paths';
 import whiteLogo from '@/assets/brand/ubnori-wordmark-white.svg';
 import './adminShell.css';
@@ -15,6 +15,14 @@ export function AdminHeader() {
           <img src={whiteLogo} alt="" className="adm-header__logo" />
         </Link>
         <span className="adm-header__label">관리자</span>
+        <nav aria-label="관리자 메뉴" className="adm-header__nav">
+          <NavLink to={paths.adminVerifications} className="adm-header__link">
+            학적 심사
+          </NavLink>
+          <NavLink to={paths.adminReports} className="adm-header__link">
+            신고
+          </NavLink>
+        </nav>
       </div>
     </header>
   );
