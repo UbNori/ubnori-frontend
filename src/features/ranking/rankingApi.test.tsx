@@ -285,3 +285,94 @@ describe('랭킹 쿼리 훅', () => {
     await waitFor(() => expect(second.view.result.current).toMatchObject({ isError: true }));
   });
 });
+
+describe('랭킹 훅의 fresh 옵션', () => {
+  const wrapperOf = (client: ReturnType<typeof createQueryClient>) =>
+    function Wrapper({ children }: { children: ReactNode }) {
+      return (
+        <QueryClientProvider client={client}>
+          <AuthContext
+            value={{
+              status: 'ready',
+              auth: {
+                userId: 1,
+                nickname: '윷꾼',
+                accountStatus: 'ACTIVE',
+                accessToken: 't',
+                tokenType: 'Bearer',
+                expiresIn: 1800,
+              },
+              role: null,
+              restoreError: null,
+            }}
+          >
+            {children}
+          </AuthContext>
+        </QueryClientProvider>
+      );
+    };
+  const schoolWith = (rank: number) => ({
+    ...schoolBody(),
+    ranking: [entry(1, rank)],
+    me: entry(1, rank),
+  });
+  const playerKey = ['ranking', 'players', 1, 'all', 0];
+  const schoolKey = ['ranking', 'schools', 1, 'season'];
+
+  it('학교 순위: fresh가 없으면 캐시를 믿고 부르지 않는다', async () => {
+    const client = createQueryClient();
+    client.setQueryData(schoolKey, {
+      entries: [],
+      me: null,
+      start: null,
+      end: null,
+      minGames: null,
+    });
+    const get = vi.spyOn(api, 'get').mockResolvedValue(schoolWith(1));
+
+    renderHook(() => useSchoolRanking('season'), { wrapper: wrapperOf(client) });
+    await Promise.resolve();
+
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('학교 순위: fresh면 캐시 값을 먼저 보이고 다시 불러 값이 바뀐다', async () => {
+    const client = createQueryClient();
+    client.setQueryData(schoolKey, {
+      entries: [],
+      me: null,
+      start: null,
+      end: null,
+      minGames: null,
+    });
+    const get = vi.spyOn(api, 'get').mockResolvedValue(schoolWith(1));
+
+    const { result } = renderHook(() => useSchoolRanking('season', { fresh: true }), {
+      wrapper: wrapperOf(client),
+    });
+
+    expect(result.current.data?.me).toBeNull();
+    await waitFor(() => expect(result.current.data?.me?.rank).toBe(1));
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it('개인 순위: fresh가 없으면 부르지 않고, fresh면 다시 부른다', async () => {
+    const client = createQueryClient();
+    const cached = { items: [], page: 0, totalPages: 0, totalElements: 0, me: null };
+    client.setQueryData(playerKey, cached);
+    const get = vi
+      .spyOn(api, 'get')
+      .mockResolvedValue(playerBody({ me: { rank: 5, mmr: 1032, games: 9 } }));
+
+    renderHook(() => usePlayerRanking('all', 0), { wrapper: wrapperOf(client) });
+    await Promise.resolve();
+    expect(get).not.toHaveBeenCalled();
+
+    const { result } = renderHook(() => usePlayerRanking('all', 0, { fresh: true }), {
+      wrapper: wrapperOf(client),
+    });
+    expect(result.current.data?.me).toBeNull();
+    await waitFor(() => expect(result.current.data?.me?.rank).toBe(5));
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+});

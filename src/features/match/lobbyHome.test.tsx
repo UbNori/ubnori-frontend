@@ -46,14 +46,8 @@ function lobbyOf(patch: Partial<Lobby> = {}): Lobby {
 }
 
 describe('LobbyHome 랭킹 입구', () => {
-  it('"랭킹 보기" 링크가 랭킹 화면으로 간다', () => {
+  it('단독 "랭킹 보기" 링크는 없다(로비 페이지의 "전체 보기"가 대신한다)', () => {
     render(<LobbyHome lobby={lobbyOf()} />);
-
-    expect(screen.getByRole('link', { name: '랭킹 보기' })).toHaveAttribute('href', '/ranking');
-  });
-
-  it('진행 중인 판이 있으면 링크를 보이지 않는다', () => {
-    render(<LobbyHome lobby={lobbyOf({ ongoing: opponent })} />);
 
     expect(screen.queryByRole('link', { name: '랭킹 보기' })).toBeNull();
   });

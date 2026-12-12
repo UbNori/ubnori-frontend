@@ -205,26 +205,31 @@ function keepWhenOnlyLastPartChanged(key: readonly unknown[]) {
       : undefined;
 }
 
-export function useSchoolRanking(period: RankingPeriod) {
+/** `fresh`: 화면에 들어올 때마다 다시 부른다(캐시된 값은 불러오는 동안만 보인다). 쿼리 키는 그대로라 캐시는 공유한다. */
+export interface RankingQueryOptions {
+  fresh?: boolean;
+}
+
+export function useSchoolRanking(period: RankingPeriod, options?: RankingQueryOptions) {
   const userId = useAuth().auth?.userId ?? null;
   const queryKey = ['ranking', 'schools', userId, period] as const;
   return useQuery({
     queryKey,
     queryFn: ({ signal }) => getSchoolRanking(period, signal),
-    staleTime: STALE_MS,
+    staleTime: options?.fresh ? 0 : STALE_MS,
     retry: retryRanking,
     placeholderData: keepWhenOnlyLastPartChanged(queryKey),
   });
 }
 
 /** `page`는 0부터. */
-export function usePlayerRanking(scope: PlayerScope, page: number) {
+export function usePlayerRanking(scope: PlayerScope, page: number, options?: RankingQueryOptions) {
   const userId = useAuth().auth?.userId ?? null;
   const queryKey = ['ranking', 'players', userId, scope, page] as const;
   return useQuery({
     queryKey,
     queryFn: ({ signal }) => getPlayerRanking(scope, page, signal),
-    staleTime: STALE_MS,
+    staleTime: options?.fresh ? 0 : STALE_MS,
     retry: retryRanking,
     placeholderData: keepWhenOnlyLastPartChanged(queryKey),
   });
