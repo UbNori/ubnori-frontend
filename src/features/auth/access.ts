@@ -25,6 +25,8 @@ export function homePathFor(status: AccountStatus): string {
     case 'REJECTED':
       return paths.onboarding;
     case 'SUSPENDED':
+    // 탈퇴한 계정도 로그인 상태를 가질 수 없다.
+    case 'WITHDRAWN':
       return paths.home;
   }
 }
