@@ -1,7 +1,8 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter } from 'react-router';
 import { vi } from 'vitest';
+import { AppRouterProvider } from '@/app/AppRouterProvider';
 import { routes } from '@/app/router';
 import { AuthContext, type AuthState } from '@/features/auth/authContext';
 import type { Role } from '@/features/auth/role';
@@ -37,7 +38,7 @@ export function renderRoutes(
   render(
     <QueryClientProvider client={createQueryClient()}>
       <AuthContext value={state}>
-        <RouterProvider router={router} />
+        <AppRouterProvider router={router} />
       </AuthContext>
     </QueryClientProvider>,
   );

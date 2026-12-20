@@ -15,7 +15,7 @@ export interface FieldViolation {
 }
 
 export type AccountStatus =
-  'PENDING_VERIFICATION' | 'UNDER_REVIEW' | 'ACTIVE' | 'REJECTED' | 'SUSPENDED';
+  'PENDING_VERIFICATION' | 'UNDER_REVIEW' | 'ACTIVE' | 'REJECTED' | 'SUSPENDED' | 'WITHDRAWN';
 
 /** 로그인·토큰 재발급 응답. Refresh 토큰은 HttpOnly 쿠키로만 오고 본문에는 없다. */
 export interface AuthResponse {
@@ -40,6 +40,8 @@ export type ApiErrorCode =
   | 'ACCOUNT_SUSPENDED'
   | 'VERIFICATION_REQUIRED'
   | 'INVALID_REFRESH_TOKEN'
+  | 'WITHDRAW_PASSWORD_MISMATCH'
+  | 'TARGET_WITHDRAWN'
   // 서버가 아니라 클라이언트가 만드는 코드
   | 'NETWORK_ERROR'
   | 'TIMEOUT'

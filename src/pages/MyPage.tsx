@@ -1,13 +1,14 @@
 import { useSearchParams } from 'react-router';
 import { paths } from '@/app/paths';
 import { logout } from '@/features/auth/authApi';
+import { WithdrawButton } from '@/features/auth/WithdrawButton';
 import { MyGameList } from '@/features/mypage/MyGameList';
 import { parsePage } from '@/features/mypage/myPageView';
 import { MyProfile } from '@/features/mypage/MyProfile';
 import '@/features/mypage/mypage.css';
 import { Button, JacketHeader } from '@/shared/ui';
 
-/** 내 정보, 지난 판, 로그아웃. 쪽 번호는 주소(`?page=`)가 정한다. */
+/** 내 정보, 지난 판, 로그아웃, 회원 탈퇴. 쪽 번호는 주소(`?page=`)가 정한다. */
 export function MyPage() {
   const [search] = useSearchParams();
 
@@ -22,6 +23,7 @@ export function MyPage() {
         <Button variant="secondary" fullWidth onClick={() => void logout()}>
           로그아웃
         </Button>
+        <WithdrawButton />
       </main>
     </>
   );

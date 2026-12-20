@@ -46,6 +46,11 @@ export async function logout(): Promise<void> {
   }
 }
 
+/** 회원 탈퇴. 로그인 상태는 지우지 않는다: 부른 쪽이 화면을 옮긴 뒤에 지워야 로그인 화면으로 튕기지 않는다. */
+export async function withdraw(password: string): Promise<void> {
+  await api.post('/api/auth/withdraw', { password });
+}
+
 function trimEmail<T extends Credentials>(value: T): T {
   return { ...value, email: value.email.trim() };
 }

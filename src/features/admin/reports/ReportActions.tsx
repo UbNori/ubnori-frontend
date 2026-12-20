@@ -6,8 +6,8 @@ import { reportsKey, useResolveReport, useUnsuspend, type ReportDetail } from '.
 
 type Ask = 'SUSPEND' | 'RESET_NICKNAME' | 'DISMISS' | 'UNSUSPEND';
 
-/** 다른 관리자가 먼저 처리했을 때의 코드. 창을 닫고 최신 상태를 보인다. */
-const CONFLICTS = ['REPORT_ALREADY_HANDLED', 'USER_NOT_SUSPENDED'];
+/** 그 사이 상태가 바뀌었을 때의 코드(다른 관리자의 처리, 대상의 탈퇴). 창을 닫고 최신 상태를 보인다. */
+const CONFLICTS = ['REPORT_ALREADY_HANDLED', 'USER_NOT_SUSPENDED', 'TARGET_WITHDRAWN'];
 
 function question(ask: Ask, { nickname, accountStatus }: ReportDetail['target']) {
   switch (ask) {
@@ -50,20 +50,25 @@ export function ReportActions({ detail }: { detail: ReportDetail }) {
   const [ask, setAsk] = useState<Ask | null>(null);
   const open = detail.status === 'OPEN';
   const suspended = detail.target.accountStatus === 'SUSPENDED';
+  // 탈퇴한 회원은 제재할 수 없다(서버가 409로 막는다). 신고는 기각으로 닫는다.
+  const withdrawn = detail.target.accountStatus === 'WITHDRAWN';
   return (
     <>
+      {open && withdrawn && <p>탈퇴한 회원이라 기각만 할 수 있어요.</p>}
       {(open || suspended) && (
         <div className="adm-actions adm-actions--wrap">
-          {open && (
+          {open && !withdrawn && (
             <>
               <Button variant="danger" onClick={() => setAsk('SUSPEND')}>
                 정지
               </Button>
               <Button onClick={() => setAsk('RESET_NICKNAME')}>닉네임 변경</Button>
-              <Button variant="secondary" onClick={() => setAsk('DISMISS')}>
-                기각
-              </Button>
             </>
+          )}
+          {open && (
+            <Button variant="secondary" onClick={() => setAsk('DISMISS')}>
+              기각
+            </Button>
           )}
           {suspended && (
             <Button variant="secondary" onClick={() => setAsk('UNSUSPEND')}>

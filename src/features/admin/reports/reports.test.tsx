@@ -378,3 +378,47 @@ describe('신고 상세', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
+
+describe('탈퇴한 대상의 신고', () => {
+  const detail = (accountStatus: 'ACTIVE' | 'WITHDRAWN'): ReportDetail => ({
+    ...summary({ target: { userId: 10, nickname: '이모b', accountStatus } }),
+    memo: null,
+    targetSchool: null,
+    targetReportCount: 1,
+    game: null,
+    handledByNickname: null,
+    handledAt: null,
+  });
+
+  it('탈퇴로 보이고 기각만 할 수 있다', async () => {
+    mockServer({ detail: () => detail('WITHDRAWN') });
+    renderRoutes('/admin/reports/3', admin);
+
+    expect(await screen.findByRole('button', { name: '기각' })).toBeInTheDocument();
+    expect(screen.getByText('계정 상태').nextElementSibling).toHaveTextContent('탈퇴');
+    expect(
+      screen.queryByRole('button', { name: /^(정지|닉네임 변경|정지 해제)$/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('탈퇴한 회원이라 기각만 할 수 있어요.')).toBeInTheDocument();
+  });
+
+  it('조치하는 사이 대상이 탈퇴하면 창을 닫고 서버 문구를 알린 뒤 다시 불러온다', async () => {
+    const message = '탈퇴한 회원은 제재할 수 없습니다. 신고는 기각으로 닫아 주세요.';
+    let status: 'ACTIVE' | 'WITHDRAWN' = 'ACTIVE';
+    mockServer({ detail: () => detail(status) });
+    vi.spyOn(api, 'post').mockImplementation(async () => {
+      status = 'WITHDRAWN';
+      throw new ApiError(409, 'TARGET_WITHDRAWN', message);
+    });
+    renderRoutes('/admin/reports/3', admin);
+
+    await user.click(await screen.findByRole('button', { name: '정지' }));
+    await user.click(screen.getByRole('button', { name: '정지하기' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: '정지' })).not.toBeInTheDocument(),
+    );
+  });
+});

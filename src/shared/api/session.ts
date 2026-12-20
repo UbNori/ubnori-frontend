@@ -21,6 +21,11 @@ export interface Session {
   onExpired(listener: ExpiredListener): () => void;
   /** client가 부른다. 만료·정지로 인한 로그아웃 처리. */
   expire(reason?: ExpiryReason): void;
+  /**
+   * 만료 처리를 잠시 미룬다. 탈퇴처럼 서버가 응답하기 전에 토큰이 먼저 막히는 요청을 보낼 때 쓴다.
+   * 돌려준 함수를 부르면 풀리고, 그사이 미뤄 둔 만료가 있으면 그때 처리한다(이미 로그아웃했으면 아무 일도 없다).
+   */
+  holdExpiry(): () => void;
 }
 
 export function createSession(): Session {
@@ -36,10 +41,27 @@ export function createSession(): Session {
     }
   };
 
+  let holds = 0;
+  let deferred: ExpiryReason | null = null;
+
+  function expire(reason: ExpiryReason = 'expired') {
+    if (holds > 0) {
+      deferred = reason;
+      return;
+    }
+    const wasLoggedIn = auth !== null;
+    clear();
+    if (wasLoggedIn) {
+      expiredListeners.forEach((l) => l(reason));
+    }
+  }
+
   return {
     getAuth: () => auth,
     getAccessToken: () => auth?.accessToken ?? null,
     set(next) {
+      // 새 토큰을 받았으면 미뤄 둔 만료는 옛일이다.
+      deferred = null;
       auth = next;
       notify();
     },
@@ -52,12 +74,17 @@ export function createSession(): Session {
       expiredListeners.add(listener);
       return () => expiredListeners.delete(listener);
     },
-    expire(reason = 'expired') {
-      const wasLoggedIn = auth !== null;
-      clear();
-      if (wasLoggedIn) {
-        expiredListeners.forEach((l) => l(reason));
-      }
+    expire,
+    holdExpiry() {
+      holds += 1;
+      return () => {
+        holds -= 1;
+        const reason = deferred;
+        if (holds === 0 && reason) {
+          deferred = null;
+          expire(reason);
+        }
+      };
     },
   };
 }

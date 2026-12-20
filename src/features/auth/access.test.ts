@@ -24,6 +24,7 @@ describe('상태별 시작 화면', () => {
     ['UNDER_REVIEW', '/onboarding'],
     ['REJECTED', '/onboarding'],
     ['SUSPENDED', '/'],
+    ['WITHDRAWN', '/'],
   ] as const)('%s는 %s로 보낸다', (status, path) => {
     expect(homePathFor(status)).toBe(path);
   });

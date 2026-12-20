@@ -7,4 +7,5 @@ export const accountStatusLabel: Record<AccountStatus, string> = {
   ACTIVE: '활성',
   REJECTED: '반려됨',
   SUSPENDED: '정지',
+  WITHDRAWN: '탈퇴',
 };
