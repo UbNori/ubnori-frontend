@@ -37,6 +37,9 @@ function WithdrawDialog({ onClose }: { onClose: () => void }) {
 
   const leave = useMutation({
     mutationFn: withdraw,
+    // 서버는 탈퇴를 커밋한 뒤 응답하기 전까지 다른 요청을 401로 막는다. 그것을 로그인 만료로 처리하지 않는다.
+    onMutate: () => api.session.holdExpiry(),
+    onSettled: (_data, _error, _password, release) => release?.(),
     // 첫 화면으로 먼저 옮기고 로그인 상태를 지운다. 순서가 바뀌면 지우는 순간 라우트 가드가 로그인 화면으로 보낸다.
     onSuccess: async () => {
       await navigate(paths.home, { replace: true, flushSync: true });

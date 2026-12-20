@@ -13,6 +13,7 @@ const user = userEvent.setup();
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   api.session.clear();
 });
@@ -163,7 +164,10 @@ describe('회원 탈퇴', () => {
 
   it('보내는 동안에는 닫히지 않고 두 번 보내지 않는다', async () => {
     serve();
-    const post = vi.spyOn(api, 'post').mockReturnValue(new Promise<never>(() => {}));
+    let finish!: () => void;
+    const post = vi
+      .spyOn(api, 'post')
+      .mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
     start('/me');
     await openDialog();
 
@@ -174,6 +178,10 @@ describe('회원 탈퇴', () => {
     expect(screen.getByRole('button', { name: '취소' })).toBeDisabled();
     await user.keyboard('{Escape}');
     expect(screen.getByRole('dialog', { name: '정말 탈퇴할까요?' })).toBeInTheDocument();
+
+    // 끝내 주지 않으면 전역 세션의 만료 미룸이 다음 테스트까지 남는다.
+    finish();
+    await waitFor(() => expect(api.session.getAuth()).toBeNull());
   });
 });
 
@@ -209,5 +217,75 @@ describe('학적 인증 화면의 회원 탈퇴', () => {
     const before = asked();
     await vi.advanceTimersByTimeAsync(5 * 60_000);
     expect(asked()).toBe(before);
+  });
+});
+
+/** 서버를 흉내 낸다. 진짜 client를 거치므로 401 → 재발급 → 만료 처리까지 그대로 돈다. */
+function stubServer() {
+  let committed = false;
+  let answer!: (response: Response) => void;
+  const ok = (data: unknown) => new Response(JSON.stringify({ success: true, data }));
+  const fail = (status: number, code: string, message = code) =>
+    new Response(JSON.stringify({ success: false, error: { code, message } }), { status });
+  const calls: string[] = [];
+  vi.stubGlobal('fetch', async (url: URL) => {
+    const path = url.pathname;
+    calls.push(path);
+    if (path === '/api/auth/withdraw') {
+      // 서버는 커밋한 뒤 파일을 지우고 나서 응답한다. 그사이 이 회원의 접근 토큰은 이미 막혀 있다.
+      committed = true;
+      return new Promise<Response>((resolve) => (answer = resolve));
+    }
+    if (path === '/api/auth/refresh') return fail(401, 'INVALID_REFRESH_TOKEN');
+    if (path === '/api/verifications/me') {
+      return committed
+        ? fail(401, 'UNAUTHORIZED')
+        : ok({ accountStatus: 'UNDER_REVIEW', request: null });
+    }
+    return ok([]);
+  });
+  return {
+    calls,
+    succeed: () => answer(ok(null)),
+    refuse: () => answer(fail(409, 'WITHDRAW_GAME_IN_PROGRESS', '판이 끝난 뒤에')),
+  };
+}
+
+/** 심사 중 화면에서 탈퇴를 보내 놓고, 응답 전에 현황 폴링이 401을 받게 한다. */
+async function withdrawWhilePolling() {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const server = stubServer();
+  const router = start('/onboarding', 'UNDER_REVIEW');
+  const visited: string[] = [];
+  router.subscribe((state) => visited.push(state.location.pathname));
+  await openDialog();
+  await user.type(screen.getByLabelText('비밀번호'), 'pass1234');
+  await submit();
+  await vi.advanceTimersByTimeAsync(31_000);
+  await waitFor(() => expect(server.calls).toContain('/api/auth/refresh'));
+  return { server, router, visited };
+}
+
+describe('탈퇴 요청이 처리되는 동안의 만료', () => {
+  it('성공하면 로그인 화면을 거치지 않고, 만료 알림 없이 첫 화면으로 간다', async () => {
+    const { server, router, visited } = await withdrawWhilePolling();
+
+    server.succeed();
+
+    await waitFor(() => expect(api.session.getAuth()).toBeNull());
+    expect(await screen.findByText('탈퇴가 끝났어요.')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+    expect(visited).not.toContain('/login');
+    expect(screen.queryByText(/로그인이 만료/)).not.toBeInTheDocument();
+  });
+
+  it('실패하면 미뤄 둔 만료를 그때 처리한다', async () => {
+    const { server, router } = await withdrawWhilePolling();
+
+    server.refuse();
+
+    await waitFor(() => expect(api.session.getAuth()).toBeNull());
+    expect(await screen.findByText(/로그인이 만료/)).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
   });
 });
