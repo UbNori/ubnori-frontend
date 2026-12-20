@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { RouterProvider } from 'react-router';
+import { AppRouterProvider } from '@/app/AppRouterProvider';
 import { createAppRouter } from '@/app/router';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { clearCacheOnUserChange } from '@/features/auth/clearCacheOnUserChange';
@@ -23,7 +23,7 @@ createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <RouterProvider router={createAppRouter()} />
+        <AppRouterProvider router={createAppRouter()} />
       </AuthProvider>
     </QueryClientProvider>
   </StrictMode>,

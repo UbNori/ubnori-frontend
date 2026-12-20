@@ -1,0 +1,166 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AppRouterProvider } from '@/app/AppRouterProvider';
+import { routes } from '@/app/router';
+import { api, ApiError, createQueryClient } from '@/shared/api';
+import { member } from '@/test/renderRoutes';
+import { AuthProvider } from './AuthProvider';
+
+const user = userEvent.setup();
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  api.session.clear();
+});
+
+const emptyPage = { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 };
+
+/** 화면이 부르는 조회를 흉내 낸다. */
+const serve = () =>
+  vi.spyOn(api, 'get').mockImplementation(async (path) => {
+    if (path === '/api/verifications/me') return { accountStatus: 'ACTIVE', request: null };
+    if (path === '/api/rankings/users') return { ranking: emptyPage, me: null };
+    if (path === '/api/games/me') return emptyPage;
+    return [];
+  });
+
+/**
+ * 로그인 상태가 실제로 바뀌어야 라우트 가드까지 시험되므로, 고정 상태를 쓰는 renderRoutes 대신 진짜 AuthProvider로
+ * 앱의 라우트를 그린다.
+ */
+function start(path: string, status: Parameters<typeof member>[0] = 'ACTIVE') {
+  api.session.set(member(status));
+  vi.spyOn(api, 'restoreSession').mockResolvedValue(null);
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <AuthProvider>
+        <AppRouterProvider router={router} />
+      </AuthProvider>
+    </QueryClientProvider>,
+  );
+  return router;
+}
+
+const openDialog = async () => {
+  await user.click(await screen.findByRole('button', { name: '회원 탈퇴' }));
+  return screen.getByRole('dialog', { name: '정말 탈퇴할까요?' });
+};
+
+const submit = () => user.click(screen.getByRole('button', { name: '탈퇴하기' }));
+
+describe('회원 탈퇴', () => {
+  it('회원 탈퇴를 누르면 안내와 비밀번호 칸이 있는 창이 열리고 아무것도 보내지 않는다', async () => {
+    serve();
+    const post = vi.spyOn(api, 'post').mockResolvedValue(undefined);
+    start('/me');
+
+    const dialog = await openDialog();
+
+    for (const line of [
+      '탈퇴하면 되돌릴 수 없어요.',
+      '이메일·비밀번호·닉네임과 올린 증명서 파일을 지워요.',
+      "지난 판은 상대에게 '탈퇴한 회원'으로 남고, 학교 점수와 동의·심사 기록은 남아요.",
+    ]) {
+      expect(dialog).toHaveTextContent(line);
+    }
+    const field = within(dialog).getByLabelText('비밀번호');
+    expect(field).toHaveAttribute('type', 'password');
+    expect(field).toHaveAttribute('autocomplete', 'current-password');
+    expect(field).toHaveAttribute('maxlength', '64');
+    expect(field).toHaveFocus();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('비밀번호가 비면 보내지 않고 알린다', async () => {
+    serve();
+    const post = vi.spyOn(api, 'post').mockResolvedValue(undefined);
+    start('/me');
+    await openDialog();
+
+    await submit();
+
+    expect(screen.getByLabelText('비밀번호')).toHaveAccessibleDescription(
+      '비밀번호를 입력해 주세요.',
+    );
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('성공하면 첫 화면으로 가서 알리고 로그인 상태를 지운다', async () => {
+    serve();
+    const post = vi.spyOn(api, 'post').mockResolvedValue(undefined);
+    const router = start('/me');
+    await openDialog();
+
+    await user.type(screen.getByLabelText('비밀번호'), 'pass1234');
+    await submit();
+
+    await waitFor(() => expect(api.session.getAuth()).toBeNull());
+    expect(router.state.location.pathname).toBe('/');
+    expect(await screen.findByText('탈퇴가 끝났어요.')).toBeInTheDocument();
+    expect(screen.queryByText(/로그인이 만료/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // 옵션 인자가 없어야 한다: 접근 토큰이 만료됐으면 client가 재발급하고 다시 보낸다.
+    expect(post.mock.calls).toEqual([['/api/auth/withdraw', { password: 'pass1234' }]]);
+  });
+
+  it('비밀번호가 틀리면 칸 아래에 알리고 초점을 두며 로그인은 유지한다', async () => {
+    serve();
+    vi.spyOn(api, 'post').mockRejectedValue(
+      new ApiError(400, 'WITHDRAW_PASSWORD_MISMATCH', '비밀번호가 올바르지 않습니다.'),
+    );
+    const router = start('/me');
+    await openDialog();
+
+    await user.type(screen.getByLabelText('비밀번호'), 'wrong999');
+    await submit();
+
+    const field = screen.getByLabelText('비밀번호');
+    await waitFor(() => expect(field).toHaveAccessibleDescription('비밀번호가 올바르지 않습니다.'));
+    expect(field).toHaveFocus();
+    expect(router.state.location.pathname).toBe('/me');
+    expect(api.session.getAuth()).not.toBeNull();
+  });
+
+  it('진행 중인 판이 있으면 창에 이유를 보이고, 닫았다 열면 비어 있다', async () => {
+    serve();
+    vi.spyOn(api, 'post').mockRejectedValue(
+      new ApiError(
+        409,
+        'WITHDRAW_GAME_IN_PROGRESS',
+        '진행 중인 판이 끝난 뒤에 탈퇴할 수 있습니다.',
+      ),
+    );
+    start('/me');
+    const dialog = await openDialog();
+
+    await user.type(screen.getByLabelText('비밀번호'), 'pass1234');
+    await submit();
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      '진행 중인 판이 끝난 뒤에 탈퇴할 수 있습니다.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: '취소' }));
+    const again = await openDialog();
+    expect(within(again).getByLabelText('비밀번호')).toHaveValue('');
+    expect(within(again).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('보내는 동안에는 닫히지 않고 두 번 보내지 않는다', async () => {
+    serve();
+    const post = vi.spyOn(api, 'post').mockReturnValue(new Promise<never>(() => {}));
+    start('/me');
+    await openDialog();
+
+    await user.type(screen.getByLabelText('비밀번호'), 'pass1234{Enter}{Enter}');
+    await user.click(screen.getByRole('button', { name: /탈퇴하기/ }));
+
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: '취소' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog', { name: '정말 탈퇴할까요?' })).toBeInTheDocument();
+  });
+});

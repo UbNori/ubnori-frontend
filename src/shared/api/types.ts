@@ -40,6 +40,7 @@ export type ApiErrorCode =
   | 'ACCOUNT_SUSPENDED'
   | 'VERIFICATION_REQUIRED'
   | 'INVALID_REFRESH_TOKEN'
+  | 'WITHDRAW_PASSWORD_MISMATCH'
   // 서버가 아니라 클라이언트가 만드는 코드
   | 'NETWORK_ERROR'
   | 'TIMEOUT'
