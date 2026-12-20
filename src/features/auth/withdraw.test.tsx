@@ -12,11 +12,23 @@ import { AuthProvider } from './AuthProvider';
 const user = userEvent.setup();
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   api.session.clear();
 });
 
 const emptyPage = { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 };
+
+/** 학적 인증 화면이 부르는 조회. consents가 null이면 약관 불러오기가 실패한다. */
+const serveOnboarding = (status: string, consents: boolean | null = true) =>
+  vi.spyOn(api, 'get').mockImplementation(async (path) => {
+    if (path === '/api/verifications/me') return { accountStatus: status, request: null };
+    if (path === '/api/consents/me') {
+      if (consents === null) throw new ApiError(400, 'UNKNOWN_ERROR', '서버에 문제가 생겼습니다.');
+      return { allAgreed: consents, items: [] };
+    }
+    return [];
+  });
 
 /** 화면이 부르는 조회를 흉내 낸다. */
 const serve = () =>
@@ -162,5 +174,40 @@ describe('회원 탈퇴', () => {
     expect(screen.getByRole('button', { name: '취소' })).toBeDisabled();
     await user.keyboard('{Escape}');
     expect(screen.getByRole('dialog', { name: '정말 탈퇴할까요?' })).toBeInTheDocument();
+  });
+});
+
+describe('학적 인증 화면의 회원 탈퇴', () => {
+  it.each([
+    ['약관 동의 전', 'PENDING_VERIFICATION', false, '약관에 동의해 주세요'],
+    ['약관 동의 후', 'PENDING_VERIFICATION', true, '어느 학교 대표인가요?'],
+    ['심사 중', 'UNDER_REVIEW', true, '심사 중이에요'],
+    ['반려', 'REJECTED', true, '인증이 반려되었어요'],
+    ['약관 불러오기 실패', 'PENDING_VERIFICATION', null, '서버에 문제가 생겼습니다.'],
+  ] as const)('%s 화면에도 회원 탈퇴가 하나 있다', async (_, status, consents, text) => {
+    serveOnboarding(status, consents);
+    start('/onboarding', status);
+
+    expect(await screen.findByText(text, {}, { timeout: 3000 })).toBeInTheDocument();
+
+    expect(screen.getAllByRole('button', { name: '회원 탈퇴' })).toHaveLength(1);
+  });
+
+  it('심사 중 화면에서 탈퇴하면 첫 화면으로 가고 현황을 더 묻지 않는다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const get = serveOnboarding('UNDER_REVIEW');
+    vi.spyOn(api, 'post').mockResolvedValue(undefined);
+    const router = start('/onboarding', 'UNDER_REVIEW');
+    const asked = () => get.mock.calls.filter(([p]) => p === '/api/verifications/me').length;
+    await openDialog();
+
+    await user.type(screen.getByLabelText('비밀번호'), 'pass1234');
+    await submit();
+
+    await waitFor(() => expect(api.session.getAuth()).toBeNull());
+    expect(router.state.location.pathname).toBe('/');
+    const before = asked();
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(asked()).toBe(before);
   });
 });

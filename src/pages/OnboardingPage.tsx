@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '@/features/auth/authContext';
+import { WithdrawButton } from '@/features/auth/WithdrawButton';
 import { useConsents } from '@/features/consent/api';
 import { ConsentStep } from '@/features/consent/ConsentStep';
 import { OnboardingFlow } from '@/features/onboarding/OnboardingFlow';
@@ -14,18 +15,29 @@ import { Button, JacketHeader, LoadingScreen } from '@/shared/ui';
  * - 인증 전: 약관 동의 → 학교·학적 상태 → 증명서 올리기·신청
  * - 심사 중: 심사 현황(결과가 나오면 스스로 넘어간다. 승인되면 라우트 가드가 로비로 보낸다)
  * - 반려: 사유 안내 → 다시 신청(위 신청 단계를 처음부터)
+ *
+ * 어느 단계에서든 아래에서 탈퇴할 수 있다.
  */
 export function OnboardingPage() {
   const { auth } = useAuth();
   const [reapplying, setReapplying] = useState(false);
 
+  let screen = <ApplyGate />;
   if (auth?.accountStatus === 'UNDER_REVIEW') {
-    return <ReviewPendingScreen />;
+    screen = <ReviewPendingScreen />;
+  } else if (auth?.accountStatus === 'REJECTED' && !reapplying) {
+    screen = <RejectedScreen onReapply={() => setReapplying(true)} />;
   }
-  if (auth?.accountStatus === 'REJECTED' && !reapplying) {
-    return <RejectedScreen onReapply={() => setReapplying(true)} />;
-  }
-  return <ApplyGate />;
+
+  return (
+    <>
+      {screen}
+      {/* 단계가 바뀌어도 열어 둔 창이 남도록 화면 밖에 한 번만 둔다. */}
+      <div className="ub-page ub-page--narrow onb-withdraw">
+        <WithdrawButton />
+      </div>
+    </>
+  );
 }
 
 /** 신청 단계. 필수 약관에 모두 동의해야 증명서를 받는 단계로 들어간다. */
