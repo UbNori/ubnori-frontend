@@ -34,6 +34,12 @@
   outline-offset: 2px;
 }
 
+/* 칸을 건너는 말. 시간은 `useMoveReplay`의 `STEP_MS`와 같다. 지나가는 길의 말을 누를 수 있게 클릭은 통과시킨다. */
+.ub-piece--moving {
+  transition: transform 0.18s ease-in-out;
+  pointer-events: none;
+}
+
 .ub-piece__letter {
   font-family: var(--font-display);
   font-size: 22px;

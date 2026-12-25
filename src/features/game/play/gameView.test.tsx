@@ -7,6 +7,7 @@ import type { SchoolLook } from '@/features/university/api';
 import type { PieceInfo, TurnInfo, YutResult } from '../protocol';
 import type { RecordState } from '../record/recordApi';
 import { initialGameState, type GameState } from '../reducer';
+import { STEP_MS } from '../board/useMoveReplay';
 import { GameView } from './GameView';
 
 const hanul: SchoolLook = {
@@ -502,5 +503,143 @@ describe('GameView: 이모티콘', () => {
     view(state({ mySeat: null, currentSeat: null, emotes: [sent('NICE'), sent('GG')] }));
 
     expect(document.querySelector('.ub-emote')).toBeNull();
+  });
+});
+
+describe('GameView: 이동 연출', () => {
+  const moved = (
+    seq: number,
+    seat: number,
+    pieceIds: number[],
+    from: number,
+    path: number[],
+  ): GameState['lastAction'] => ({
+    seq,
+    auto: false,
+    events: [
+      {
+        type: 'MOVED',
+        seat,
+        step: {
+          pieceIds,
+          result: 'GAE',
+          from,
+          path,
+          to: path.at(-1) ?? null,
+          finished: false,
+          returnedToWaiting: false,
+          stackedWith: [],
+        },
+        turn: turn(1),
+      },
+    ],
+  });
+  const tick = () => act(() => vi.advanceTimersByTime(STEP_MS));
+  const movingPiece = () => screen.queryByRole('img', { name: /이동 중/ });
+  const sides = (...mine: PieceInfo[]): PieceInfo[][] => [
+    start().map((piece) => mine.find((p) => p.id === piece.id) ?? piece),
+    start(),
+  ];
+
+  it('이동이 오면 같은 말 요소가 칸을 따라가고 도착하면 제자리 말이 된다', () => {
+    const { update } = view(state({ sides: sides(on(0, 3)) }));
+
+    update(state({ seq: 6, sides: sides(on(0, 5)), lastAction: moved(6, 0, [0], 3, [4, 5]) }));
+
+    const piece = movingPiece();
+    expect(piece).not.toBeNull();
+    const seen = [piece!.style.transform];
+    tick();
+    expect(movingPiece()).toBe(piece);
+    seen.push(piece!.style.transform);
+    tick();
+    expect(movingPiece()).toBe(piece);
+    seen.push(piece!.style.transform);
+    expect(new Set(seen).size).toBe(3);
+    tick();
+    expect(movingPiece()).toBeNull();
+    expect(screen.getByRole('img', { name: /^내 말 1개/ })).toBeInTheDocument();
+  });
+
+  it('움직이는 동안 다른 말은 눌리고, 움직인 말은 도착한 뒤에 눌린다', () => {
+    const { update } = view(state({ sides: sides(on(0, 3), on(1, 11)) }));
+    const pickable = () => screen.queryAllByRole('button', { name: /눌러서 움직이기/ });
+
+    update(
+      state({
+        seq: 6,
+        turn: turn(0, ['DO', 'GAE']),
+        sides: sides(on(0, 5), on(1, 11)),
+        lastAction: moved(6, 0, [0], 3, [4, 5]),
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^도/ }));
+
+    // 서 있는 말(node 11)과 대기석만 눌린다.
+    expect(movingPiece()).not.toBeNull();
+    const during = pickable().length;
+    tick();
+    tick();
+    tick();
+    expect(movingPiece()).toBeNull();
+    expect(pickable()).toHaveLength(during + 1);
+  });
+
+  it('잡힌 내 말이 아직 보이는 동안에는 눌리지 않는다', () => {
+    const before = [sides(on(0, 7), on(1, 11))[0], sides(on(0, 4))[0]];
+    const after = [sides(on(1, 11))[0], sides(on(0, 7))[0]];
+    const { update } = view(state({ currentSeat: 1, sides: before }));
+
+    update(
+      state({
+        seq: 6,
+        turn: turn(0, ['DO']),
+        sides: after,
+        lastAction: moved(6, 1, [0], 4, [5, 6, 7]),
+      }),
+    );
+
+    expect(movingPiece()).not.toBeNull();
+    const buttons = screen.getAllByRole('button', { name: /눌러서 움직이기/ });
+    // 서 있는 내 말(node 11)만 눌린다. 아직 7에 보이는 잡힌 말은 눌리지 않는다.
+    expect(buttons).toHaveLength(1);
+    expect(screen.getByRole('img', { name: /^내 말 1개/ })).toBeInTheDocument();
+  });
+
+  // 잡혔거나 빽도로 돌아오는 말이 가장 작은 대기 번호라도, 대기석에 보이는 말로 새 말을 올릴 수 있어야 한다.
+  it('잡힌 말이 돌아오는 동안에도 새 말을 올릴 수 있다', () => {
+    const before = [sides(on(0, 7), on(1, 11))[0], sides(on(0, 4))[0]];
+    const after = [sides(on(1, 11))[0], sides(on(0, 7))[0]];
+    const { update, onMove } = view(state({ currentSeat: 1, sides: before }));
+
+    update(
+      state({
+        seq: 6,
+        turn: turn(0, ['DO']),
+        sides: after,
+        lastAction: moved(6, 1, [0], 4, [5, 6, 7]),
+      }),
+    );
+
+    expect(movingPiece()).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /새 말 올리기/ }));
+    expect(onMove).toHaveBeenCalledWith('DO', 0);
+  });
+
+  it('빽도로 말이 돌아가는 동안에도 새 말을 올릴 수 있다', () => {
+    const { update, onMove } = view(state({ sides: sides(on(0, 1), on(1, 11)) }));
+
+    update(
+      state({
+        seq: 6,
+        turn: turn(0, ['DO']),
+        sides: sides(on(1, 11)),
+        lastAction: moved(6, 0, [0], 1, [0]),
+      }),
+    );
+
+    expect(movingPiece()).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /새 말 올리기/ }));
+    expect(onMove).toHaveBeenCalledWith('DO', 0);
   });
 });
