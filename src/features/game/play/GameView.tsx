@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SchoolLook } from '@/features/university/api';
 import { BoardView } from '../board/BoardView';
+import { settledPieceIds, useMoveReplay } from '../board/useMoveReplay';
 import type { EmoteCode, YutResult } from '../protocol';
 import type { RecordState } from '../record/recordApi';
 import type { SchoolStanding } from '../record/schoolStanding';
@@ -90,9 +91,15 @@ export function GameView({
       ? { secondsLeft: graceSeconds }
       : null;
 
+  // 판은 이동 연출만큼 뒤에 따라온다. 누를 수 있는 말은 보이는 자리가 서버 자리와 같은 것뿐이다.
+  const replay = useMoveReplay(game.sides, game.seq, game.lastAction);
+  const pickableIds =
+    mySeat === null
+      ? []
+      : settledPieceIds(replay.sides[mySeat] ?? [], game.sides[mySeat] ?? [], candidates);
   const pick =
-    selected !== null && candidates.length > 0
-      ? { pieceIds: new Set(candidates), onPick: (pieceId: number) => onMove(selected, pieceId) }
+    selected !== null && pickableIds.length > 0
+      ? { pieceIds: new Set(pickableIds), onPick: (pieceId: number) => onMove(selected, pieceId) }
       : undefined;
 
   return (
@@ -110,7 +117,13 @@ export function GameView({
       {game.phase !== 'over' && opponentSeat !== null && (
         <EmoteBubble entry={game.emotes[opponentSeat] ?? null} mine={false} />
       )}
-      <BoardView sides={game.sides} mySeat={mySeat} looks={looks} pick={pick} />
+      <BoardView
+        sides={replay.sides}
+        moving={replay.moving}
+        mySeat={mySeat}
+        looks={looks}
+        pick={pick}
+      />
       {game.phase !== 'over' && mySeat !== null && (
         <EmoteBubble entry={game.emotes[mySeat] ?? null} mine />
       )}

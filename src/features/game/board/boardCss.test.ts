@@ -67,4 +67,11 @@ describe('말판 CSS의 약속', () => {
       css.indexOf('.ub-piece--mine .ub-piece__ring {'),
     );
   });
+
+  it('움직이는 말은 부드럽게 옮기고 클릭을 가로채지 않는다', () => {
+    const moving = rule('.ub-piece--moving');
+
+    expect(moving).toContain('transition: transform');
+    expect(moving).toContain('pointer-events: none');
+  });
 });

@@ -4,6 +4,7 @@ import { BOARD_SIZE, describeNode, LINKS, NODES, nodeAt, type NodeKind } from '.
 import { PieceMarker } from './PieceMarker';
 import { PieceTray } from './PieceTray';
 import { layoutSide } from './stacks';
+import type { MovingPiece } from './useMoveReplay';
 import './board.css';
 
 /** 학교 정보가 아직 없을 때(내 학교를 모를 때 등)의 모양: 남색 와펜. */
@@ -34,13 +35,15 @@ interface BoardViewProps {
    * 눌리고 `onPick`에 그 번호를 준다. 상대 말은 눌리지 않는다.
    */
   pick?: { pieceIds: ReadonlySet<number>; onPick(pieceId: number): void };
+  /** 칸을 건너는 중인 말. `sides`에서는 빠져 있다. 누를 수 없다. */
+  moving?: MovingPiece | null;
 }
 
 /**
  * 윷판. 서버가 준 말 상태를 그리기만 한다(잡기·업기는 서버가 이미 칸 번호에 반영해 보낸다).
  * 위에 상대 대기석, 가운데 판, 아래에 내 대기석.
  */
-export function BoardView({ sides, mySeat, looks, pick }: BoardViewProps) {
+export function BoardView({ sides, mySeat, looks, pick, moving }: BoardViewProps) {
   const seats = sides.map((_, seat) => seat);
   // 상대 쪽을 먼저(위에) 놓는다. 대기석 순서도 이 순서를 따른다.
   const ordered = [
@@ -49,6 +52,7 @@ export function BoardView({ sides, mySeat, looks, pick }: BoardViewProps) {
   ];
   const layouts = new Map(ordered.map((seat) => [seat, layoutSide(sides[seat])]));
   const lookOf = (seat: number) => looks[seat] ?? NEUTRAL_LOOK;
+  const movingNode = moving ? nodeAt(moving.node) : null;
 
   const trays = (wantMine: boolean) =>
     ordered
@@ -138,6 +142,19 @@ export function BoardView({ sides, mySeat, looks, pick }: BoardViewProps) {
               />,
             ];
           }),
+        )}
+        {/* 맨 뒤에 그려 다른 말 위를 지나간다. key가 이동 한 번 동안 같아서 칸 사이가 이어진다. */}
+        {moving && movingNode && (
+          <PieceMarker
+            key={moving.key}
+            x={movingNode.x}
+            y={movingNode.y}
+            count={moving.pieceIds.length}
+            look={lookOf(moving.seat)}
+            mine={moving.seat === mySeat}
+            label={`${moving.seat === mySeat ? '내 말' : '상대 말'} ${moving.pieceIds.length}개, 이동 중`}
+            moving
+          />
         )}
       </svg>
       {trays(true)}

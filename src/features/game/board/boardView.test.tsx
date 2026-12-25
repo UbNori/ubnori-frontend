@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SchoolLook } from '@/features/university/api';
 import type { PieceInfo } from '../protocol';
 import { BoardView } from './BoardView';
-import { LINKS } from './nodes';
+import { LINKS, NODES } from './nodes';
 
 const hanul: SchoolLook = {
   name: '한울대학교',
@@ -190,5 +190,25 @@ describe('BoardView', () => {
 
       expect(screen.queryAllByRole('button')).toHaveLength(0);
     });
+  });
+});
+
+describe('BoardView: 움직이는 말', () => {
+  it('움직이는 말은 칸 자리에 transform으로 놓고 누를 수 없다', () => {
+    board({
+      moving: { key: 'moving-6', seat: 0, pieceIds: [0, 1], node: 7 },
+      pick: { pieceIds: new Set([0]), onPick: vi.fn() },
+    });
+
+    const piece = screen.getByRole('img', { name: '내 말 2개, 이동 중' });
+    expect(piece).toHaveClass('ub-piece--moving');
+    expect(piece.style.transform).toBe(`translate(${NODES[7].x}px, ${NODES[7].y}px)`);
+    expect(piece).toHaveTextContent('2');
+  });
+
+  it('참먹이 위의 움직이는 말도 그린다', () => {
+    board({ moving: { key: 'moving-6', seat: 1, pieceIds: [2], node: 0 } });
+
+    expect(screen.getByRole('img', { name: '상대 말 1개, 이동 중' })).toBeInTheDocument();
   });
 });
