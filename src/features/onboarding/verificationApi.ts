@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, type AccountStatus } from '@/shared/api';
+import { api } from '@/shared/api';
 import type { AcademicStatus } from './academicStatus';
-import { verificationKey } from './statusApi';
+import { verificationKey, type MyVerification } from './statusApi';
 
 export interface UploadUrl {
   uploadUrl: string;
@@ -20,10 +20,6 @@ export function requestUploadUrl(contentType: string, sizeBytes: number, signal?
   );
 }
 
-export interface VerificationStatus {
-  accountStatus: AccountStatus;
-}
-
 export interface ApplyRequest {
   universityId: number;
   academicStatus: AcademicStatus;
@@ -37,8 +33,7 @@ export interface ApplyRequest {
 export function useApplyVerification() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (request: ApplyRequest) =>
-      api.post<VerificationStatus>('/api/verifications', request),
+    mutationFn: (request: ApplyRequest) => api.post<MyVerification>('/api/verifications', request),
     onSuccess: ({ accountStatus }) => {
       const auth = api.session.getAuth();
       if (auth) {

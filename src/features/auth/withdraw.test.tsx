@@ -23,7 +23,8 @@ const emptyPage = { items: [], page: 0, size: 10, totalElements: 0, totalPages: 
 /** 학적 인증 화면이 부르는 조회. consents가 null이면 약관 불러오기가 실패한다. */
 const serveOnboarding = (status: string, consents: boolean | null = true) =>
   vi.spyOn(api, 'get').mockImplementation(async (path) => {
-    if (path === '/api/verifications/me') return { accountStatus: status, request: null };
+    if (path === '/api/verifications/me')
+      return { accountStatus: status, current: null, request: null };
     if (path === '/api/consents/me') {
       if (consents === null) throw new ApiError(400, 'UNKNOWN_ERROR', '서버에 문제가 생겼습니다.');
       return { allAgreed: consents, items: [] };
@@ -34,7 +35,8 @@ const serveOnboarding = (status: string, consents: boolean | null = true) =>
 /** 화면이 부르는 조회를 흉내 낸다. */
 const serve = () =>
   vi.spyOn(api, 'get').mockImplementation(async (path) => {
-    if (path === '/api/verifications/me') return { accountStatus: 'ACTIVE', request: null };
+    if (path === '/api/verifications/me')
+      return { accountStatus: 'ACTIVE', current: null, request: null };
     if (path === '/api/rankings/users') return { ranking: emptyPage, me: null };
     if (path === '/api/games/me') return emptyPage;
     return [];
@@ -240,7 +242,7 @@ function stubServer() {
     if (path === '/api/verifications/me') {
       return committed
         ? fail(401, 'UNAUTHORIZED')
-        : ok({ accountStatus: 'UNDER_REVIEW', request: null });
+        : ok({ accountStatus: 'UNDER_REVIEW', current: null, request: null });
     }
     return ok([]);
   });

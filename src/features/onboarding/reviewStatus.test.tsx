@@ -18,6 +18,7 @@ afterEach(() => {
 
 const request = (over: Partial<NonNullable<MyVerification['request']>> = {}) => ({
   id: 5,
+  type: 'INITIAL' as const,
   status: 'SUBMITTED' as const,
   universityId: 1,
   universityName: '샘플대학교 한울',
@@ -46,7 +47,7 @@ function mockServer(me: MyVerification | ApiError, schools: University[] | ApiEr
 
 describe('심사 중 화면', () => {
   it('신청 내용과 예상 소요 시간, 규칙 링크를 보여 준다', async () => {
-    mockServer({ accountStatus: 'UNDER_REVIEW', request: request() });
+    mockServer({ accountStatus: 'UNDER_REVIEW', current: null, request: request() });
     renderRoutes('/onboarding', { auth: member('UNDER_REVIEW') });
 
     expect(
@@ -64,7 +65,7 @@ describe('심사 중 화면', () => {
   });
 
   it('머리에 제목과 4단계 중 4단계가 있고, 홈 링크는 하나다', async () => {
-    mockServer({ accountStatus: 'UNDER_REVIEW', request: request() });
+    mockServer({ accountStatus: 'UNDER_REVIEW', current: null, request: request() });
     renderRoutes('/onboarding', { auth: member('UNDER_REVIEW') });
     const title = await screen.findByRole('heading', { level: 1, name: '심사 중이에요' });
     const banner = screen.getByRole('banner');
@@ -75,7 +76,7 @@ describe('심사 중 화면', () => {
   });
 
   it('결과 확인하기를 누르면 현황을 다시 받아 온다', async () => {
-    const get = mockServer({ accountStatus: 'UNDER_REVIEW', request: request() });
+    const get = mockServer({ accountStatus: 'UNDER_REVIEW', current: null, request: request() });
     renderRoutes('/onboarding', { auth: member('UNDER_REVIEW') });
     await screen.findByRole('heading', { name: '심사 중이에요' });
     get.mockClear();
@@ -90,7 +91,7 @@ describe('심사 중 화면', () => {
   it('결과를 기다리는 동안 30초마다 현황을 다시 확인한다', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      const get = mockServer({ accountStatus: 'UNDER_REVIEW', request: request() });
+      const get = mockServer({ accountStatus: 'UNDER_REVIEW', current: null, request: request() });
       renderRoutes('/onboarding', { auth: member('UNDER_REVIEW') });
       await screen.findByRole('heading', { name: '심사 중이에요' });
       const asked = () =>
@@ -119,7 +120,11 @@ describe('심사 중 화면', () => {
   });
 
   it('서버의 계정 상태가 달라졌으면(심사가 끝났으면) 로그인 상태를 서버 기준으로 맞춘다', async () => {
-    mockServer({ accountStatus: 'ACTIVE', request: request({ status: 'APPROVED' }) });
+    mockServer({
+      accountStatus: 'ACTIVE',
+      current: null,
+      request: request({ status: 'APPROVED' }),
+    });
     api.session.set(member('UNDER_REVIEW'));
     renderRoutes('/onboarding', { auth: member('UNDER_REVIEW') });
 
@@ -127,7 +132,11 @@ describe('심사 중 화면', () => {
   });
 
   it('승인되면 학적 인증 화면에서 로비로 저절로 넘어간다', async () => {
-    mockServer({ accountStatus: 'ACTIVE', request: request({ status: 'APPROVED' }) });
+    mockServer({
+      accountStatus: 'ACTIVE',
+      current: null,
+      request: request({ status: 'APPROVED' }),
+    });
     // 처음 부를 때만 "심사 중"으로 복구한다. 로비가 연결하려고 다시 불러도 이미 바뀐 상태를 되돌리지 않는다.
     vi.spyOn(api, 'restoreSession').mockImplementation(async () => {
       const auth = api.session.getAuth() ?? member('UNDER_REVIEW');
@@ -151,6 +160,7 @@ describe('심사 중 화면', () => {
 describe('반려 화면', () => {
   const rejected = (reason: RejectReason, memo: string | null = null): MyVerification => ({
     accountStatus: 'REJECTED' as AccountStatus,
+    current: null,
     request: request({ status: 'REJECTED', rejectReason: reason, rejectMemo: memo }),
   });
 
@@ -234,7 +244,7 @@ describe('반려 화면', () => {
 
 describe('신청 전 회원', () => {
   it('현황을 묻지 않고 바로 약관·학교 선택 단계로 간다', async () => {
-    const get = mockServer({ accountStatus: 'PENDING_VERIFICATION', request: null });
+    const get = mockServer({ accountStatus: 'PENDING_VERIFICATION', current: null, request: null });
     renderRoutes('/onboarding', { auth: member('PENDING_VERIFICATION') });
 
     expect(
@@ -258,7 +268,7 @@ describe('신청한 학교의 색', () => {
       label: '심사 중',
       status: 'UNDER_REVIEW' as const,
       title: '심사 중이에요',
-      me: { accountStatus: 'UNDER_REVIEW', request: request() } as MyVerification,
+      me: { accountStatus: 'UNDER_REVIEW', current: null, request: request() } as MyVerification,
     },
     {
       label: '반려',
@@ -310,7 +320,7 @@ describe('신청한 학교의 색', () => {
   });
 
   it('신청 기록이 없으면 학교를 찾지 않는다', async () => {
-    const get = mockServer({ accountStatus: 'UNDER_REVIEW', request: null });
+    const get = mockServer({ accountStatus: 'UNDER_REVIEW', current: null, request: null });
     renderRoutes('/onboarding', { auth: member('UNDER_REVIEW') });
 
     await screen.findByRole('heading', { level: 1, name: '심사 중이에요' });
@@ -319,7 +329,7 @@ describe('신청한 학교의 색', () => {
   });
   describe('심사 중 화면의 와펜과 문구', () => {
     const openReview = (schools: University[]) => {
-      mockServer({ accountStatus: 'UNDER_REVIEW', request: request() }, schools);
+      mockServer({ accountStatus: 'UNDER_REVIEW', current: null, request: request() }, schools);
       renderRoutes('/onboarding', { auth: member('UNDER_REVIEW') });
     };
 

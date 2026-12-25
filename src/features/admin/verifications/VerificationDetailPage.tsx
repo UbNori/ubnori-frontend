@@ -11,7 +11,7 @@ import { accountStatusLabel } from '../accountStatusLabel';
 import { detailKey, useVerificationDetail } from './api';
 import { DocumentViewer } from './DocumentViewer';
 import { DuplicateWarning } from './DuplicateWarning';
-import { rejectReasonLabel, statusLabel } from './labels';
+import { rejectReasonLabel, statusLabel, typeLabel } from './labels';
 import { ReviewActions } from './ReviewActions';
 import './admin.css';
 
@@ -48,6 +48,14 @@ export function VerificationDetailPage() {
   const status = academicStatusOptions.find((o) => o.value === data.academicStatus)?.label;
   const doc = data.documents[Math.min(selected, data.documents.length - 1)];
   const pending = data.status === 'SUBMITTED';
+  const change = data.type === 'STATUS_CHANGE';
+  // 처리가 끝난 신청의 '지금 상태'는 이미 바뀐 값이라, 바뀌는 모습은 대기 중일 때만 보여 준다.
+  const from =
+    change && pending
+      ? academicStatusOptions.find((o) => o.value === data.applicant.academicStatus)?.label
+      : undefined;
+  // 최초 인증은 심사 중인 계정, 변경은 이용 중인 계정의 신청만 처리할 수 있다.
+  const reviewable = data.applicant.accountStatus === (change ? 'ACTIVE' : 'UNDER_REVIEW');
 
   return (
     <main className="ub-page">
@@ -68,6 +76,10 @@ export function VerificationDetailPage() {
               </dd>
             </div>
             <div>
+              <dt>신청 종류</dt>
+              <dd>{typeLabel[data.type]}</dd>
+            </div>
+            <div>
               <dt>신청자</dt>
               <dd>{data.applicant.nickname}</dd>
             </div>
@@ -85,7 +97,7 @@ export function VerificationDetailPage() {
             </div>
             <div>
               <dt>학적 상태</dt>
-              <dd>{status}</dd>
+              <dd>{from ? `${from} → ${status}` : status}</dd>
             </div>
             <div>
               <dt>신청한 때</dt>
@@ -93,10 +105,10 @@ export function VerificationDetailPage() {
             </div>
           </dl>
 
-          {pending && data.applicant.accountStatus !== 'UNDER_REVIEW' && (
+          {pending && !reviewable && (
             <p role="note" className="adm-dup adm-dup--danger">
-              신청자의 계정이 심사 중 상태가 아니에요(예: 정지). 이 신청은 승인·반려할 수 없을 수
-              있어요.
+              신청자의 계정이 {accountStatusLabel[change ? 'ACTIVE' : 'UNDER_REVIEW']} 상태가
+              아니에요(예: 정지). 이 신청은 승인·반려할 수 없을 수 있어요.
             </p>
           )}
 

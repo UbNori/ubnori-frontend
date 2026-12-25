@@ -2,12 +2,13 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import type { AccountStatus } from '@/shared/api';
 import { api } from '@/shared/api';
 import type { AcademicStatus } from '@/features/onboarding/academicStatus';
-import type { RejectReason } from '@/features/onboarding/statusApi';
+import type { VerificationType, RejectReason } from '@/features/onboarding/statusApi';
 
 export type ReviewStatus = 'SUBMITTED' | 'APPROVED' | 'REJECTED';
 
 export interface VerificationSummary {
   id: number;
+  type: VerificationType;
   status: ReviewStatus;
   academicStatus: AcademicStatus;
   universityId: number;
@@ -49,10 +50,18 @@ export interface VerificationDocument {
 
 export interface VerificationDetail {
   id: number;
+  type: VerificationType;
   status: ReviewStatus;
   academicStatus: AcademicStatus;
   university: { id: number; name: string };
-  applicant: { id: number; nickname: string; email: string; accountStatus: AccountStatus };
+  applicant: {
+    id: number;
+    nickname: string;
+    email: string;
+    accountStatus: AccountStatus;
+    /** 지금 확정된 학적 상태. 인증 전이면 null. */
+    academicStatus: AcademicStatus | null;
+  };
   submittedAt: string;
   reviewedAt: string | null;
   /** 심사한 관리자 닉네임. */

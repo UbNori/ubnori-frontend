@@ -1,3 +1,4 @@
+import type { VerificationType } from '@/features/onboarding/statusApi';
 import type { RejectReason } from '@/features/onboarding/statusApi';
 import type { ReviewStatus } from './api';
 
@@ -5,6 +6,12 @@ export const statusLabel: Record<ReviewStatus, string> = {
   SUBMITTED: '심사 대기',
   APPROVED: '승인',
   REJECTED: '반려',
+};
+
+/** 신청 종류: 첫 학적 인증인지, 학적 상태 변경인지. */
+export const typeLabel: Record<VerificationType, string> = {
+  INITIAL: '최초',
+  STATUS_CHANGE: '변경',
 };
 
 /** 목록 탭의 순서. */

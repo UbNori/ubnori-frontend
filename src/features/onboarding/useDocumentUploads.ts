@@ -144,3 +144,17 @@ export function useDocumentUploads() {
 
   return { items, addFiles, retry, remove };
 }
+
+/** 올린 파일로 신청할 수 있는지, 아직 아니면 무엇을 해야 하는지. */
+export function uploadState(items: UploadItem[]): { ready: boolean; hint: string | null } {
+  if (items.length === 0) {
+    return { ready: false, hint: '증명서를 한 개 이상 올리면 신청할 수 있어요.' };
+  }
+  if (items.some((i) => i.status === 'uploading')) {
+    return { ready: false, hint: '파일을 올리는 중이에요. 끝나면 신청할 수 있어요.' };
+  }
+  if (items.some((i) => i.status === 'error')) {
+    return { ready: false, hint: '올리지 못한 파일을 다시 시도하거나 삭제해 주세요.' };
+  }
+  return { ready: true, hint: null };
+}

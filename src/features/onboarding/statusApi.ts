@@ -12,8 +12,19 @@ export type RejectReason =
   | 'SUSPECTED_FORGERY'
   | 'OTHER';
 
+/** 최초 인증인지, 인증을 마친 회원의 학적 상태 변경인지. */
+export type VerificationType = 'INITIAL' | 'STATUS_CHANGE';
+
+/** 지금 확정된 학교와 학적 상태. 심사 중인 변경 신청의 값이 아니다. */
+export interface CurrentSchool {
+  universityId: number;
+  universityName: string;
+  academicStatus: AcademicStatus;
+}
+
 export interface VerificationRequestInfo {
   id: number;
+  type: VerificationType;
   status: 'SUBMITTED' | 'APPROVED' | 'REJECTED';
   universityId: number;
   universityName: string;
@@ -28,6 +39,8 @@ export interface VerificationRequestInfo {
 
 export interface MyVerification {
   accountStatus: AccountStatus;
+  /** 아직 인증을 마치지 않았거나 학교가 없는 계정은 null. */
+  current: CurrentSchool | null;
   /** 가장 최근 신청. 한 번도 신청하지 않았으면 null. */
   request: VerificationRequestInfo | null;
 }

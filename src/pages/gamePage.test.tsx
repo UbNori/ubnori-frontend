@@ -83,7 +83,9 @@ function mount(path = `/game/${GAME_ID}`, { strict = false } = {}) {
 
 beforeEach(() => {
   vi.spyOn(api, 'get').mockImplementation(async (path) =>
-    path === '/api/verifications/me' ? { accountStatus: 'ACTIVE', request: null } : [],
+    path === '/api/verifications/me'
+      ? { accountStatus: 'ACTIVE', current: null, request: null }
+      : [],
   );
 });
 afterEach(() => {
@@ -256,7 +258,9 @@ describe('GamePage', () => {
         if (path === `/api/games/${GAME_ID}`) {
           return new Promise((resolve) => (respond = resolve));
         }
-        return path === '/api/verifications/me' ? { accountStatus: 'ACTIVE', request: null } : [];
+        return path === '/api/verifications/me'
+          ? { accountStatus: 'ACTIVE', current: null, request: null }
+          : [];
       });
       gameStore.setState({ game: over(), connection: 'connected' });
 
@@ -323,7 +327,9 @@ describe('GamePage', () => {
           if (path === '/api/rankings/universities') {
             return rankings();
           }
-          return path === '/api/verifications/me' ? { accountStatus: 'ACTIVE', request: null } : [];
+          return path === '/api/verifications/me'
+            ? { accountStatus: 'ACTIVE', current: null, request: null }
+            : [];
         });
       const rankingCalls = () =>
         vi.mocked(api.get).mock.calls.filter(([path]) => path === '/api/rankings/universities');
@@ -393,7 +399,9 @@ describe('GamePage', () => {
         if (path === `/api/games/${GAME_ID}`) {
           throw new ApiError(403, 'FORBIDDEN', '권한이 없어요.');
         }
-        return path === '/api/verifications/me' ? { accountStatus: 'ACTIVE', request: null } : [];
+        return path === '/api/verifications/me'
+          ? { accountStatus: 'ACTIVE', current: null, request: null }
+          : [];
       });
       gameStore.setState({ game: over(), connection: 'connected' });
 

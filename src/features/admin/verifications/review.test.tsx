@@ -22,6 +22,7 @@ afterEach(() => {
 
 const summary = (over: Partial<VerificationSummary> = {}): VerificationSummary => ({
   id: 1,
+  type: 'INITIAL',
   status: 'SUBMITTED',
   academicStatus: 'ENROLLED',
   universityId: 1,
@@ -55,10 +56,17 @@ const doc = (over: Partial<VerificationDocument> = {}): VerificationDocument => 
 
 const detail = (over: Partial<VerificationDetail> = {}): VerificationDetail => ({
   id: 7,
+  type: 'INITIAL',
   status: 'SUBMITTED',
   academicStatus: 'ON_LEAVE',
   university: { id: 1, name: '샘플대학교 한울' },
-  applicant: { id: 10, nickname: '윷꾼', email: 'yut@example.com', accountStatus: 'UNDER_REVIEW' },
+  applicant: {
+    id: 10,
+    nickname: '윷꾼',
+    email: 'yut@example.com',
+    accountStatus: 'UNDER_REVIEW',
+    academicStatus: null,
+  },
   submittedAt: '2026-11-07T03:00:00Z',
   reviewedAt: null,
   reviewedBy: null,
@@ -260,7 +268,13 @@ describe('인증 신청 상세', () => {
     mockServer({
       detail: () =>
         detail({
-          applicant: { id: 10, nickname: '윷꾼', email: 'a@b.c', accountStatus: 'SUSPENDED' },
+          applicant: {
+            id: 10,
+            nickname: '윷꾼',
+            email: 'a@b.c',
+            accountStatus: 'SUSPENDED',
+            academicStatus: null,
+          },
         }),
     });
     renderRoutes('/admin/verifications/7', admin);
@@ -719,5 +733,90 @@ describe('관리자 상세의 자체 클래스', () => {
     expect(result).toHaveClass('adm-result');
     expect(screen.getByText(/설명: 직인이 없습니다/)).toHaveClass('adm-memo');
     expect(usesOnboardingClass()).toBe(false);
+  });
+});
+
+describe('학적 상태 변경 신청', () => {
+  /** 재학 중인 회원이 휴학으로 바꾸겠다고 올린 신청. */
+  const change = (
+    over: Partial<VerificationDetail> = {},
+    accountStatus: 'ACTIVE' | 'SUSPENDED' = 'ACTIVE',
+  ) =>
+    detail({
+      type: 'STATUS_CHANGE',
+      academicStatus: 'ON_LEAVE',
+      applicant: {
+        id: 10,
+        nickname: '윷꾼',
+        email: 'yut@example.com',
+        accountStatus,
+        academicStatus: 'ENROLLED',
+      },
+      ...over,
+    });
+  const openDetail = async (data: VerificationDetail) => {
+    mockServer({ detail: () => data });
+    renderRoutes('/admin/verifications/7', admin);
+    await screen.findByRole('heading', { level: 1, name: '인증 신청 #7' });
+  };
+  const value = (term: string) => screen.getByText(term, { selector: 'dt' }).nextElementSibling;
+
+  it('목록은 최초와 변경을 구분한다', async () => {
+    mockServer({
+      list: () =>
+        page([
+          summary({ id: 1, applicantNickname: '첫신청' }),
+          summary({ id: 2, applicantNickname: '바꾼이', type: 'STATUS_CHANGE' }),
+        ]),
+    });
+    renderRoutes('/admin/verifications', admin);
+
+    expect(await screen.findByRole('link', { name: /첫신청/ })).toHaveTextContent('최초');
+    expect(screen.getByRole('link', { name: /바꾼이/ })).toHaveTextContent('변경');
+  });
+
+  it('대기 중인 변경 신청의 상세는 신청 종류와 재학 → 휴학을 보인다', async () => {
+    await openDetail(change());
+
+    expect(value('신청 종류')).toHaveTextContent('변경');
+    expect(value('학적 상태')).toHaveTextContent('재학 → 휴학');
+  });
+
+  it('처리가 끝난 변경 신청은 화살표 없이 신청한 상태만 보인다', async () => {
+    await openDetail(
+      change({
+        status: 'APPROVED',
+        reviewedAt: '2026-11-08T03:00:00Z',
+        reviewedBy: '관리자',
+      }),
+    );
+
+    expect(value('학적 상태')).toHaveTextContent(/^휴학$/);
+  });
+
+  it('ACTIVE인 회원의 변경 신청에는 경고가 없다', async () => {
+    await openDetail(change());
+
+    expect(screen.queryByText(/승인·반려할 수 없을 수 있어요/)).toBeNull();
+  });
+
+  it('정지된 회원의 변경 신청은 경고한다', async () => {
+    await openDetail(change({}, 'SUSPENDED'));
+
+    expect(
+      screen.getByText(/신청자의 계정이 활성 상태가 아니에요.*승인·반려할 수 없을 수 있어요/),
+    ).toBeInTheDocument();
+  });
+
+  it('변경 승인 확인 문구는 상태가 바뀐다고 알린다', async () => {
+    await openDetail(change());
+
+    await user.click(screen.getByRole('button', { name: '승인' }));
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent(
+      '윷꾼님의 학적 상태를 재학에서 휴학으로 바꿔요. 학교와 계정 상태는 그대로예요.',
+    );
+    expect(dialog).not.toHaveTextContent('확정돼요');
   });
 });

@@ -1,20 +1,33 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { rejectReasonText } from '@/features/onboarding/rejectReason';
 import { renderRanking, testSchool } from '@/features/ranking/testing';
 import { api, ApiError } from '@/shared/api';
 import { MyProfile } from './MyProfile';
 
+const mySchool = { universityId: 2, universityName: '가야대학교', academicStatus: 'ENROLLED' };
 const approved = (over: Record<string, unknown> = {}) => ({
   accountStatus: 'ACTIVE',
+  current: { ...mySchool, ...over },
+  request: { id: 1, type: 'INITIAL', status: 'APPROVED', ...mySchool, ...over },
+});
+/** 승인을 마친 회원(재학)이 휴학으로 바꾸겠다고 신청한 현황. */
+const changing = (over: Record<string, unknown> = {}) => ({
+  accountStatus: 'ACTIVE',
+  current: mySchool,
   request: {
-    id: 1,
-    status: 'APPROVED',
-    universityId: 2,
-    universityName: '가야대학교',
-    academicStatus: 'ENROLLED',
+    id: 9,
+    type: 'STATUS_CHANGE',
+    status: 'SUBMITTED',
+    ...mySchool,
+    academicStatus: 'ON_LEAVE',
+    submittedAt: '2026-12-25T03:00:00Z',
+    rejectReason: null,
+    rejectMemo: null,
     ...over,
   },
 });
+const changeLink = () => screen.queryByRole('link', { name: '학적 상태 바꾸기' });
 const players = (me: unknown) => ({
   ranking: { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 },
   me,
@@ -54,7 +67,7 @@ describe('MyProfile', () => {
 
   it('신청이 없고 순위도 없으면 닉네임과 안내만 보인다', async () => {
     const get = serve({
-      verification: () => ({ accountStatus: 'ACTIVE', request: null }),
+      verification: () => ({ accountStatus: 'ACTIVE', current: null, request: null }),
       ranking: () => players({ rank: null, mmr: 1000, games: 0 }),
     });
     view();
@@ -66,14 +79,71 @@ describe('MyProfile', () => {
     expect(searched(get)).toBe(false);
   });
 
-  it('승인되지 않은 신청의 학교는 보이지 않고 학교를 찾지도 않는다', async () => {
-    const get = serve({ verification: () => approved({ status: 'SUBMITTED' }) });
+  it('current가 없으면 신청의 학교를 내 학교로 보이지 않고, 바꾸기 링크도 없다', async () => {
+    const get = serve({
+      verification: () => ({ ...approved({ status: 'SUBMITTED' }), current: null }),
+    });
     view();
 
     await screen.findByText(/내 순위 3위/);
     await waitFor(() => expect(section()).not.toHaveTextContent('불러오는 중'));
     expect(section()).not.toHaveTextContent('가야대학교');
+    expect(changeLink()).toBeNull();
     expect(searched(get)).toBe(false);
+  });
+
+  it('바꿀 수 있으면 학적 상태 바꾸기 링크가 있다', async () => {
+    serve();
+    view();
+
+    expect(await screen.findByRole('link', { name: '학적 상태 바꾸기' })).toHaveAttribute(
+      'href',
+      '/me/academic-status',
+    );
+    expect(section()).not.toHaveTextContent(/심사 중|반려/);
+  });
+
+  it('변경 대기 중에도 지금 학교·상태를 보이고 재학 → 휴학을 알린다', async () => {
+    serve({ verification: () => changing() });
+    view();
+
+    expect(await screen.findByText('가야대학교 · 재학')).toBeInTheDocument();
+    expect(screen.getByText('학적 상태 변경 심사 중')).toBeInTheDocument();
+    expect(screen.getByText('재학 → 휴학')).toBeInTheDocument();
+    expect(section()).toHaveTextContent('신청한 때');
+    expect(changeLink()).toBeNull();
+  });
+
+  it('변경이 반려되면 사유·설명과 다시 신청 링크를 보인다', async () => {
+    serve({
+      verification: () =>
+        changing({ status: 'REJECTED', rejectReason: 'UNREADABLE', rejectMemo: '흐릿해요' }),
+    });
+    view();
+
+    expect(await screen.findByText('학적 상태 변경이 반려됐어요')).toBeInTheDocument();
+    expect(screen.getByText(rejectReasonText.UNREADABLE)).toBeInTheDocument();
+    expect(screen.getByText('설명: 흐릿해요')).toBeInTheDocument();
+    expect(screen.getByText('가야대학교 · 재학')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '다시 신청' })).toHaveAttribute(
+      'href',
+      '/me/academic-status',
+    );
+    expect(changeLink()).toBeNull();
+  });
+
+  it('승인된 변경 신청은 따로 안내하지 않는다', async () => {
+    serve({
+      verification: () => ({
+        ...changing({ status: 'APPROVED' }),
+        current: { ...mySchool, academicStatus: 'ON_LEAVE' },
+      }),
+    });
+    view();
+
+    expect(await screen.findByText('가야대학교 · 휴학')).toBeInTheDocument();
+    expect(section()).not.toHaveTextContent(/심사 중|→/);
+    expect(changeLink()).not.toBeNull();
   });
 
   it('표에 없는 학적 상태면 학교 이름만 보인다', async () => {

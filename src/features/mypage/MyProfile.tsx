@@ -1,45 +1,114 @@
+import { paths } from '@/app/paths';
 import { useAuth } from '@/features/auth/authContext';
 import { academicStatusOptions } from '@/features/onboarding/academicStatus';
-import { useVerificationStatus } from '@/features/onboarding/statusApi';
+import { rejectReasonText } from '@/features/onboarding/rejectReason';
+import { type RejectReason, useVerificationStatus } from '@/features/onboarding/statusApi';
 import { useSubmittedSchool } from '@/features/onboarding/useSubmittedSchool';
 import { usePlayerRanking } from '@/features/ranking/rankingApi';
 import { SchoolBadge } from '@/features/university/SchoolBadge';
-import { Button } from '@/shared/ui';
+import { formatDateTime } from '@/shared/format/dateTime';
+import { Button, ButtonLink } from '@/shared/ui';
 import './mypage.css';
 
-interface ApprovedSchool {
+interface MySchool {
   universityId: number;
   universityName: string;
   /** 표에 없는 값이면 null. */
   academicLabel: string | null;
 }
 
+/** 진행 중이거나 반려된 학적 상태 변경 신청. */
+interface StatusChange {
+  rejected: boolean;
+  /** 신청한 상태. 표에 없는 값이면 null. */
+  wantedLabel: string | null;
+  submittedAt: string | null;
+  rejectReason: RejectReason | null;
+  rejectMemo: string | null;
+}
+
+const record = (value: unknown): Record<string, unknown> | null =>
+  typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null;
+const text = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+const statusLabelOf = (value: unknown): string | null =>
+  academicStatusOptions.find((option) => option.value === value)?.label ?? null;
+
 /**
- * 인증 현황 응답에서 보여 줄 학교를 읽는다. 승인된 신청만 내 학교다(심사 중·반려 신청의 학교는 아직 내 것이 아니다).
- * 신청이 없거나 승인 전이면 null, 응답 모양이 이상하면 'invalid'.
+ * 인증 현황 응답에서 내 학교를 읽는다. 지금 확정된 값(`current`)만 본다. 가장 최근 신청은 아직 심사 중이거나
+ * 반려된 것일 수 있다. 확정된 학교가 없으면 null, 응답 모양이 이상하면 'invalid'.
  */
-function approvedSchool(data: unknown): ApprovedSchool | null | 'invalid' {
-  if (typeof data !== 'object' || data === null || !('request' in data)) {
+function currentSchool(data: unknown): MySchool | null | 'invalid' {
+  const body = record(data);
+  if (!body || !('current' in body)) {
     return 'invalid';
   }
-  const request = data.request;
-  if (typeof request !== 'object' || request === null) {
-    return null;
-  }
-  const raw = request as Record<string, unknown>;
+  const current = record(body.current);
   if (
-    raw.status !== 'APPROVED' ||
-    typeof raw.universityId !== 'number' ||
-    typeof raw.universityName !== 'string'
+    !current ||
+    typeof current.universityId !== 'number' ||
+    typeof current.universityName !== 'string'
   ) {
     return null;
   }
   return {
-    universityId: raw.universityId,
-    universityName: raw.universityName,
-    academicLabel:
-      academicStatusOptions.find((option) => option.value === raw.academicStatus)?.label ?? null,
+    universityId: current.universityId,
+    universityName: current.universityName,
+    academicLabel: statusLabelOf(current.academicStatus),
   };
+}
+
+/** 알려야 할 변경 신청을 읽는다. 승인된 변경은 `current`에 이미 반영돼 있어 알리지 않는다. */
+function statusChange(data: unknown): StatusChange | null {
+  const request = record(record(data)?.request);
+  if (
+    !request ||
+    request.type !== 'STATUS_CHANGE' ||
+    (request.status !== 'SUBMITTED' && request.status !== 'REJECTED')
+  ) {
+    return null;
+  }
+  const reason = text(request.rejectReason);
+  return {
+    rejected: request.status === 'REJECTED',
+    wantedLabel: statusLabelOf(request.academicStatus),
+    submittedAt: text(request.submittedAt),
+    rejectReason: reason && reason in rejectReasonText ? (reason as RejectReason) : null,
+    rejectMemo: text(request.rejectMemo),
+  };
+}
+
+function ChangeNotice({ change, from }: { change: StatusChange; from: string | null }) {
+  if (change.rejected) {
+    return (
+      <div className="ub-me__change">
+        <p className="ub-me__line">
+          <strong>학적 상태 변경이 반려됐어요</strong>
+        </p>
+        {change.rejectReason && (
+          <p className="ub-me__line">{rejectReasonText[change.rejectReason]}</p>
+        )}
+        {change.rejectMemo && <p className="ub-me__line">설명: {change.rejectMemo}</p>}
+        <ButtonLink variant="secondary" to={paths.academicStatus}>
+          다시 신청
+        </ButtonLink>
+      </div>
+    );
+  }
+  return (
+    <div className="ub-me__change">
+      <p className="ub-me__line">
+        <strong>학적 상태 변경 심사 중</strong>
+      </p>
+      {from && change.wantedLabel && (
+        <p className="ub-me__line">
+          {from} → {change.wantedLabel}
+        </p>
+      )}
+      {change.submittedAt && (
+        <p className="ub-me__line ub-me__muted">신청한 때 {formatDateTime(change.submittedAt)}</p>
+      )}
+    </div>
+  );
 }
 
 function Failed({ retryLabel, onRetry }: { retryLabel: string; onRetry: () => void }) {
@@ -55,14 +124,15 @@ function Failed({ retryLabel, onRetry }: { retryLabel: string; onRetry: () => vo
 
 const loading = <p className="ub-me__line ub-me__muted">불러오는 중이에요</p>;
 
-/** 마이페이지의 내 정보: 닉네임·학교·학적 상태, 순위·MMR. 학교와 순위는 따로 불러오고 따로 실패한다. */
+/** 마이페이지의 내 정보: 닉네임·학교·학적 상태와 변경 신청 현황, 순위·MMR. 학교와 순위는 따로 불러오고 따로 실패한다. */
 export function MyProfile() {
   const nickname = useAuth().auth?.nickname ?? '';
   const verification = useVerificationStatus();
   const players = usePlayerRanking('all', 0, { fresh: true });
 
-  const read = verification.data === undefined ? undefined : approvedSchool(verification.data);
+  const read = verification.data === undefined ? undefined : currentSchool(verification.data);
   const school = read && read !== 'invalid' ? read : null;
+  const change = school ? statusChange(verification.data) : null;
   const look = useSubmittedSchool(school);
   const me = players.data?.me ?? null;
 
@@ -102,6 +172,12 @@ export function MyProfile() {
       </p>
       {schoolLine}
       {rankLine}
+      {change && <ChangeNotice change={change} from={school?.academicLabel ?? null} />}
+      {school && !change && (
+        <ButtonLink variant="secondary" to={paths.academicStatus}>
+          학적 상태 바꾸기
+        </ButtonLink>
+      )}
     </section>
   );
 }
