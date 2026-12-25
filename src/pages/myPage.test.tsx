@@ -6,7 +6,8 @@ import { MyPage } from './MyPage';
 
 const serve = () =>
   vi.spyOn(api, 'get').mockImplementation(async (path) => {
-    if (path === '/api/verifications/me') return { accountStatus: 'ACTIVE', request: null };
+    if (path === '/api/verifications/me')
+      return { accountStatus: 'ACTIVE', current: null, request: null };
     if (path === '/api/rankings/users')
       return {
         ranking: { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 },

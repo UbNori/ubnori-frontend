@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { University } from '@/features/university/api';
@@ -32,8 +32,10 @@ const saebit: University = {
 
 const approved: MyVerification = {
   accountStatus: 'ACTIVE',
+  current: { universityId: 1, universityName: hanul.name, academicStatus: 'ENROLLED' },
   request: {
     id: 5,
+    type: 'INITIAL',
     status: 'APPROVED',
     universityId: 1,
     universityName: hanul.name,
@@ -108,8 +110,39 @@ describe('useGameLooks', () => {
     expect(result.current).toEqual([null, null]);
   });
 
+  it('변경 신청이 대기 중이어도 내 학교는 current의 학교다', async () => {
+    mockServer({
+      ...approved,
+      // 신청의 학교를 일부러 다르게 둔다. 내 학교를 current에서 읽는지 가리려는 값이다.
+      request: {
+        ...approved.request!,
+        type: 'STATUS_CHANGE',
+        status: 'SUBMITTED',
+        universityId: 99,
+        universityName: '신청서대학교',
+      },
+    });
+
+    const { result } = look({ gameId: 'g1', mySeat: 0 });
+
+    await waitFor(() => expect(result.current[0]?.shortName).toBe(hanul.shortName));
+  });
+
+  it('current가 없으면 신청이 있어도 내 학교는 null이다', async () => {
+    mockServer({ ...approved, current: null });
+
+    const { result } = look({ gameId: 'g1', mySeat: 0 });
+
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith('/api/verifications/me', expect.anything()),
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(api.get).not.toHaveBeenCalledWith('/api/universities', expect.anything());
+    expect(result.current[0]).toBeNull();
+  });
+
   it('신청이 없으면 내 학교는 null이고 상대 학교는 그대로다', async () => {
-    mockServer({ accountStatus: 'ACTIVE', request: null });
+    mockServer({ accountStatus: 'ACTIVE', current: null, request: null });
     gameStore.getState().setMatchFound(match('g1'));
 
     const { result } = look({ gameId: 'g1', mySeat: 0 });

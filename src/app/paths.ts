@@ -11,6 +11,7 @@ export const paths = {
   game: (gameId: string) => `/game/${gameId}`,
   ranking: '/ranking',
   me: '/me',
+  academicStatus: '/me/academic-status',
   admin: '/admin',
   adminVerifications: '/admin/verifications',
   adminVerification: (id: number | string) => `/admin/verifications/${id}`,

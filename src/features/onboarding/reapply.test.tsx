@@ -23,6 +23,7 @@ const school = {
 };
 const request = (over: Record<string, unknown>) => ({
   id: 5,
+  type: 'INITIAL',
   status: 'REJECTED',
   universityId: 7,
   universityName: school.name,
@@ -55,7 +56,7 @@ describe('반려 뒤 다시 신청', () => {
               accountStatus: 'UNDER_REVIEW',
               request: request({ id: 6, status: 'SUBMITTED', rejectReason: null }),
             }
-          : { accountStatus: 'REJECTED', request: request({}) };
+          : { accountStatus: 'REJECTED', current: null, request: request({}) };
       }
       if (path === '/api/consents/me') return { allAgreed: true, items: [] };
       return [school];

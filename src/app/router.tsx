@@ -5,6 +5,7 @@ import { ReportDetailPage } from '@/features/admin/reports/ReportDetailPage';
 import { ReportListPage } from '@/features/admin/reports/ReportListPage';
 import { VerificationDetailPage } from '@/features/admin/verifications/VerificationDetailPage';
 import { VerificationListPage } from '@/features/admin/verifications/VerificationListPage';
+import { AcademicStatusPage } from '@/pages/AcademicStatusPage';
 import { GamePage } from '@/pages/GamePage';
 import { LegalPage } from '@/pages/LegalPage';
 import { LandingPage } from '@/pages/LandingPage';
@@ -56,6 +57,7 @@ export const routes: RouteObject[] = [
           { path: 'game/:gameId', element: <GamePage /> },
           { path: 'ranking', element: <RankingPage /> },
           { path: 'me', element: <MyPage /> },
+          { path: 'me/academic-status', element: <AcademicStatusPage /> },
         ],
       },
       // 관리자만
