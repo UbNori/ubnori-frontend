@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SchoolLook } from '@/features/university/api';
 import { BoardView } from '../board/BoardView';
-import { settledPieceIds, useMoveReplay } from '../board/useMoveReplay';
+import { pickTargets, useMoveReplay } from '../board/useMoveReplay';
 import type { EmoteCode, YutResult } from '../protocol';
 import type { RecordState } from '../record/recordApi';
 import type { SchoolStanding } from '../record/schoolStanding';
@@ -91,15 +91,18 @@ export function GameView({
       ? { secondsLeft: graceSeconds }
       : null;
 
-  // 판은 이동 연출만큼 뒤에 따라온다. 누를 수 있는 말은 보이는 자리가 서버 자리와 같은 것뿐이다.
+  // 판은 이동 연출만큼 뒤에 따라온다. 누를 것은 화면에 보이는 말로 정하고, 보낼 번호는 서버 후보를 따른다.
   const replay = useMoveReplay(game.sides, game.seq, game.lastAction);
-  const pickableIds =
+  const targets =
     mySeat === null
-      ? []
-      : settledPieceIds(replay.sides[mySeat] ?? [], game.sides[mySeat] ?? [], candidates);
+      ? new Map<number, number>()
+      : pickTargets(replay.sides[mySeat] ?? [], game.sides[mySeat] ?? [], candidates);
   const pick =
-    selected !== null && pickableIds.length > 0
-      ? { pieceIds: new Set(pickableIds), onPick: (pieceId: number) => onMove(selected, pieceId) }
+    selected !== null && targets.size > 0
+      ? {
+          pieceIds: new Set(targets.keys()),
+          onPick: (pieceId: number) => onMove(selected, targets.get(pieceId) ?? pieceId),
+        }
       : undefined;
 
   return (

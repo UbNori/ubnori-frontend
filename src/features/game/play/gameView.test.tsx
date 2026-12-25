@@ -605,4 +605,41 @@ describe('GameView: 이동 연출', () => {
     expect(buttons).toHaveLength(1);
     expect(screen.getByRole('img', { name: /^내 말 1개/ })).toBeInTheDocument();
   });
+
+  // 잡혔거나 빽도로 돌아오는 말이 가장 작은 대기 번호라도, 대기석에 보이는 말로 새 말을 올릴 수 있어야 한다.
+  it('잡힌 말이 돌아오는 동안에도 새 말을 올릴 수 있다', () => {
+    const before = [sides(on(0, 7), on(1, 11))[0], sides(on(0, 4))[0]];
+    const after = [sides(on(1, 11))[0], sides(on(0, 7))[0]];
+    const { update, onMove } = view(state({ currentSeat: 1, sides: before }));
+
+    update(
+      state({
+        seq: 6,
+        turn: turn(0, ['DO']),
+        sides: after,
+        lastAction: moved(6, 1, [0], 4, [5, 6, 7]),
+      }),
+    );
+
+    expect(movingPiece()).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /새 말 올리기/ }));
+    expect(onMove).toHaveBeenCalledWith('DO', 0);
+  });
+
+  it('빽도로 말이 돌아가는 동안에도 새 말을 올릴 수 있다', () => {
+    const { update, onMove } = view(state({ sides: sides(on(0, 1), on(1, 11)) }));
+
+    update(
+      state({
+        seq: 6,
+        turn: turn(0, ['DO']),
+        sides: sides(on(1, 11)),
+        lastAction: moved(6, 0, [0], 1, [0]),
+      }),
+    );
+
+    expect(movingPiece()).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /새 말 올리기/ }));
+    expect(onMove).toHaveBeenCalledWith('DO', 0);
+  });
 });

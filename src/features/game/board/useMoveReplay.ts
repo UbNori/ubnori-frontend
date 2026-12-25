@@ -28,15 +28,35 @@ export function routeOf(step: MoveStep): number[] {
 }
 
 /**
- * `ids` 중 보이는 자리와 서버 자리가 같은 말만 남긴다. 연출이 뒤따라오는 동안(잡혔지만 아직 판에 보이는 말 등)
- * 보이는 것과 다른 말을 누르지 않게 한다.
+ * 누를 수 있는 것을 정한다: 화면에서 누르는 말 번호 → 서버에 보낼 말 번호. `ids`는 서버 배치 기준의 후보다.
+ * 판 위의 말은 보이는 자리와 서버 자리가 같을 때만 누를 수 있다(잡혔지만 아직 판에 보이는 말 등은 뺀다).
+ * 입학 대기 말은 어느 것을 보내도 같으므로, 대기석에 보이는 말을 누르면 서버의 후보 번호를 보낸다.
  */
-export function settledPieceIds(shown: PieceInfo[], real: PieceInfo[], ids: number[]): number[] {
-  return ids.filter((id) => {
-    const seen = shown.find((piece) => piece.id === id);
+export function pickTargets(
+  shown: PieceInfo[],
+  real: PieceInfo[],
+  ids: number[],
+): Map<number, number> {
+  // 대기석은 대기 말 가운데 가장 작은 번호를 누르게 한다(`BoardView`).
+  const inTray = shown
+    .filter((piece) => piece.state === 'WAITING')
+    .map((piece) => piece.id)
+    .sort((a, b) => a - b)[0];
+  const targets = new Map<number, number>();
+  for (const id of ids) {
     const actual = real.find((piece) => piece.id === id);
-    return seen !== undefined && seen.state === actual?.state && seen.node === actual.node;
-  });
+    if (actual?.state === 'WAITING') {
+      if (inTray !== undefined) {
+        targets.set(inTray, id);
+      }
+      continue;
+    }
+    const seen = shown.find((piece) => piece.id === id);
+    if (seen && seen.state === actual?.state && seen.node === actual.node) {
+      targets.set(id, id);
+    }
+  }
+  return targets;
 }
 
 interface Job {

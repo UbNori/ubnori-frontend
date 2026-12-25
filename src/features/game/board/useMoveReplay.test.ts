@@ -3,7 +3,7 @@ import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameEventMessage, MoveStep, PieceInfo } from '../protocol';
 import type { GameState } from '../reducer';
-import { routeOf, settledPieceIds, STEP_MS, useMoveReplay } from './useMoveReplay';
+import { pickTargets, routeOf, STEP_MS, useMoveReplay } from './useMoveReplay';
 
 const on = (id: number, node: number): PieceInfo => ({ id, state: 'ON_BOARD', node });
 const waiting = (id: number): PieceInfo => ({ id, state: 'WAITING', node: null });
@@ -257,11 +257,25 @@ describe('useMoveReplay', () => {
   });
 });
 
-describe('settledPieceIds', () => {
-  it('보이는 자리와 서버 자리가 같은 말만 남긴다', () => {
-    const shown = [on(0, 5), waiting(1)];
-    const real = [waiting(0), waiting(1)];
+describe('pickTargets', () => {
+  it('판 위의 말은 보이는 자리와 서버 자리가 같을 때만 누를 수 있다', () => {
+    const shown = [on(0, 5), on(1, 8)];
+    const real = [on(0, 9), on(1, 8)];
 
-    expect(settledPieceIds(shown, real, [0, 1, 2])).toEqual([1]);
+    expect([...pickTargets(shown, real, [0, 1])]).toEqual([[1, 1]]);
+  });
+
+  it('대기 말은 대기석에 보이는 말을 눌러 서버의 후보를 보낸다', () => {
+    // 0번이 잡혀 돌아오는 중이라 화면에서는 아직 판 위에 있다.
+    const captured = pickTargets([on(0, 5), waiting(1)], [waiting(0), waiting(1)], [0]);
+    // 0번이 올라가는 연출이 아직 순서를 기다려 화면에서는 대기석에 있다.
+    const entering = pickTargets([waiting(0), waiting(1)], [on(0, 3), waiting(1)], [1]);
+
+    expect([...captured]).toEqual([[1, 0]]);
+    expect([...entering]).toEqual([[0, 1]]);
+  });
+
+  it('대기석에 보이는 말이 없으면 대기 말은 누를 것이 없다', () => {
+    expect([...pickTargets([on(0, 5)], [waiting(0)], [0])]).toEqual([]);
   });
 });
