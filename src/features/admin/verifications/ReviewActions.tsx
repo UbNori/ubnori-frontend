@@ -55,6 +55,9 @@ function ApproveDialog({
   const handleConflict = useRefreshOnConflict(detail.id, onClose);
   const [error, setError] = useState<string | null>(null);
   const status = academicStatusOptions.find((o) => o.value === detail.academicStatus)?.label;
+  const from = academicStatusOptions.find(
+    (o) => o.value === detail.applicant.academicStatus,
+  )?.label;
   const hasOtherApplicantDuplicate = detail.documents.some((d) =>
     d.duplicates.some((x) => !x.sameApplicant),
   );
@@ -88,11 +91,18 @@ function ApproveDialog({
         </>
       }
     >
-      <p>
-        <strong>{detail.applicant.nickname}</strong>님을 <strong>{detail.university.name}</strong>{' '}
-        {status} 회원으로 승인해요. 승인하면 바로 게임을 이용할 수 있고, 학교와 학적 상태가
-        확정돼요.
-      </p>
+      {detail.type === 'STATUS_CHANGE' ? (
+        <p>
+          <strong>{detail.applicant.nickname}</strong>님의 학적 상태를 {from}에서 {status}으로
+          바꿔요. 학교와 계정 상태는 그대로예요.
+        </p>
+      ) : (
+        <p>
+          <strong>{detail.applicant.nickname}</strong>님을 <strong>{detail.university.name}</strong>{' '}
+          {status} 회원으로 승인해요. 승인하면 바로 게임을 이용할 수 있고, 학교와 학적 상태가
+          확정돼요.
+        </p>
+      )}
       {hasOtherApplicantDuplicate && (
         <p role="note" className="adm-dup adm-dup--danger">
           다른 회원이 같은 파일을 올린 기록이 있어요. 확인하셨나요?

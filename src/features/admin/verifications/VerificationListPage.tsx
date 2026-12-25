@@ -5,7 +5,7 @@ import { errorMessage } from '@/shared/api';
 import { formatDateTime } from '@/shared/format/dateTime';
 import { Button, LoadingScreen } from '@/shared/ui';
 import { useVerificationList, type ReviewStatus } from './api';
-import { statusLabel, statusTabs } from './labels';
+import { statusLabel, statusTabs, typeLabel } from './labels';
 import './admin.css';
 
 const isStatus = (value: string | null): value is ReviewStatus =>
@@ -85,6 +85,7 @@ export function VerificationListPage() {
                       <span>{item.universityName}</span>
                     </span>
                     <span className="adm-row__meta">
+                      <span>{typeLabel[item.type]}</span>
                       <span>
                         {academicStatusOptions.find((o) => o.value === item.academicStatus)?.label}
                       </span>
