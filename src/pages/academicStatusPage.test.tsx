@@ -36,11 +36,15 @@ const me = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+/** 휴학으로 바꾸겠다고 신청해 심사를 기다리는 신청. */
+const pendingChange = () =>
+  request({ type: 'STATUS_CHANGE', status: 'SUBMITTED', academicStatus: 'ON_LEAVE' });
+
 let server: { me: () => unknown; consented: boolean; apply: () => unknown };
 const user = userEvent.setup({ applyAccept: false });
 
 beforeEach(() => {
-  server = { me: () => me(), consented: true, apply: () => ({ accountStatus: 'ACTIVE' }) };
+  server = { me: () => me(), consented: true, apply: () => me({ request: pendingChange() }) };
   let urls = 0;
   vi.mocked(putFile).mockReset();
   vi.mocked(putFile).mockResolvedValue(undefined);
@@ -125,6 +129,25 @@ describe('학적 상태 바꾸기', () => {
       ],
     ]);
     expect(await screen.findByText('변경 신청을 보냈어요.')).toBeInTheDocument();
+  });
+
+  it('신청 뒤 현황을 다시 받지 못해도 마이페이지에 심사 중이 보인다', async () => {
+    let applied = false;
+    server.me = () => {
+      if (applied) throw new ApiError(500, 'INTERNAL_ERROR', '서버 오류');
+      return me();
+    };
+    server.apply = () => {
+      applied = true;
+      return me({ request: pendingChange() });
+    };
+    open();
+    await ready();
+
+    await user.click(applyButton());
+
+    expect(await screen.findByText('학적 상태 변경 심사 중')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '학적 상태 바꾸기' })).toBeNull();
   });
 
   it('올린 뒤 상태를 바꾸면 파일은 남고 마지막 상태로 신청한다', async () => {

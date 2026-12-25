@@ -49,7 +49,9 @@ export function AcademicStatusForm({ current }: { current: CurrentSchool }) {
         documentKeys: uploads.items.flatMap((i) => (i.key ? [i.key] : [])),
       },
       {
-        onSuccess: () => {
+        onSuccess: (status) => {
+          // 응답이 새 현황 전체다. 바로 넣어, 다시 받기가 늦거나 실패해도 마이페이지가 심사 중으로 보이게 한다.
+          queryClient.setQueryData(verificationKey, status);
           toast.show('변경 신청을 보냈어요.', 'success');
           void navigate(paths.me);
         },
