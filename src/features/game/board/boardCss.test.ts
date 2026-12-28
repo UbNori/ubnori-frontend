@@ -78,6 +78,10 @@ describe('말판 CSS의 약속', () => {
   it('휴학 도장은 밑의 말 누름을 막지 않고, 붉은 잉크로 찍힌다', () => {
     expect(rule('.ub-stamp')).toContain('pointer-events: none');
     expect(rule('.ub-stamp__ghost')).toContain('opacity:');
+    expect(rule('.ub-stamp__cover')).toContain('fill: var(--color-white)');
+    // 도장 밑의 말은 보이지 않을 뿐 눌린다. 키보드 초점이 가면 다시 보인다.
+    expect(rule('.ub-piece--covered')).toContain('opacity: 0');
+    expect(rule('.ub-piece--covered:focus-visible')).toContain('opacity: 1');
     expect(rule('.ub-stamp__ink')).toContain('animation: ub-stamp-in 0.2s');
     expect(rule('.ub-stamp__ring')).toContain('stroke: var(--color-danger)');
     expect(rule('.ub-stamp__ring')).toContain('stroke-width: 4');

@@ -16,11 +16,13 @@ interface CaptureStampProps {
   mine: boolean;
 }
 
-/** 잡힌 칸에 잠깐 찍히는 도장: 잡힌 말(흐리게) 위에 붉은 `휴학`. 그림일 뿐이고 알림 글은 판이 따로 읽어 준다. */
+/** 잡힌 칸에 잠깐 찍히는 도장: 잡힌 말(흐리게) 위에 붉은 `휴학`. 그 칸의 잡은 말은 판이 숨긴다. 그림일 뿐이고 알림 글은 판이 따로 읽어 준다. */
 export function CaptureStamp({ x, y, count, look, mine }: CaptureStampProps) {
   return (
     // 자리(`transform` 속성)와 찍히는 움직임(CSS)이 서로 덮지 않게 안쪽 묶음에 움직임을 건다.
     <g className="ub-stamp" aria-hidden="true" transform={`translate(${x} ${y})`}>
+      {/* 흐린 말 사이로 칸 그림이 비쳐 색이 섞이지 않게 까는 바탕. */}
+      <circle className="ub-stamp__cover" r={STAMP_RADIUS - 4} />
       <g className="ub-stamp__ghost">
         <PieceMarker x={0} y={0} count={1} look={look} mine={mine} label="" />
       </g>
@@ -32,7 +34,7 @@ export function CaptureStamp({ x, y, count, look, mine }: CaptureStampProps) {
         </g>
         {/* 업혀 있던 수. 가장자리 칸에서도 판 안에 드는 자리다. */}
         {count >= 2 && (
-          <g transform="translate(20 -20)">
+          <g transform="translate(19 -19)">
             <circle className="ub-piece__count-bg" r="10" />
             <text className="ub-piece__count">{count}</text>
           </g>

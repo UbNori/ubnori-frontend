@@ -146,6 +146,7 @@ export function BoardView({ sides, mySeat, looks, pick, moving, stamp }: BoardVi
                 mine={mine}
                 label={pickable ? `${label}, 눌러서 움직이기` : label}
                 onPick={pickable ? () => pick.onPick(representative) : undefined}
+                covered={stack.node === stamp?.node}
               />,
             ];
           }),

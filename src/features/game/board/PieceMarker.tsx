@@ -27,6 +27,8 @@ interface PieceMarkerProps {
   onPick?: () => void;
   /** 칸 사이를 건너는 중인 말. 위치가 바뀌면 `board.css`의 전환이 걸린다. */
   moving?: boolean;
+  /** 위에 다른 그림(휴학 도장)이 얹힌 말. 보이지 않을 뿐 눌리고 읽힌다. */
+  covered?: boolean;
 }
 
 /** 판 위의 말(업힌 묶음) 하나. 학교 심볼, 없거나 못 불러오면 학교 색 와펜. */
@@ -39,6 +41,7 @@ export function PieceMarker({
   label,
   onPick,
   moving = false,
+  covered = false,
 }: PieceMarkerProps) {
   // 참·거짓이 아니라 실패한 주소를 기억한다. 심볼이 바뀌어 새 주소가 오면 다시 시도한다.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -47,7 +50,7 @@ export function PieceMarker({
 
   return (
     <g
-      className={`ub-piece ${mine ? 'ub-piece--mine' : 'ub-piece--theirs'}${onPick ? ' ub-piece--pickable' : ''}${moving ? ' ub-piece--moving' : ''}`}
+      className={`ub-piece ${mine ? 'ub-piece--mine' : 'ub-piece--theirs'}${onPick ? ' ub-piece--pickable' : ''}${moving ? ' ub-piece--moving' : ''}${covered ? ' ub-piece--covered' : ''}`}
       // CSS 전환은 `transform` 속성에는 걸리지 않아서, 움직이는 말은 스타일로 자리를 준다.
       transform={moving ? undefined : `translate(${x} ${y})`}
       style={moving ? { transform: `translate(${x}px, ${y}px)` } : undefined}
