@@ -228,6 +228,20 @@ describe('BoardView: 휴학 도장', () => {
     expect(container.querySelector('svg')?.lastElementChild).toBe(drawn(container));
   });
 
+  // 흐린 말에 달면 도장에 묻혀 안 보인다.
+  it('함께 잡힌 말의 수는 도장 위에 선명하게 보인다', () => {
+    const { container } = board({ stamp: stamp(1, 7, 2) });
+
+    expect(container.querySelector('.ub-stamp__ink .ub-piece__count')).toHaveTextContent('2');
+    expect(container.querySelector('.ub-stamp__ghost .ub-piece__count')).toBeNull();
+  });
+
+  it('하나만 잡혔으면 수를 달지 않는다', () => {
+    const { container } = board({ stamp: stamp(1) });
+
+    expect(container.querySelector('.ub-stamp .ub-piece__count')).toBeNull();
+  });
+
   it.each([
     [1, '상대 말 1개 휴학'],
     [0, '내 말 1개 휴학'],

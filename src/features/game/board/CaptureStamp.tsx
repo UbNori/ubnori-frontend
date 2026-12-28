@@ -22,7 +22,7 @@ export function CaptureStamp({ x, y, count, look, mine }: CaptureStampProps) {
     // 자리(`transform` 속성)와 찍히는 움직임(CSS)이 서로 덮지 않게 안쪽 묶음에 움직임을 건다.
     <g className="ub-stamp" aria-hidden="true" transform={`translate(${x} ${y})`}>
       <g className="ub-stamp__ghost">
-        <PieceMarker x={0} y={0} count={count} look={look} mine={mine} label="" />
+        <PieceMarker x={0} y={0} count={1} look={look} mine={mine} label="" />
       </g>
       <g className="ub-stamp__ink">
         <circle className="ub-stamp__ring" r={STAMP_RADIUS} />
@@ -30,6 +30,13 @@ export function CaptureStamp({ x, y, count, look, mine }: CaptureStampProps) {
           <rect className="ub-stamp__band" x="-26" y="-11" width="52" height="22" rx="4" />
           <text className="ub-stamp__text">휴학</text>
         </g>
+        {/* 업혀 있던 수. 가장자리 칸에서도 판 안에 드는 자리다. */}
+        {count >= 2 && (
+          <g transform="translate(20 -20)">
+            <circle className="ub-piece__count-bg" r="10" />
+            <text className="ub-piece__count">{count}</text>
+          </g>
+        )}
       </g>
     </g>
   );
