@@ -44,12 +44,12 @@ const other = (seq: number, type: 'THROWN' | 'MOVED'): Last => {
 interface Props {
   seq: number;
   last: Last;
-  moving: boolean;
+  movingSeq: number | null;
 }
 
 const setup = (wrapper?: typeof StrictMode) =>
-  renderHook((props: Props) => useGradeBanner(props.seq, props.last, props.moving), {
-    initialProps: { seq: 5, last: null, moving: false } as Props,
+  renderHook((props: Props) => useGradeBanner(props.seq, props.last, props.movingSeq), {
+    initialProps: { seq: 5, last: null, movingSeq: null } as Props,
     wrapper,
   });
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
@@ -69,11 +69,11 @@ describe('useGradeBanner', () => {
   ])('이동이 끝난 뒤에 뜨고 1.5초 뒤 사라진다 (%s)', (_, wrapper) => {
     const { result, rerender } = setup(wrapper);
 
-    rerender({ seq: 6, last: graded(6, 0, 1), moving: true });
+    rerender({ seq: 6, last: graded(6, 0, 1), movingSeq: 6 });
     advance(BANNER_MS * 2);
     expect(result.current).toBeNull();
 
-    rerender({ seq: 6, last: graded(6, 0, 1), moving: false });
+    rerender({ seq: 6, last: graded(6, 0, 1), movingSeq: null });
     expect(result.current).toEqual({ key: 6, seat: 0, finishedCount: 1 });
     advance(BANNER_MS - 1);
     expect(result.current).not.toBeNull();
@@ -84,7 +84,7 @@ describe('useGradeBanner', () => {
   it('이동 연출이 없으면 바로 뜬다', () => {
     const { result, rerender } = setup();
 
-    rerender({ seq: 6, last: graded(6, 1, 2), moving: false });
+    rerender({ seq: 6, last: graded(6, 1, 2), movingSeq: null });
 
     expect(result.current).toEqual({ key: 6, seat: 1, finishedCount: 2 });
   });
@@ -92,7 +92,7 @@ describe('useGradeBanner', () => {
   it('업힌 말이 함께 들어오면 마지막 학년 하나만 띄운다', () => {
     const { result, rerender } = setup();
 
-    rerender({ seq: 6, last: graded(6, 0, 1, 2), moving: false });
+    rerender({ seq: 6, last: graded(6, 0, 1, 2), movingSeq: null });
 
     expect(result.current?.finishedCount).toBe(2);
   });
@@ -100,13 +100,13 @@ describe('useGradeBanner', () => {
   it('4번째 말은 띄우지 않는다', () => {
     const { result, rerender } = setup();
 
-    rerender({ seq: 6, last: graded(6, 0, 3, 4), moving: false });
+    rerender({ seq: 6, last: graded(6, 0, 3, 4), movingSeq: null });
 
     expect(result.current).toBeNull();
   });
 
   it('첫 렌더에 남아 있던 진급은 띄우지 않는다', () => {
-    const { result } = renderHook(() => useGradeBanner(6, graded(6, 0, 1), false));
+    const { result } = renderHook(() => useGradeBanner(6, graded(6, 0, 1), null));
 
     expect(result.current).toBeNull();
   });
@@ -115,27 +115,27 @@ describe('useGradeBanner', () => {
     vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
     const { result, rerender } = setup();
 
-    rerender({ seq: 6, last: graded(6, 0, 1), moving: false });
+    rerender({ seq: 6, last: graded(6, 0, 1), movingSeq: null });
 
     expect(result.current).toBeNull();
   });
 
   it('번호를 건너뛰면(스냅샷) 띄우지 않고, 떠 있던 것도 치운다', () => {
     const { result, rerender } = setup();
-    rerender({ seq: 6, last: graded(6, 0, 1), moving: false });
+    rerender({ seq: 6, last: graded(6, 0, 1), movingSeq: null });
 
-    rerender({ seq: 9, last: graded(6, 0, 1), moving: false });
+    rerender({ seq: 9, last: graded(6, 0, 1), movingSeq: null });
 
     expect(result.current).toBeNull();
   });
 
   it('던지기·이동이 와도 치우지 않고 1.5초를 채운다', () => {
     const { result, rerender } = setup();
-    rerender({ seq: 6, last: graded(6, 0, 1), moving: false });
+    rerender({ seq: 6, last: graded(6, 0, 1), movingSeq: null });
     advance(500);
 
-    rerender({ seq: 7, last: other(7, 'THROWN'), moving: false });
-    rerender({ seq: 8, last: other(8, 'MOVED'), moving: true });
+    rerender({ seq: 7, last: other(7, 'THROWN'), movingSeq: null });
+    rerender({ seq: 8, last: other(8, 'MOVED'), movingSeq: 6 });
 
     expect(result.current?.key).toBe(6);
     advance(BANNER_MS - 500);
@@ -144,20 +144,39 @@ describe('useGradeBanner', () => {
 
   it('도착하기 전에 다른 행동이 와도 잊지 않는다', () => {
     const { result, rerender } = setup();
-    rerender({ seq: 6, last: graded(6, 0, 1), moving: true });
-    rerender({ seq: 7, last: other(7, 'THROWN'), moving: true });
+    rerender({ seq: 6, last: graded(6, 0, 1), movingSeq: 6 });
+    rerender({ seq: 7, last: other(7, 'THROWN'), movingSeq: 6 });
 
-    rerender({ seq: 7, last: other(7, 'THROWN'), moving: false });
+    rerender({ seq: 7, last: other(7, 'THROWN'), movingSeq: null });
 
     expect(result.current?.key).toBe(6);
   });
 
+  it('뒤에 쌓인 이동이 걷기 시작하면, 앞 이동은 도착한 것이므로 띄운다', () => {
+    const { result, rerender } = setup();
+    rerender({ seq: 6, last: graded(6, 0, 1), movingSeq: 6 });
+    rerender({ seq: 7, last: other(7, 'MOVED'), movingSeq: 6 });
+    expect(result.current).toBeNull();
+
+    rerender({ seq: 7, last: other(7, 'MOVED'), movingSeq: 7 });
+
+    expect(result.current?.key).toBe(6);
+  });
+
+  it('앞서 쌓인 이동이 걷는 중이면 기다린다', () => {
+    const { result, rerender } = setup();
+
+    rerender({ seq: 6, last: graded(6, 0, 1), movingSeq: 5 });
+
+    expect(result.current).toBeNull();
+  });
+
   it('새 진급은 앞 배너를 바꾸고 1.5초를 새로 센다', () => {
     const { result, rerender } = setup();
-    rerender({ seq: 6, last: graded(6, 0, 1), moving: false });
+    rerender({ seq: 6, last: graded(6, 0, 1), movingSeq: null });
     advance(1000);
 
-    rerender({ seq: 7, last: graded(7, 1, 1), moving: false });
+    rerender({ seq: 7, last: graded(7, 1, 1), movingSeq: null });
 
     expect(result.current).toEqual({ key: 7, seat: 1, finishedCount: 1 });
     advance(BANNER_MS - 1);
@@ -168,10 +187,10 @@ describe('useGradeBanner', () => {
 
   it('같은 번호의 갱신(이모티콘·접속)은 타이머를 다시 시작하지 않는다', () => {
     const { result, rerender } = setup();
-    rerender({ seq: 6, last: graded(6, 0, 1), moving: false });
+    rerender({ seq: 6, last: graded(6, 0, 1), movingSeq: null });
     advance(1000);
 
-    rerender({ seq: 6, last: graded(6, 0, 1), moving: false });
+    rerender({ seq: 6, last: graded(6, 0, 1), movingSeq: null });
     advance(BANNER_MS - 1000);
 
     expect(result.current).toBeNull();
@@ -179,7 +198,7 @@ describe('useGradeBanner', () => {
 
   it('화면을 떠나면 타이머가 남지 않는다', () => {
     const { rerender, unmount } = setup();
-    rerender({ seq: 6, last: graded(6, 0, 1), moving: false });
+    rerender({ seq: 6, last: graded(6, 0, 1), movingSeq: null });
 
     unmount();
 

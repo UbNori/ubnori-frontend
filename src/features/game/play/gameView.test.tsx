@@ -859,6 +859,46 @@ describe('GameView: 진급 배너', () => {
     expect(card()).toHaveTextContent('1학년 수료2학년 진급');
   });
 
+  // 완주 뒤 남은 결과를 바로 쓰면(자동 이동·상대의 연속 이동) 다음 이동이 대기열에 쌓인다. 배너는 들어온 말에 맞춰야 한다.
+  it('다음 말이 곧바로 움직여도 들어온 말이 도착하는 때에 뜬다', () => {
+    const { update } = finish(0, 1);
+    const after = sidesOf(0, 1, true);
+    after[0][1] = on(1, 3);
+
+    update(
+      state({
+        seq: 7,
+        sides: after,
+        lastAction: {
+          seq: 7,
+          auto: false,
+          events: [
+            {
+              type: 'MOVED',
+              seat: 0,
+              step: {
+                pieceIds: [1],
+                result: 'GEOL',
+                from: 0,
+                path: [1, 2, 3],
+                to: 3,
+                finished: false,
+                returnedToWaiting: false,
+                stackedWith: [],
+              },
+              turn: turn(1),
+            },
+          ],
+        },
+      }),
+    );
+    expect(card()).toBeNull();
+    walk();
+
+    expect(screen.getByRole('img', { name: /이동 중/ })).toBeInTheDocument();
+    expect(screen.getByText(TEXT)).toBeInTheDocument();
+  });
+
   it('상대 말이 들어오면 상대 학교 심볼과 "상대 1학년 수료"를 보인다', () => {
     finish(1, 1);
     walk();

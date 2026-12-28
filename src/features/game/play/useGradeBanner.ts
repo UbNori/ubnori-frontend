@@ -44,13 +44,15 @@ function observe(state: State, seq: number, lastAction: GameState['lastAction'])
 export function useGradeBanner(
   seq: number,
   lastAction: GameState['lastAction'],
-  moving: boolean,
+  /** 지금 화면에서 걷고 있는 이동의 행동 번호. 걷는 것이 없으면 null. */
+  movingSeq: number | null,
 ): GradeBanner | null {
   const [state, setState] = useState<State>(() => ({ seq, pending: null, shown: null }));
-  // 번호를 받은 렌더에서는 올리지 않는다. 다음 렌더에야 이동 연출의 `moving`이 새 행동을 반영한다.
+  // 번호를 받은 렌더에서는 올리지 않는다. 다음 렌더에야 이동 연출이 새 행동을 반영한다.
   if (state.seq !== seq) {
     setState(observe(state, seq, lastAction));
-  } else if (state.pending && !moving) {
+  } else if (state.pending && (movingSeq === null || movingSeq > state.pending.key)) {
+    // 뒤에 쌓인 이동까지 기다리지 않는다: 들어온 말이 도착하면 바로 띄운다.
     setState({ seq, pending: null, shown: state.pending });
   }
   const key = state.shown?.key;
