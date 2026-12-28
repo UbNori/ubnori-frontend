@@ -89,6 +89,105 @@
   margin-inline: auto;
 }
 
+/* 던지기 연출: 판 가운데에 겹쳐 뜬다. 아래의 말은 그대로 눌린다. */
+.ub-game__stage {
+  position: relative;
+}
+
+.ub-throw {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.ub-throw__card {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+
+.ub-throw__sticks {
+  width: min(11rem, 50vw);
+  height: auto;
+  overflow: visible;
+}
+
+.ub-throw__dot {
+  fill: var(--color-vermilion);
+}
+
+.ub-throw__name {
+  margin: 0;
+  color: var(--color-navy);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+}
+
+.ub-throw__note {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+/* 굴리는 시간은 useThrowShow의 ROLL_MS와 같다. */
+.ub-throw__stick--rolling {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ub-throw-roll 0.6s ease-out both;
+}
+
+.ub-throw__stick--rolling:nth-child(even) {
+  animation-name: ub-throw-roll-back;
+}
+
+/* 구르는 동안 두 면을 번갈아 보여 결과를 미리 알 수 없게 한다. */
+.ub-throw__stick--rolling .ub-throw__round {
+  animation: ub-throw-flip 0.2s steps(1) infinite;
+}
+
+@keyframes ub-throw-roll {
+  0% {
+    transform: translateY(8px) rotate(0);
+  }
+
+  40% {
+    transform: translateY(-22px) rotate(150deg) scaleX(0.3);
+  }
+
+  100% {
+    transform: translateY(0) rotate(360deg);
+  }
+}
+
+@keyframes ub-throw-roll-back {
+  0% {
+    transform: translateY(8px) rotate(0);
+  }
+
+  40% {
+    transform: translateY(-14px) rotate(-150deg) scaleX(0.3);
+  }
+
+  100% {
+    transform: translateY(0) rotate(-360deg);
+  }
+}
+
+@keyframes ub-throw-flip {
+  50% {
+    opacity: 0;
+  }
+}
+
 .ub-result {
   display: grid;
   gap: var(--space-2);
