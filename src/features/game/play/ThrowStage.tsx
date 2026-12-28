@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { YUT_MENTS, YUT_NAMES } from './yut';
 import type { ThrowShow } from './useThrowShow';
 import './play.css';
@@ -7,6 +8,8 @@ interface ThrowStageProps {
   /** 윷가락이 아직 구르는 중. 결과를 알려 주지 않는다. */
   rolling: boolean;
   mySeat: number | null;
+  /** 같은 겹침 층의 맨 위에 그릴 것(진급 배너). */
+  children?: ReactNode;
 }
 
 const UNUSABLE = '쓸 수 있는 말이 없어요';
@@ -36,7 +39,7 @@ function Round({ x }: { x: number }) {
 }
 
 /** 판 위에 겹쳐 뜨는 윷가락. 굴러가는 동안에는 두 면이 번갈아 보이고, 멈추면 서버 결과의 면과 이름·멘트를 보인다. */
-export function ThrowStage({ show, rolling, mySeat }: ThrowStageProps) {
+export function ThrowStage({ show, rolling, mySeat, children }: ThrowStageProps) {
   const landed = show !== null && !rolling ? show : null;
   const mine = landed?.seat === mySeat;
   const name = landed ? YUT_NAMES[landed.result] : '';
@@ -44,6 +47,7 @@ export function ThrowStage({ show, rolling, mySeat }: ThrowStageProps) {
 
   return (
     <div className="ub-throw">
+      {children}
       {/* 늘 있는 live 영역: 멈춘 뒤에 글이 채워질 때 스크린리더가 읽는다. */}
       <output className="ub-visually-hidden">
         {landed &&
