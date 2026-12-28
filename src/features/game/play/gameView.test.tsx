@@ -9,7 +9,7 @@ import type { RecordState } from '../record/recordApi';
 import { initialGameState, type GameState } from '../reducer';
 import { STEP_MS } from '../board/useMoveReplay';
 import { GameView } from './GameView';
-import { ROLL_MS } from './useThrowShow';
+import { READ_MS, ROLL_MS } from './useThrowShow';
 
 const hanul: SchoolLook = {
   name: '한울대학교',
@@ -676,7 +676,7 @@ describe('GameView: 던지기 연출', () => {
     expect(screen.getByText('내 결과: 도, 출석 체크')).toBeInTheDocument();
   });
 
-  it('자동 이동은 윷가락이 멈춘 뒤에 보낸다', () => {
+  it('자동 이동은 윷가락이 멈추고 결과를 읽을 시간을 준 뒤에 보낸다', () => {
     const sides = [[on(0, 3), finished(1), finished(2), finished(3)], start()];
     const { update, onMove } = view(state({ sides }));
     const after = turn(0, ['GAE']);
@@ -685,6 +685,10 @@ describe('GameView: 던지기 연출', () => {
 
     expect(onMove).not.toHaveBeenCalled();
     land();
+    // 멈추자마자 움직이면 결과 카드가 바로 사라져 읽을 수 없다.
+    expect(onMove).not.toHaveBeenCalled();
+    expect(screen.getByText('개 · 과제 제출')).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(READ_MS));
     expect(onMove).toHaveBeenCalledTimes(1);
     expect(onMove).toHaveBeenCalledWith('GAE', 0);
   });

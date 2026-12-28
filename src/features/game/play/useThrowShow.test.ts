@@ -3,7 +3,7 @@ import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { YutResult } from '../protocol';
 import type { GameState } from '../reducer';
-import { HOLD_MS, ROLL_MS, useThrowShow } from './useThrowShow';
+import { HOLD_MS, READ_MS, ROLL_MS, useThrowShow } from './useThrowShow';
 
 type Last = GameState['lastAction'];
 
@@ -63,11 +63,12 @@ describe('useThrowShow', () => {
     ['StrictMode', StrictMode],
   ])('THROWN이 오면 0.6초 구르고 1.2초 보인 뒤 사라진다 (%s)', (_, wrapper) => {
     const { result, rerender } = setup(5, null, wrapper);
-    expect(result.current).toEqual({ show: null, rolling: false });
+    expect(result.current).toEqual({ show: null, rolling: false, reading: false });
 
     rerender({ seq: 6, last: thrown(6, 0, 'GAE') });
 
     expect(result.current.rolling).toBe(true);
+    expect(result.current.reading).toBe(true);
     expect(result.current.show).toMatchObject({
       key: 6,
       seat: 0,
@@ -79,8 +80,13 @@ describe('useThrowShow', () => {
     expect(result.current.rolling).toBe(true);
     advance(1);
     expect(result.current.rolling).toBe(false);
+    // 멈춘 뒤 잠깐은 결과를 읽을 시간이다.
+    advance(READ_MS - 1);
+    expect(result.current.reading).toBe(true);
+    advance(1);
+    expect(result.current.reading).toBe(false);
     expect(result.current.show).not.toBeNull();
-    advance(HOLD_MS);
+    advance(HOLD_MS - READ_MS);
     expect(result.current.show).toBeNull();
   });
 
@@ -109,7 +115,7 @@ describe('useThrowShow', () => {
 
     rerender({ seq: 6, last: thrown(6, 0, 'GAE') });
 
-    expect(result.current).toEqual({ show: null, rolling: false });
+    expect(result.current).toEqual({ show: null, rolling: false, reading: false });
   });
 
   it('동작 줄이기면 굴리지 않고 바로 보인다', () => {
@@ -119,8 +125,11 @@ describe('useThrowShow', () => {
     rerender({ seq: 6, last: thrown(6, 0, 'GAE') });
 
     expect(result.current.rolling).toBe(false);
+    expect(result.current.reading).toBe(true);
     expect(result.current.show).not.toBeNull();
-    advance(HOLD_MS);
+    advance(READ_MS);
+    expect(result.current.reading).toBe(false);
+    advance(HOLD_MS - READ_MS);
     expect(result.current.show).toBeNull();
   });
 
@@ -148,7 +157,7 @@ describe('useThrowShow', () => {
 
     rerender({ seq: 7, last: moved(7) });
 
-    expect(result.current).toEqual({ show: null, rolling: false });
+    expect(result.current).toEqual({ show: null, rolling: false, reading: false });
   });
 
   it('같은 번호의 갱신은 타이머를 다시 시작하지 않는다', () => {

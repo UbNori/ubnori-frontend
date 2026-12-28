@@ -69,7 +69,7 @@ export function GameView({
         : null;
 
   // 윷가락이 구르는 동안에는 결과를 드러내지 않고 조작과 자동 이동을 멈춘다.
-  const { show: thrownShow, rolling } = useThrowShow(game.seq, game.lastAction);
+  const { show: thrownShow, rolling, reading } = useThrowShow(game.seq, game.lastAction);
 
   const canPick =
     playing && myTurn === true && moving && !awaiting && !rolling && selected !== null;
@@ -78,7 +78,8 @@ export function GameView({
 
   // 한 번에 보내기: 결과 종류가 하나뿐이고 움직일 말도 하나뿐이면 누르게 하지 않는다. 같은 판 번호에서는 한 번만 보낸다
   // (못 보냈으면 말이 눌리는 상태로 남아 있어 직접 누를 수 있다).
-  const autoMove = canPick && kinds.length === 1 && candidates.length === 1 ? candidates[0] : null;
+  const autoMove =
+    canPick && !reading && kinds.length === 1 && candidates.length === 1 ? candidates[0] : null;
   useEffect(() => {
     if (autoMove === null || selected === null || sentSeq.current === game.seq) {
       return;
