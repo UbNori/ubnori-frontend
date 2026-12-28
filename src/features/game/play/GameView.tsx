@@ -14,6 +14,7 @@ import { GradeBannerCard } from './GradeBannerCard';
 import { ResultPanel } from './ResultPanel';
 import { ThrowStage } from './ThrowStage';
 import { TurnPanel } from './TurnPanel';
+import { useCaptureStamp } from './useCaptureStamp';
 import { useGradeBanner } from './useGradeBanner';
 import { useThrowShow } from './useThrowShow';
 import { groupPending, maskThrow, moveCandidates } from './yut';
@@ -103,6 +104,7 @@ export function GameView({
   // 판은 이동 연출만큼 뒤에 따라온다. 누를 것은 화면에 보이는 말로 정하고, 보낼 번호는 서버 후보를 따른다.
   const replay = useMoveReplay(game.sides, game.seq, game.lastAction);
   const banner = useGradeBanner(game.seq, game.lastAction, replay.moving?.seq ?? null);
+  const stamp = useCaptureStamp(game.seq, game.lastAction, replay.moving?.seq ?? null);
   const targets =
     mySeat === null
       ? new Map<number, number>()
@@ -137,6 +139,7 @@ export function GameView({
           mySeat={mySeat}
           looks={looks}
           pick={pick}
+          stamp={game.phase === 'over' ? undefined : stamp}
         />
         {game.phase !== 'over' && (
           <ThrowStage show={thrownShow} rolling={rolling} mySeat={mySeat}>

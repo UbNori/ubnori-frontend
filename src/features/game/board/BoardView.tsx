@@ -1,5 +1,6 @@
 import type { SchoolLook } from '@/features/university/api';
 import type { PieceInfo } from '../protocol';
+import { CaptureStamp } from './CaptureStamp';
 import { BOARD_SIZE, describeNode, LINKS, NODES, nodeAt, type NodeKind } from './nodes';
 import { PieceMarker } from './PieceMarker';
 import { PieceTray } from './PieceTray';
@@ -37,13 +38,18 @@ interface BoardViewProps {
   pick?: { pieceIds: ReadonlySet<number>; onPick(pieceId: number): void };
   /** 칸을 건너는 중인 말. `sides`에서는 빠져 있다. 누를 수 없다. */
   moving?: MovingPiece | null;
+  /**
+   * 잠깐 보이는 휴학 도장: `seat` 편의 말 `count`개가 `node` 칸에서 잡혔다. 없을 때는 null이고,
+   * 도장이 뜰 일이 없는 판(끝난 판)이면 주지 않는다(알림 영역도 두지 않는다).
+   */
+  stamp?: { key: number; seat: number; count: number; node: number } | null;
 }
 
 /**
  * 윷판. 서버가 준 말 상태를 그리기만 한다(잡기·업기는 서버가 이미 칸 번호에 반영해 보낸다).
  * 위에 상대 대기석, 가운데 판, 아래에 내 대기석.
  */
-export function BoardView({ sides, mySeat, looks, pick, moving }: BoardViewProps) {
+export function BoardView({ sides, mySeat, looks, pick, moving, stamp }: BoardViewProps) {
   const seats = sides.map((_, seat) => seat);
   // 상대 쪽을 먼저(위에) 놓는다. 대기석 순서도 이 순서를 따른다.
   const ordered = [
@@ -53,6 +59,7 @@ export function BoardView({ sides, mySeat, looks, pick, moving }: BoardViewProps
   const layouts = new Map(ordered.map((seat) => [seat, layoutSide(sides[seat])]));
   const lookOf = (seat: number) => looks[seat] ?? NEUTRAL_LOOK;
   const movingNode = moving ? nodeAt(moving.node) : null;
+  const stampNode = stamp ? nodeAt(stamp.node) : null;
 
   const trays = (wantMine: boolean) =>
     ordered
@@ -139,6 +146,7 @@ export function BoardView({ sides, mySeat, looks, pick, moving }: BoardViewProps
                 mine={mine}
                 label={pickable ? `${label}, 눌러서 움직이기` : label}
                 onPick={pickable ? () => pick.onPick(representative) : undefined}
+                covered={stack.node === stamp?.node}
               />,
             ];
           }),
@@ -156,7 +164,23 @@ export function BoardView({ sides, mySeat, looks, pick, moving }: BoardViewProps
             moving
           />
         )}
+        {stamp && stampNode && (
+          <CaptureStamp
+            key={stamp.key}
+            x={stampNode.x}
+            y={stampNode.y}
+            count={stamp.count}
+            look={lookOf(stamp.seat)}
+            mine={stamp.seat === mySeat}
+          />
+        )}
       </svg>
+      {/* 도장이 뜨기 전부터 있는 live 영역: 글이 채워질 때 스크린리더가 읽는다. */}
+      {stamp !== undefined && (
+        <output className="ub-visually-hidden">
+          {stamp && `${stamp.seat === mySeat ? '내 말' : '상대 말'} ${stamp.count}개 휴학`}
+        </output>
+      )}
       {trays(true)}
     </div>
   );

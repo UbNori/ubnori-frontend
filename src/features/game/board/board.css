@@ -186,3 +186,56 @@
   dominant-baseline: central;
   pointer-events: none;
 }
+
+/* 휴학 도장: 잡힌 칸에 잠깐 찍힌다. 그 칸의 잡은 말을 바로 누를 수 있게 클릭은 통과시킨다. */
+.ub-stamp {
+  pointer-events: none;
+}
+
+.ub-stamp__cover {
+  fill: var(--color-white);
+}
+
+.ub-stamp__ghost {
+  opacity: 0.45;
+}
+
+/* 도장 밑의 말: 흐린 말 사이로 비치면 누가 잡혔는지 알 수 없어 숨긴다. 누름은 그대로 받고, 키보드 초점이 가면 보인다. */
+.ub-piece--covered {
+  opacity: 0;
+}
+
+.ub-piece--covered:focus-visible {
+  opacity: 1;
+}
+
+.ub-stamp__ink {
+  animation: ub-stamp-in 0.2s ease-in;
+}
+
+.ub-stamp__ring {
+  fill: none;
+  stroke: var(--color-danger);
+  stroke-width: 4;
+}
+
+.ub-stamp__band {
+  fill: var(--color-white);
+  stroke: var(--color-danger);
+  stroke-width: 2;
+}
+
+.ub-stamp__text {
+  fill: var(--color-danger);
+  font-size: 18px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+@keyframes ub-stamp-in {
+  from {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
