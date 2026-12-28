@@ -70,12 +70,11 @@ export function ThrowStage({ show, rolling, mySeat }: ThrowStageProps) {
               );
             })}
           </svg>
-          {landed && (
-            <>
-              <p className="ub-throw__name">{`${mine ? '' : '상대 · '}${name} · ${ment}`}</p>
-              {landed.unusable && <p className="ub-throw__note">{UNUSABLE}</p>}
-            </>
-          )}
+          {/* 구르는 동안에도 이름 줄을 비워 둔 채 두어, 멈출 때 카드 높이가 바뀌지 않는다. */}
+          <p className="ub-throw__name">
+            {landed ? `${mine ? '' : '상대 · '}${name} · ${ment}` : '\u00a0'}
+          </p>
+          {landed?.unusable && <p className="ub-throw__note">{UNUSABLE}</p>}
         </div>
       )}
     </div>

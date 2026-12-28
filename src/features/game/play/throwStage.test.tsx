@@ -23,6 +23,8 @@ describe('ThrowStage', () => {
     expect(container.querySelectorAll('[data-face]')).toHaveLength(0);
     expect(screen.queryByText(/과제 제출/)).toBeNull();
     expect(screen.getByRole('status').textContent).toBe('');
+    // 이름 줄의 자리는 비워 둔 채 잡아, 멈출 때 카드가 커지며 튀지 않게 한다.
+    expect(container.querySelector('.ub-throw__name')?.textContent?.trim()).toBe('');
   });
 
   it('멈추면 서버 결과의 면과 이름·멘트를 보인다', () => {
