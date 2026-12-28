@@ -26,8 +26,10 @@ export function GradeBannerCard({ banner, mySeat, look }: GradeBannerCardProps) 
       {banner && (
         <div className="ub-grade" key={banner.key} aria-hidden="true">
           {look && <SchoolBadge school={look} />}
-          <p className="ub-grade__title">{title}</p>
-          <p className={`ub-grade__next${senior ? ' ub-grade__next--senior' : ''}`}>{next}</p>
+          <div>
+            <p className="ub-grade__title">{title}</p>
+            <p className={`ub-grade__next${senior ? ' ub-grade__next--senior' : ''}`}>{next}</p>
+          </div>
         </div>
       )}
     </>

@@ -396,15 +396,23 @@
 
 /* 진급 배너: 윷 카드와 같은 바탕에 금색 테두리. 함께 뜨면 위에 놓인다. */
 .ub-grade {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-6);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
   border: 3px solid var(--color-gold);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   box-shadow: var(--shadow-lg);
   animation: ub-grade-in 0.2s ease-out both;
+}
+
+/* 학교 심볼의 기본 크기는 카드 높이를 넘긴다. */
+.ub-grade .ub-school-badge {
+  --patch-size: 2.5rem;
+
+  width: 2.5rem;
+  height: 2.5rem;
 }
 
 .ub-grade__title {

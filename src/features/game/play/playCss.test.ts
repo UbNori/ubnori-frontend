@@ -81,5 +81,8 @@ describe('게임 화면 CSS의 약속', () => {
   it('진급 배너는 윷 카드와 함께 뜨면 위아래로 놓이고, 졸업반은 강조색이다', () => {
     expect(rule('.ub-throw')).toContain('gap: var(--space-2)');
     expect(rule('.ub-grade__next--senior')).toContain('color: var(--color-danger)');
+    // 320px에서 윷 카드와 함께 떠도 판(288px) 안에 들어가도록, 작은 심볼을 글 옆에 둔다.
+    expect(rule('.ub-grade')).toContain('display: flex');
+    expect(rule('.ub-grade .ub-school-badge')).toContain('height: 2.5rem');
   });
 });
