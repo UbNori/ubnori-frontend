@@ -440,3 +440,80 @@
     transform: scale(0.8);
   }
 }
+
+/* 학사모 던지기: 화면 전체를 덮는 장식 층. 결과 카드의 버튼은 그대로 눌린다. */
+.ub-caps {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-toast);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ub-caps__cap {
+  position: absolute;
+  bottom: -3rem;
+  left: var(--x);
+  width: 3rem;
+  animation: ub-cap-toss 1.6s var(--delay) both;
+}
+
+.ub-caps__cap svg {
+  display: block;
+  width: 100%;
+}
+
+/* 남색 머리글 위에서도 보이도록 흰 테를 두른다. */
+.ub-caps__crown,
+.ub-caps__board {
+  fill: var(--color-navy);
+  stroke: var(--color-white);
+  stroke-width: 1.5;
+}
+
+/* 술은 학교 색이라 남색 모자에 묻힐 수 있다: 밑에 흰 테를 깔아 어두운 색도 보이게 한다. */
+.ub-caps__cord-edge,
+.ub-caps__cord {
+  fill: none;
+}
+
+.ub-caps__cord-edge {
+  stroke: var(--color-white);
+  stroke-width: 5;
+}
+
+.ub-caps__cord {
+  stroke: var(--tassel);
+  stroke-width: 3;
+}
+
+.ub-caps__knot {
+  fill: var(--tassel);
+  stroke: var(--color-white);
+  stroke-width: 2;
+  paint-order: stroke;
+}
+
+/* 솟을 때는 느려지고 떨어질 때는 빨라진다. 끝은 다시 화면 아래다. */
+@keyframes ub-cap-toss {
+  from {
+    transform: translate(0, 0) rotate(0deg);
+    animation-timing-function: ease-out;
+  }
+
+  50% {
+    transform: translate(calc(var(--drift) / 2), calc(-1 * var(--rise)))
+      rotate(calc(var(--spin) / 2));
+    animation-timing-function: ease-in;
+  }
+
+  to {
+    transform: translate(var(--drift), 4rem) rotate(var(--spin));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ub-caps {
+    display: none;
+  }
+}

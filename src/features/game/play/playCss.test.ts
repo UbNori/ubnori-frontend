@@ -85,4 +85,20 @@ describe('게임 화면 CSS의 약속', () => {
     expect(rule('.ub-grade')).toContain('display: flex');
     expect(rule('.ub-grade .ub-school-badge')).toContain('height: 2.5rem');
   });
+
+  it('학사모 술은 어두운 학교 색이어도 흰 테로 드러난다', () => {
+    expect(rule('.ub-caps__cord-edge')).toContain('stroke: var(--color-white)');
+    expect(rule('.ub-caps__cord-edge')).toContain('stroke-width: 5');
+    expect(rule('.ub-caps__knot')).toContain('stroke: var(--color-white)');
+    // 테가 술 색을 먹지 않게 밑에 칠한다.
+    expect(rule('.ub-caps__knot')).toContain('paint-order: stroke');
+  });
+
+  it('학사모 층은 누름을 막지 않고 화면을 넘치지 않는다', () => {
+    expect(rule('.ub-caps')).toContain('position: fixed');
+    expect(rule('.ub-caps')).toContain('overflow: hidden');
+    expect(rule('.ub-caps')).toContain('pointer-events: none');
+    expect(rule('.ub-caps__cap')).toContain('animation: ub-cap-toss 1.6s');
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.ub-caps \{\s*display: none;/);
+  });
 });
