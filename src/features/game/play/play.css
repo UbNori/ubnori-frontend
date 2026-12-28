@@ -471,14 +471,27 @@
   stroke-width: 1.5;
 }
 
+/* 술은 학교 색이라 남색 모자에 묻힐 수 있다: 밑에 흰 테를 깔아 어두운 색도 보이게 한다. */
+.ub-caps__cord-edge,
 .ub-caps__cord {
   fill: none;
+}
+
+.ub-caps__cord-edge {
+  stroke: var(--color-white);
+  stroke-width: 5;
+}
+
+.ub-caps__cord {
   stroke: var(--tassel);
   stroke-width: 3;
 }
 
 .ub-caps__knot {
   fill: var(--tassel);
+  stroke: var(--color-white);
+  stroke-width: 2;
+  paint-order: stroke;
 }
 
 /* 솟을 때는 느려지고 떨어질 때는 빨라진다. 끝은 다시 화면 아래다. */

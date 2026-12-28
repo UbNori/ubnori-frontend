@@ -45,6 +45,7 @@ export function CapToss({ color }: { color: string | null | undefined }) {
           <svg viewBox="0 0 48 36" focusable="false">
             <path className="ub-caps__crown" d="M12 16v9c0 3.5 5 6 12 6s12-2.5 12-6v-9z" />
             <path className="ub-caps__board" d="M24 3 46 13 24 23 2 13z" />
+            <path className="ub-caps__cord-edge" d="M24 13 40 17v10" />
             <path className="ub-caps__cord" d="M24 13 40 17v10" />
             <circle className="ub-caps__knot" cx="24" cy="13" r="2.5" />
             <path className="ub-caps__knot" d="M37 26h6l1 8h-8z" />

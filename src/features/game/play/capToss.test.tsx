@@ -22,6 +22,16 @@ describe('CapToss', () => {
     expect(layer(color).style.getPropertyValue('--tassel')).toBe(tassel);
   });
 
+  it('남색 모자에 묻히지 않게 끈 밑에 테를 깐다', () => {
+    const svg = layer('#041E42').querySelector('svg')!;
+    const edge = svg.querySelector('.ub-caps__cord-edge')!;
+    const cord = svg.querySelector('.ub-caps__cord')!;
+
+    expect(edge.getAttribute('d')).toBe(cord.getAttribute('d'));
+    // 먼저 그린 것이 밑에 깔린다.
+    expect(edge.nextElementSibling).toBe(cord);
+  });
+
   it('2초 안에 모두 떨어지게 늦춤을 둔다', () => {
     const delays = [...layer(null).querySelectorAll<HTMLElement>('.ub-caps__cap')].map((cap) =>
       Number.parseFloat(cap.style.getPropertyValue('--delay')),
