@@ -11,8 +11,10 @@ import { useRemainingSeconds } from './countdown';
 import { EmoteBubble } from './EmoteBubble';
 import { EmotePanel } from './EmotePanel';
 import { ResultPanel } from './ResultPanel';
+import { ThrowStage } from './ThrowStage';
 import { TurnPanel } from './TurnPanel';
-import { groupPending, moveCandidates } from './yut';
+import { useThrowShow } from './useThrowShow';
+import { groupPending, maskThrow, moveCandidates } from './yut';
 import './play.css';
 
 interface GameViewProps {
@@ -66,7 +68,11 @@ export function GameView({
         ? chosen.result
         : null;
 
-  const canPick = playing && myTurn === true && moving && !awaiting && selected !== null;
+  // 윷가락이 구르는 동안에는 결과를 드러내지 않고 조작과 자동 이동을 멈춘다.
+  const { show: thrownShow, rolling } = useThrowShow(game.seq, game.lastAction);
+
+  const canPick =
+    playing && myTurn === true && moving && !awaiting && !rolling && selected !== null;
   const candidates =
     canPick && mySeat !== null ? moveCandidates(game.sides[mySeat] ?? [], selected) : [];
 
@@ -120,21 +126,30 @@ export function GameView({
       {game.phase !== 'over' && opponentSeat !== null && (
         <EmoteBubble entry={game.emotes[opponentSeat] ?? null} mine={false} />
       )}
-      <BoardView
-        sides={replay.sides}
-        moving={replay.moving}
-        mySeat={mySeat}
-        looks={looks}
-        pick={pick}
-      />
+      <div className="ub-game__stage">
+        <BoardView
+          sides={replay.sides}
+          moving={replay.moving}
+          mySeat={mySeat}
+          looks={looks}
+          pick={pick}
+        />
+        {game.phase !== 'over' && (
+          <ThrowStage show={thrownShow} rolling={rolling} mySeat={mySeat} />
+        )}
+      </div>
       {game.phase !== 'over' && mySeat !== null && (
         <EmoteBubble entry={game.emotes[mySeat] ?? null} mine />
       )}
       {game.phase !== 'over' && (
         <ActionPanel
-          turn={game.turn}
+          turn={
+            rolling && thrownShow && thrownShow.seat === game.currentSeat
+              ? maskThrow(game.turn, thrownShow.result)
+              : game.turn
+          }
           myTurn={playing && myTurn === true}
-          awaiting={awaiting}
+          awaiting={awaiting || rolling}
           selected={selected}
           onSelect={(result) => setChosen({ result, seq: game.seq })}
           onThrow={onThrow}

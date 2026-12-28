@@ -9,6 +9,7 @@ import type { RecordState } from '../record/recordApi';
 import { initialGameState, type GameState } from '../reducer';
 import { STEP_MS } from '../board/useMoveReplay';
 import { GameView } from './GameView';
+import { ROLL_MS } from './useThrowShow';
 
 const hanul: SchoolLook = {
   name: '한울대학교',
@@ -641,5 +642,88 @@ describe('GameView: 이동 연출', () => {
     expect(movingPiece()).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /새 말 올리기/ }));
     expect(onMove).toHaveBeenCalledWith('DO', 0);
+  });
+});
+
+describe('GameView: 던지기 연출', () => {
+  const thrown = (
+    seq: number,
+    seat: number,
+    result: YutResult,
+    after: TurnInfo,
+    extra: NonNullable<GameState['lastAction']>['events'] = [],
+  ): GameState['lastAction'] => ({
+    seq,
+    auto: false,
+    events: [{ type: 'THROWN', seat, result, turn: after }, ...extra],
+  });
+  const land = () => act(() => vi.advanceTimersByTime(ROLL_MS));
+  const throwButton = () => screen.getByRole('button', { name: /윷 던지기/ });
+  const pickable = () => screen.queryAllByRole('button', { name: /눌러서 움직이기|새 말 올리기/ });
+
+  it('굴러가는 동안 버튼과 칩이 잠기고, 방금 결과는 멈춘 뒤에 나타난다', () => {
+    const { update } = view(state({ seq: 6, turn: turn(1, ['YUT']) }));
+    const after = turn(0, ['YUT', 'DO']);
+
+    update(state({ seq: 7, turn: after, lastAction: thrown(7, 0, 'DO', after) }));
+
+    expect(screen.queryByRole('button', { name: '도 ×1' })).toBeNull();
+    expect(screen.getByRole('button', { name: '윷 ×1' })).toBeDisabled();
+    expect(throwButton()).toBeDisabled();
+    expect(pickable()).toHaveLength(0);
+    land();
+    expect(screen.getByRole('button', { name: '도 ×1' })).toBeEnabled();
+    expect(screen.getByText('내 결과: 도, 출석 체크')).toBeInTheDocument();
+  });
+
+  it('자동 이동은 윷가락이 멈춘 뒤에 보낸다', () => {
+    const sides = [[on(0, 3), finished(1), finished(2), finished(3)], start()];
+    const { update, onMove } = view(state({ sides }));
+    const after = turn(0, ['GAE']);
+
+    update(state({ seq: 6, sides, turn: after, lastAction: thrown(6, 0, 'GAE', after) }));
+
+    expect(onMove).not.toHaveBeenCalled();
+    land();
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith('GAE', 0);
+  });
+
+  it('버려진 빽도로 차례가 넘어와도 상대 결과를 보이고, 내 던지기는 멈춘 뒤 풀린다', () => {
+    const { update } = view(state({ currentSeat: 1 }));
+
+    update(
+      state({
+        seq: 6,
+        currentSeat: 0,
+        lastAction: thrown(6, 1, 'BACK_DO', turn(0), [{ type: 'TURN_CHANGED', seat: 0 }]),
+      }),
+    );
+
+    expect(throwButton()).toBeDisabled();
+    land();
+    expect(screen.getByText('상대 결과: 빽도, 재수강, 쓸 수 있는 말이 없어요')).toBeInTheDocument();
+    expect(throwButton()).toBeEnabled();
+  });
+
+  it('키보드로 던져도 잠금이 끝난 뒤 초점이 조작 영역에 남는다', () => {
+    const { update } = view(state());
+    act(() => throwButton().focus());
+    const after = turn(0, ['DO', 'MO']);
+    const landed = state({ seq: 6, turn: after, lastAction: thrown(6, 0, 'MO', after) });
+
+    update(state(), { awaiting: true });
+    update(landed);
+    expect(document.activeElement).not.toBe(document.body);
+    land();
+
+    const controls = screen.getByRole('group', { name: '조작' });
+    expect(controls.contains(document.activeElement)).toBe(true);
+  });
+
+  it('판이 끝나면 연출 층이 없다', () => {
+    const { container } = view(state({ phase: 'over', winnerSeat: 1, endReason: 'COMPLETED' }));
+
+    expect(container.querySelector('.ub-throw')).toBeNull();
   });
 });
