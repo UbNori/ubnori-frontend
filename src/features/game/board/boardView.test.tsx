@@ -212,3 +212,44 @@ describe('BoardView: 움직이는 말', () => {
     expect(screen.getByRole('img', { name: '상대 말 1개, 이동 중' })).toBeInTheDocument();
   });
 });
+
+describe('BoardView: 휴학 도장', () => {
+  const stamp = (seat: number, node = 7, count = 1) => ({ key: 6, seat, count, node });
+  const drawn = (container: HTMLElement) => container.querySelector('.ub-stamp');
+
+  it('잡힌 칸에 잡힌 말과 도장을 맨 위에 그린다', () => {
+    const { container } = board({ stamp: stamp(1, 7, 2) });
+
+    expect(drawn(container)).toHaveAttribute('transform', `translate(${NODES[7].x} ${NODES[7].y})`);
+    expect(drawn(container)).toHaveAttribute('aria-hidden', 'true');
+    expect(drawn(container)).toHaveTextContent('2');
+    expect(drawn(container)).toHaveTextContent('휴학');
+    expect(drawn(container)?.querySelector('.ub-piece--theirs')).not.toBeNull();
+    expect(container.querySelector('svg')?.lastElementChild).toBe(drawn(container));
+  });
+
+  it.each([
+    [1, '상대 말 1개 휴학'],
+    [0, '내 말 1개 휴학'],
+  ])('%i번 자리 말이 잡히면 "%s"라고 읽어 준다', (seat, text) => {
+    board({ stamp: stamp(seat) });
+
+    expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it('도장이 없으면 그림도 알림 글도 없다', () => {
+    const { container } = board({ stamp: null });
+
+    expect(drawn(container)).toBeNull();
+    expect(screen.queryByText(/휴학/)).toBeNull();
+  });
+
+  it('가장자리 칸에서도 고리가 판 안에 든다', () => {
+    const { container } = board({ stamp: stamp(1, 0) });
+    const radius = Number(container.querySelector('.ub-stamp__ring')?.getAttribute('r'));
+
+    // 고리 선의 바깥 절반(2)까지 판(400) 안이어야 한다.
+    expect(radius).toBeGreaterThan(0);
+    expect(NODES[0].x + radius + 2).toBeLessThanOrEqual(400);
+  });
+});
