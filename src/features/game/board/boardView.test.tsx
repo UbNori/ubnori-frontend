@@ -97,10 +97,10 @@ describe('BoardView', () => {
     expect(screen.getAllByRole('img')).toHaveLength(1);
     const mine = screen.getByRole('region', { name: '내 말 · 한울대학교' });
     expect(within(mine).getByText('입학 대기 1')).toBeInTheDocument();
-    expect(within(mine).getByText('졸업 2')).toBeInTheDocument();
+    expect(within(mine).getByText('2학년 수료')).toBeInTheDocument();
     const theirs = screen.getByRole('region', { name: '상대 말 · 새빛대학교' });
     expect(within(theirs).getByText('입학 대기 3')).toBeInTheDocument();
-    expect(within(theirs).getByText('졸업 1')).toBeInTheDocument();
+    expect(within(theirs).getByText('1학년 수료')).toBeInTheDocument();
   });
 
   it('위에 상대 대기석, 아래에 내 대기석을 놓는다(내가 1번 자리여도)', () => {
