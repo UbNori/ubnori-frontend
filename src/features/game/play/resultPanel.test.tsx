@@ -161,7 +161,7 @@ describe('ResultPanel: 양쪽 요약', () => {
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent('봇상대');
     expect(items[0]).toHaveTextContent('나');
-    expect(items[0]).toHaveTextContent('졸업 2/4');
+    expect(items[0]).toHaveTextContent('2학년 수료');
     expect(within(items[0]!).queryByRole('img')).toBeNull();
     expect(items[1]).toHaveTextContent('윷꾼검사');
     expect(items[1]).not.toHaveTextContent('나');

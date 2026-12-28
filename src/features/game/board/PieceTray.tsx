@@ -1,3 +1,4 @@
+import { completionLabel } from '@/features/game/grade';
 import { SchoolBadge } from '@/features/university/SchoolBadge';
 import type { SchoolLook } from '@/features/university/api';
 import './board.css';
@@ -8,7 +9,7 @@ interface PieceTrayProps {
   mine: boolean;
   /** 입학 대기 중인 말의 수(아직 오르지 않았거나 잡혀서 돌아온 말). */
   waiting: number;
-  /** 졸업(날기)한 말의 수. */
+  /** 판을 마친(날아서 들어온) 말의 수. */
   finished: number;
   /** 있고 대기 말이 있으면 "새 말 올리기" 버튼을 보인다(내 대기석에서 입학 대기 말로 움직일 때). */
   onPickWaiting?: () => void;
@@ -37,7 +38,7 @@ function Pieces({
   );
 }
 
-/** 판 밖에 있는 말들: 입학 대기와 졸업. 숫자는 글자로도 보이고, 말 모양은 장식이다. */
+/** 판 밖에 있는 말들: 입학 대기와 수료. 숫자는 글자로도 보이고, 말 모양은 장식이다. */
 export function PieceTray({ look, mine, waiting, finished, onPickWaiting }: PieceTrayProps) {
   const owner = mine ? '내 말' : '상대 말';
   return (
@@ -55,7 +56,7 @@ export function PieceTray({ look, mine, waiting, finished, onPickWaiting }: Piec
         )}
       </div>
       <div className="ub-tray__group">
-        <span className="ub-tray__label">{`졸업 ${finished}`}</span>
+        <span className="ub-tray__label">{completionLabel(finished)}</span>
         <Pieces look={look} count={finished} finished />
       </div>
     </section>

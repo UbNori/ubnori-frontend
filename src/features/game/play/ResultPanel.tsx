@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { paths } from '@/app/paths';
+import { completionLabel } from '@/features/game/grade';
 import { ReportButton } from '@/features/moderation/ReportButton';
 import { formatWinRate, gamesToQualify } from '@/features/ranking/rankingView';
 import { SchoolBadge } from '@/features/university/SchoolBadge';
@@ -10,8 +11,6 @@ import type { SchoolStanding } from '../record/schoolStanding';
 import type { GameState } from '../reducer';
 import { END_REASONS } from './endReasons';
 import './play.css';
-
-const PIECES_PER_SIDE = 4;
 
 interface ResultPanelProps {
   game: Pick<GameState, 'gameId' | 'mySeat' | 'winnerSeat' | 'endReason'>;
@@ -115,9 +114,7 @@ export function ResultPanel({ game, record, schoolStanding }: ResultPanelProps) 
               {player.university && <SchoolBadge school={player.university} labelled />}
               <span className="ub-result__name">{player.nickname}</span>
               {player.seat === ready.mySeat && <span className="ub-result__me">나</span>}
-              <span className="ub-result__pieces">
-                졸업 {player.finishedPieces}/{PIECES_PER_SIDE}
-              </span>
+              <span className="ub-result__pieces">{completionLabel(player.finishedPieces)}</span>
             </li>
           ))}
         </ul>

@@ -19,7 +19,7 @@ describe('PieceTray', () => {
     tray();
 
     expect(screen.getByText('입학 대기 3')).toBeInTheDocument();
-    expect(screen.getByText('졸업 1')).toBeInTheDocument();
+    expect(screen.getByText('1학년 수료')).toBeInTheDocument();
   });
 
   it('배지 개수는 대기 + 졸업과 같고, 장식이라 스크린리더에 읽히지 않는다', () => {
@@ -43,14 +43,14 @@ describe('PieceTray', () => {
     const { container } = tray({ waiting: 0, finished: 0 });
 
     expect(screen.getByText('입학 대기 0')).toBeInTheDocument();
-    expect(screen.getByText('졸업 0')).toBeInTheDocument();
+    expect(screen.getByText('수료 전')).toBeInTheDocument();
     expect(container.querySelectorAll('.ub-tray__piece')).toHaveLength(0);
   });
 
-  it('네 말이 모두 졸업이면 졸업 4를 보인다', () => {
+  it('네 말이 모두 들어오면 4학년 수료와 졸업을 보인다', () => {
     tray({ waiting: 0, finished: 4 });
 
-    expect(screen.getByText('졸업 4')).toBeInTheDocument();
+    expect(screen.getByText('4학년 수료 · 졸업')).toBeInTheDocument();
   });
 
   it('이름표가 내 것·상대 것을 구분하고 학교 이름을 담는다', () => {
