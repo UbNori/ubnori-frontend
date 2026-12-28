@@ -1,11 +1,12 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation, useParams } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { paths } from '@/app/paths';
 import { AuthContext } from '@/features/auth/authContext';
 import { ConnectionProvider } from '@/features/game/ConnectionProvider';
+import { IDLE_CLOSE_MS } from '@/features/game/connection';
 import { gameStore } from '@/features/game/gameStore';
 import { fakeTransportFactory } from '@/features/game/testing/fakeTransport';
 import { testSchoolEntry } from '@/features/ranking/testing';
@@ -149,6 +150,12 @@ beforeEach(() => {
   mockServer();
 });
 afterEach(() => {
+  // 화면을 내리면 연결은 1초 뒤에 닫히며 전역 gameStore를 '끊김'으로 바꾼다. 그 타이머가 다음 테스트 중에 터지면
+  // 시작 버튼이 잠기므로, 여기서 바로 닫아 둔다.
+  vi.useFakeTimers();
+  cleanup();
+  vi.advanceTimersByTime(IDLE_CLOSE_MS);
+  vi.useRealTimers();
   vi.restoreAllMocks();
   gameStore.getState().reset();
 });
