@@ -16,6 +16,8 @@ export const MAX_QUEUED = 3;
 export interface MovingPiece {
   /** 한 번의 이동 동안 같다. 칸이 바뀌어도 같은 화면 요소로 남기는 데 쓴다. */
   key: string;
+  /** 이 이동을 알린 행동 번호. 어느 이동까지 보여 줬는지 아는 데 쓴다. */
+  seq: number;
   seat: number;
   pieceIds: number[];
   node: number;
@@ -61,6 +63,7 @@ export function pickTargets(
 
 interface Job {
   key: string;
+  seq: number;
   seat: number;
   pieceIds: number[];
   route: number[];
@@ -98,6 +101,7 @@ function observe(
   }
   const job: Job = {
     key: `moving-${seq}`,
+    seq,
     seat: move.seat,
     pieceIds: move.step.pieceIds,
     route: routeOf(move.step),
@@ -144,6 +148,12 @@ export function useMoveReplay(
     sides: job.before.map((side, seat) =>
       seat === job.seat ? side.filter((piece) => !job.pieceIds.includes(piece.id)) : side,
     ),
-    moving: { key: job.key, seat: job.seat, pieceIds: job.pieceIds, node: job.route[at] },
+    moving: {
+      key: job.key,
+      seq: job.seq,
+      seat: job.seat,
+      pieceIds: job.pieceIds,
+      node: job.route[at],
+    },
   };
 }

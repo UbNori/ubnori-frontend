@@ -780,3 +780,168 @@ describe('GameView: 던지기 연출', () => {
     expect(container.querySelector('.ub-throw')).toBeNull();
   });
 });
+
+describe('GameView: 진급 배너', () => {
+  const TEXT = '1학년 수료, 2학년 진급';
+  // 말 하나가 칸 19에서 참먹이를 지나 들어오는 행동.
+  const arrive = (
+    seq: number,
+    seat: number,
+    count: number,
+  ): NonNullable<GameState['lastAction']> => ({
+    seq,
+    auto: false,
+    events: [
+      {
+        type: 'MOVED',
+        seat,
+        step: {
+          pieceIds: [count - 1],
+          result: 'GAE',
+          from: 19,
+          path: [0],
+          to: null,
+          finished: true,
+          returnedToWaiting: false,
+          stackedWith: [],
+        },
+        turn: turn(1),
+      },
+      {
+        type: 'GRADE_UP',
+        seat,
+        finishedCount: count,
+        grade: Math.min(count + 1, 4),
+        graduated: count === 4,
+      },
+    ],
+  });
+  // 그 편은 앞 번호들이 이미 들어왔고, 마지막 하나가 칸 19에 있거나(before) 들어갔다(after).
+  const sidesOf = (seat: number, count: number, done: boolean): PieceInfo[][] => {
+    const side = start().map((piece) => {
+      if (piece.id < count - 1) {
+        return finished(piece.id);
+      }
+      if (piece.id === count - 1) {
+        return done ? finished(piece.id) : on(piece.id, 19);
+      }
+      return piece;
+    });
+    return seat === 0 ? [side, start()] : [start(), side];
+  };
+  const finish = (seat: number, count: number, over: Partial<GameState> = {}) => {
+    const screenView = view(state({ currentSeat: seat, sides: sidesOf(seat, count, false) }));
+    screenView.update(
+      state({
+        seq: 6,
+        currentSeat: seat,
+        sides: sidesOf(seat, count, true),
+        lastAction: arrive(6, seat, count),
+        ...over,
+      }),
+    );
+    return screenView;
+  };
+  // 길(19 → 0)을 다 밟는다.
+  const walk = () => {
+    act(() => vi.advanceTimersByTime(STEP_MS));
+    act(() => vi.advanceTimersByTime(STEP_MS));
+  };
+  const card = () => document.querySelector('.ub-grade');
+
+  it('말이 참먹이까지 간 뒤에 배너가 뜬다', () => {
+    finish(0, 1);
+
+    expect(screen.queryByText(TEXT)).toBeNull();
+    walk();
+
+    expect(screen.getByText(TEXT)).toBeInTheDocument();
+    expect(card()).toHaveTextContent('1학년 수료2학년 진급');
+  });
+
+  // 완주 뒤 남은 결과를 바로 쓰면(자동 이동·상대의 연속 이동) 다음 이동이 대기열에 쌓인다. 배너는 들어온 말에 맞춰야 한다.
+  it('다음 말이 곧바로 움직여도 들어온 말이 도착하는 때에 뜬다', () => {
+    const { update } = finish(0, 1);
+    const after = sidesOf(0, 1, true);
+    after[0][1] = on(1, 3);
+
+    update(
+      state({
+        seq: 7,
+        sides: after,
+        lastAction: {
+          seq: 7,
+          auto: false,
+          events: [
+            {
+              type: 'MOVED',
+              seat: 0,
+              step: {
+                pieceIds: [1],
+                result: 'GEOL',
+                from: 0,
+                path: [1, 2, 3],
+                to: 3,
+                finished: false,
+                returnedToWaiting: false,
+                stackedWith: [],
+              },
+              turn: turn(1),
+            },
+          ],
+        },
+      }),
+    );
+    expect(card()).toBeNull();
+    walk();
+
+    expect(screen.getByRole('img', { name: /이동 중/ })).toBeInTheDocument();
+    expect(screen.getByText(TEXT)).toBeInTheDocument();
+  });
+
+  it('상대 말이 들어오면 상대 학교 심볼과 "상대 1학년 수료"를 보인다', () => {
+    finish(1, 1);
+    walk();
+
+    expect(screen.getByText(`상대 ${TEXT}`)).toBeInTheDocument();
+    expect(card()).toHaveTextContent('새');
+  });
+
+  it('4번째 말로 판이 끝나면 배너가 없다', () => {
+    finish(0, 4, { phase: 'over', winnerSeat: 0, endReason: 'COMPLETED' });
+    walk();
+
+    expect(card()).toBeNull();
+  });
+
+  it('배너가 뜬 동안에도 윷 던지기 버튼이 눌린다', () => {
+    const { onThrow } = finish(0, 1);
+    walk();
+
+    fireEvent.click(screen.getByRole('button', { name: '윷 던지기' }));
+
+    expect(card()).not.toBeNull();
+    expect(onThrow).toHaveBeenCalledTimes(1);
+  });
+
+  it('다음 던지기의 윷 카드와 함께 보인다', () => {
+    const { update } = finish(0, 1);
+    walk();
+
+    update(
+      state({
+        seq: 7,
+        sides: sidesOf(0, 1, true),
+        turn: turn(0, ['GAE']),
+        lastAction: {
+          seq: 7,
+          auto: false,
+          events: [{ type: 'THROWN', seat: 0, result: 'GAE', turn: turn(0, ['GAE']) }],
+        },
+      }),
+    );
+
+    expect(card()).not.toBeNull();
+    expect(document.querySelector('.ub-throw__card')).not.toBeNull();
+  });
+});

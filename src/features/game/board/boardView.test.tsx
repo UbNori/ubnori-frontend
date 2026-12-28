@@ -196,7 +196,7 @@ describe('BoardView', () => {
 describe('BoardView: 움직이는 말', () => {
   it('움직이는 말은 칸 자리에 transform으로 놓고 누를 수 없다', () => {
     board({
-      moving: { key: 'moving-6', seat: 0, pieceIds: [0, 1], node: 7 },
+      moving: { key: 'moving-6', seq: 6, seat: 0, pieceIds: [0, 1], node: 7 },
       pick: { pieceIds: new Set([0]), onPick: vi.fn() },
     });
 
@@ -207,7 +207,7 @@ describe('BoardView: 움직이는 말', () => {
   });
 
   it('참먹이 위의 움직이는 말도 그린다', () => {
-    board({ moving: { key: 'moving-6', seat: 1, pieceIds: [2], node: 0 } });
+    board({ moving: { key: 'moving-6', seq: 6, seat: 1, pieceIds: [2], node: 0 } });
 
     expect(screen.getByRole('img', { name: '상대 말 1개, 이동 중' })).toBeInTheDocument();
   });
