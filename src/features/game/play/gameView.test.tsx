@@ -10,6 +10,7 @@ import { initialGameState, type GameState } from '../reducer';
 import { STEP_MS } from '../board/useMoveReplay';
 import { GameView } from './GameView';
 import { STAMP_MS } from './useCaptureStamp';
+import { TOSS_MS } from './useCapToss';
 import { READ_MS, ROLL_MS } from './useThrowShow';
 
 const hanul: SchoolLook = {
@@ -1047,5 +1048,91 @@ describe('GameView: 휴학계 도장', () => {
 
     expect(stamp()).toBeNull();
     expect(screen.queryByText(TEXT)).toBeNull();
+  });
+});
+
+describe('GameView: 학사모 던지기', () => {
+  // `winner` 편의 마지막 말이 칸 19에서 참먹이를 지나 들어와 판이 끝난다.
+  const sidesAt = (winner: number, done: boolean): PieceInfo[][] => {
+    const side = [finished(0), finished(1), finished(2), done ? finished(3) : on(3, 19)];
+    return winner === 0 ? [side, start()] : [start(), side];
+  };
+  const ended = (winner: number) =>
+    state({
+      seq: 6,
+      currentSeat: winner,
+      phase: 'over',
+      winnerSeat: winner,
+      endReason: 'COMPLETED',
+      sides: sidesAt(winner, true),
+      lastAction: {
+        seq: 6,
+        auto: false,
+        events: [
+          {
+            type: 'MOVED',
+            seat: winner,
+            step: {
+              pieceIds: [3],
+              result: 'GAE',
+              from: 19,
+              path: [0],
+              to: null,
+              finished: true,
+              returnedToWaiting: false,
+              stackedWith: [],
+            },
+            turn: turn(0),
+          },
+          { type: 'GRADE_UP', seat: winner, finishedCount: 4, grade: 4, graduated: true },
+          { type: 'GAME_OVER', winnerSeat: winner, reason: 'COMPLETED' },
+        ],
+      },
+    });
+  const finish = (winner: number) => {
+    const screenView = view(state({ currentSeat: winner, sides: sidesAt(winner, false) }));
+    screenView.update(ended(winner));
+    return screenView;
+  };
+  const walk = () => {
+    act(() => vi.advanceTimersByTime(STEP_MS));
+    act(() => vi.advanceTimersByTime(STEP_MS));
+  };
+  const caps = () => document.querySelector<HTMLElement>('.ub-caps');
+
+  it('내가 졸업하면 마지막 말이 도착한 뒤 내 학교 색 술로 던지고, 2초 뒤 치운다', () => {
+    finish(0);
+    expect(caps()).toBeNull();
+
+    walk();
+
+    expect(caps()?.style.getPropertyValue('--tassel')).toBe(hanul.primaryColor);
+    expect(screen.getByRole('link', { name: '로비로' })).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(TOSS_MS));
+    expect(caps()).toBeNull();
+  });
+
+  it('상대가 졸업한 화면에는 던지지 않는다', () => {
+    finish(1);
+    walk();
+
+    expect(caps()).toBeNull();
+  });
+
+  it('끝난 판을 처음 그리면 던지지 않는다', () => {
+    view(ended(0));
+    walk();
+
+    expect(caps()).toBeNull();
+  });
+
+  it('결과 카드가 다시 그려져도 다시 던지지 않는다', () => {
+    const { update } = finish(0);
+    walk();
+    act(() => vi.advanceTimersByTime(TOSS_MS));
+
+    update(ended(0), { record: { status: 'loading', record: null } });
+
+    expect(caps()).toBeNull();
   });
 });

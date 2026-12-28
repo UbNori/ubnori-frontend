@@ -8,6 +8,7 @@ import type { SchoolStanding } from '../record/schoolStanding';
 import type { GameState } from '../reducer';
 import { ActionPanel } from './ActionPanel';
 import { useRemainingSeconds } from './countdown';
+import { CapToss } from './CapToss';
 import { EmoteBubble } from './EmoteBubble';
 import { EmotePanel } from './EmotePanel';
 import { GradeBannerCard } from './GradeBannerCard';
@@ -15,6 +16,7 @@ import { ResultPanel } from './ResultPanel';
 import { ThrowStage } from './ThrowStage';
 import { TurnPanel } from './TurnPanel';
 import { useCaptureStamp } from './useCaptureStamp';
+import { useCapToss } from './useCapToss';
 import { useGradeBanner } from './useGradeBanner';
 import { useThrowShow } from './useThrowShow';
 import { groupPending, maskThrow, moveCandidates } from './yut';
@@ -105,6 +107,7 @@ export function GameView({
   const replay = useMoveReplay(game.sides, game.seq, game.lastAction);
   const banner = useGradeBanner(game.seq, game.lastAction, replay.moving?.seq ?? null);
   const stamp = useCaptureStamp(game.seq, game.lastAction, replay.moving?.seq ?? null);
+  const toss = useCapToss(game.seq, game.lastAction, replay.moving?.seq ?? null);
   const targets =
     mySeat === null
       ? new Map<number, number>()
@@ -119,6 +122,9 @@ export function GameView({
 
   return (
     <div className="ub-game">
+      {toss && toss.seat === mySeat && (
+        <CapToss key={toss.key} color={looks[toss.seat]?.primaryColor} />
+      )}
       {game.phase === 'over' ? (
         <ResultPanel game={game} record={record} schoolStanding={schoolStanding} />
       ) : (
