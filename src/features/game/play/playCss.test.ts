@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ROLL_MS } from './useThrowShow';
 
 const css = readFileSync(resolve(process.cwd(), 'src/features/game/play/play.css'), 'utf8');
 
@@ -65,5 +66,15 @@ describe('게임 화면 CSS의 약속', () => {
   it('결과 카드: 이긴 쪽은 금색 테두리(졸업장), 진 쪽은 차분한 테두리', () => {
     expect(rule('.ub-result--win')).toContain('var(--color-gold)');
     expect(rule('.ub-result--lose')).toContain('var(--color-border)');
+  });
+
+  it('던지기 연출은 아래 말의 클릭을 막지 않는다', () => {
+    expect(rule('.ub-throw')).toContain('pointer-events: none');
+    expect(rule('.ub-throw')).toContain('position: absolute');
+    expect(rule('.ub-game__stage')).toContain('position: relative');
+  });
+
+  it('윷가락이 구르는 시간은 코드와 같다', () => {
+    expect(rule('.ub-throw__stick--rolling')).toContain(`${ROLL_MS / 1000}s`);
   });
 });
