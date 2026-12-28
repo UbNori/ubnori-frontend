@@ -77,4 +77,9 @@ describe('게임 화면 CSS의 약속', () => {
   it('윷가락이 구르는 시간은 코드와 같다', () => {
     expect(rule('.ub-throw__stick--rolling')).toContain(`${ROLL_MS / 1000}s`);
   });
+
+  it('진급 배너는 윷 카드와 함께 뜨면 위아래로 놓이고, 졸업반은 강조색이다', () => {
+    expect(rule('.ub-throw')).toContain('gap: var(--space-2)');
+    expect(rule('.ub-grade__next--senior')).toContain('color: var(--color-danger)');
+  });
 });

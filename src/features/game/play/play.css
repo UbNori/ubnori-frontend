@@ -100,6 +100,7 @@
   display: grid;
   place-content: center;
   justify-items: center;
+  gap: var(--space-2);
   pointer-events: none;
 }
 
@@ -391,4 +392,43 @@
   color: inherit;
   font-size: var(--text-sm);
   text-decoration: underline;
+}
+
+/* 진급 배너: 윷 카드와 같은 바탕에 금색 테두리. 함께 뜨면 위에 놓인다. */
+.ub-grade {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-6);
+  border: 3px solid var(--color-gold);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  animation: ub-grade-in 0.2s ease-out both;
+}
+
+.ub-grade__title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.ub-grade__next {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.ub-grade__next--senior {
+  color: var(--color-danger);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+@keyframes ub-grade-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
 }
