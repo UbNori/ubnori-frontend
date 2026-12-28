@@ -9,6 +9,7 @@ import type { RecordState } from '../record/recordApi';
 import { initialGameState, type GameState } from '../reducer';
 import { STEP_MS } from '../board/useMoveReplay';
 import { GameView } from './GameView';
+import { STAMP_MS } from './useCaptureStamp';
 import { READ_MS, ROLL_MS } from './useThrowShow';
 
 const hanul: SchoolLook = {
@@ -943,5 +944,108 @@ describe('GameView: 진급 배너', () => {
 
     expect(card()).not.toBeNull();
     expect(document.querySelector('.ub-throw__card')).not.toBeNull();
+  });
+});
+
+describe('GameView: 휴학계 도장', () => {
+  const TEXT = '상대 말 1개 휴학';
+  // 칸 1의 내 말이 칸 2의 상대 말을 잡는다.
+  const sidesAt = (done: boolean): PieceInfo[][] => [
+    [on(0, done ? 2 : 1), ...start().slice(1)],
+    [done ? waiting(0) : on(0, 2), ...start().slice(1)],
+  ];
+  const captured = () => {
+    const screenView = view(state({ sides: sidesAt(false) }));
+    screenView.update(
+      state({
+        seq: 6,
+        sides: sidesAt(true),
+        lastAction: {
+          seq: 6,
+          auto: false,
+          events: [
+            {
+              type: 'MOVED',
+              seat: 0,
+              step: {
+                pieceIds: [0],
+                result: 'DO',
+                from: 1,
+                path: [2],
+                to: 2,
+                finished: false,
+                returnedToWaiting: false,
+                stackedWith: [],
+              },
+              turn: turn(1),
+            },
+            { type: 'CAPTURED', seat: 0, capturedSeat: 1, pieceIds: [0], node: 2 },
+          ],
+        },
+      }),
+    );
+    return screenView;
+  };
+  const walk = () => {
+    act(() => vi.advanceTimersByTime(STEP_MS));
+    act(() => vi.advanceTimersByTime(STEP_MS));
+  };
+  const stamp = () => document.querySelector('.ub-stamp');
+
+  it('잡는 말이 도착한 뒤에 도장이 뜬다. 그 전에는 잡힐 말이 판에 있다', () => {
+    captured();
+
+    expect(stamp()).toBeNull();
+    expect(screen.getByRole('img', { name: /^상대 말 1개, (?!이동)/ })).toBeInTheDocument();
+
+    walk();
+
+    expect(stamp()).not.toBeNull();
+    expect(screen.getByText(TEXT)).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /^상대 말/ })).toBeNull();
+  });
+
+  it('잡은 뒤 바로 던져도 도장이 남고, 1.2초 뒤 사라진다', () => {
+    const { update } = captured();
+    walk();
+
+    update(
+      state({
+        seq: 7,
+        sides: sidesAt(true),
+        lastAction: {
+          seq: 7,
+          auto: false,
+          events: [{ type: 'THROWN', seat: 0, result: 'GAE', turn: turn(0, ['GAE']) }],
+        },
+      }),
+    );
+    expect(stamp()).not.toBeNull();
+    act(() => vi.advanceTimersByTime(STAMP_MS));
+
+    expect(stamp()).toBeNull();
+  });
+
+  it('판이 끝나면 치운다', () => {
+    const { update } = captured();
+    walk();
+
+    update(
+      state({
+        seq: 7,
+        sides: sidesAt(true),
+        phase: 'over',
+        winnerSeat: 0,
+        endReason: 'IDLE_FORFEIT',
+        lastAction: {
+          seq: 7,
+          auto: false,
+          events: [{ type: 'GAME_OVER', winnerSeat: 0, reason: 'IDLE_FORFEIT' }],
+        },
+      }),
+    );
+
+    expect(stamp()).toBeNull();
+    expect(screen.queryByText(TEXT)).toBeNull();
   });
 });
