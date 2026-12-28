@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PieceInfo, YutResult } from '../protocol';
-import { groupPending, moveCandidates, YUT_NAMES } from './yut';
+import { groupPending, maskThrow, moveCandidates, stickFaces, YUT_NAMES } from './yut';
 
 const on = (id: number, node: number | null): PieceInfo => ({ id, state: 'ON_BOARD', node });
 const waiting = (id: number): PieceInfo => ({ id, state: 'WAITING', node: null });
@@ -80,5 +80,49 @@ describe('moveCandidates', () => {
 
     expect(moveCandidates(shuffled, 'DO')).toEqual([0, 2, 3]);
     expect(shuffled).toEqual(copy);
+  });
+});
+
+describe('stickFaces', () => {
+  const flats = (faces: boolean[]) => faces.filter(Boolean).length;
+  const seeds = [0, 1, 2, 3, 4, 5, 6, 7];
+
+  it.each([
+    ['DO', 1],
+    ['GAE', 2],
+    ['GEOL', 3],
+    ['YUT', 4],
+    ['MO', 0],
+    ['BACK_DO', 1],
+  ] as const)('%s는 평평한 면이 %i개다', (result, count) => {
+    for (const seed of seeds) {
+      expect(stickFaces(result, seed)).toHaveLength(4);
+      expect(flats(stickFaces(result, seed))).toBe(count);
+    }
+  });
+
+  it('표시 가락은 빽도에서만 혼자 눕고 도에서는 눕지 않는다', () => {
+    for (const seed of seeds) {
+      expect(stickFaces('BACK_DO', seed)).toEqual([true, false, false, false]);
+      expect(stickFaces('DO', seed)[0]).toBe(false);
+    }
+  });
+
+  it('번호에 따라 눕는 가락이 바뀐다', () => {
+    expect(new Set(seeds.map((seed) => stickFaces('GAE', seed).join())).size).toBe(6);
+  });
+});
+
+describe('maskThrow', () => {
+  const turn = (throwsLeft: number, pending: YutResult[]) => ({
+    pending,
+    throwsLeft,
+    bonusThrows: 0,
+  });
+
+  it('방금 결과 하나를 빼고 던지기 전 모습으로 만든다', () => {
+    expect(maskThrow(turn(0, ['YUT', 'DO']), 'DO')).toEqual(turn(1, ['YUT']));
+    expect(maskThrow(turn(1, ['YUT', 'YUT']), 'YUT')).toEqual(turn(1, ['YUT']));
+    expect(maskThrow(turn(0, []), 'BACK_DO')).toEqual(turn(1, []));
   });
 });
