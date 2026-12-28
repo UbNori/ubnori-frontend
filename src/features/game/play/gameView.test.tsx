@@ -725,6 +725,55 @@ describe('GameView: 던지기 연출', () => {
     expect(controls.contains(document.activeElement)).toBe(true);
   });
 
+  it('상대가 던지는 동안 내 던지기 버튼은 처리 중으로 보이지 않는다', () => {
+    const { update } = view(state({ currentSeat: 1 }));
+    const after = turn(0, ['GAE']);
+
+    update(state({ seq: 6, currentSeat: 1, turn: after, lastAction: thrown(6, 1, 'GAE', after) }));
+
+    expect(throwButton()).toBeDisabled();
+    expect(throwButton()).not.toHaveAttribute('aria-busy');
+  });
+
+  it('상대가 바로 움직여도 상대 결과가 보이고, 지난 던지기 때문에 버튼이 생기지 않는다', () => {
+    const { update } = view(state({ currentSeat: 1 }));
+    const after = turn(0, ['GAE', 'MO']);
+    update(state({ seq: 6, currentSeat: 1, turn: after, lastAction: thrown(6, 1, 'GAE', after) }));
+
+    update(
+      state({
+        seq: 7,
+        currentSeat: 1,
+        turn: turn(0, ['MO']),
+        lastAction: {
+          seq: 7,
+          auto: false,
+          events: [
+            {
+              type: 'MOVED',
+              seat: 1,
+              step: {
+                pieceIds: [0],
+                result: 'GAE',
+                from: 0,
+                path: [1, 2],
+                to: 2,
+                finished: false,
+                returnedToWaiting: false,
+                stackedWith: [],
+              },
+              turn: turn(0, ['MO']),
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(screen.queryByRole('button', { name: /윷 던지기/ })).toBeNull();
+    land();
+    expect(screen.getByText('상대 결과: 개, 과제 제출')).toBeInTheDocument();
+  });
+
   it('판이 끝나면 연출 층이 없다', () => {
     const { container } = view(state({ phase: 'over', winnerSeat: 1, endReason: 'COMPLETED' }));
 

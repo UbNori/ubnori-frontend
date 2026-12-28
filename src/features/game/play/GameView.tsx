@@ -69,7 +69,7 @@ export function GameView({
         : null;
 
   // 윷가락이 구르는 동안에는 결과를 드러내지 않고 조작과 자동 이동을 멈춘다.
-  const { show: thrownShow, rolling, reading } = useThrowShow(game.seq, game.lastAction);
+  const { show: thrownShow, rolling, reading } = useThrowShow(game.seq, game.lastAction, mySeat);
 
   const canPick =
     playing && myTurn === true && moving && !awaiting && !rolling && selected !== null;
@@ -145,12 +145,12 @@ export function GameView({
       {game.phase !== 'over' && (
         <ActionPanel
           turn={
-            rolling && thrownShow && thrownShow.seat === game.currentSeat
+            rolling && thrownShow?.key === game.seq && thrownShow.seat === game.currentSeat
               ? maskThrow(game.turn, thrownShow.result)
               : game.turn
           }
           myTurn={playing && myTurn === true}
-          awaiting={awaiting || rolling}
+          awaiting={awaiting || (rolling && myTurn === true)}
           selected={selected}
           onSelect={(result) => setChosen({ result, seq: game.seq })}
           onThrow={onThrow}

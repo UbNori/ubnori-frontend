@@ -30,26 +30,38 @@ interface State {
   show: ThrowShow | null;
   rolling: boolean;
   reading: boolean;
+  /** 결과를 읽는 중에 상대 말이 움직였다. 읽을 시간이 끝나면 치운다. */
+  moved: boolean;
 }
 
 const reducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /** 새 번호의 상태를 받아 보일 던지기를 정한다. */
-function observe(state: State, seq: number, lastAction: GameState['lastAction']): State {
-  const idle: State = { seq, show: null, rolling: false, reading: false };
+function observe(
+  state: State,
+  seq: number,
+  lastAction: GameState['lastAction'],
+  mySeat: number | null,
+): State {
+  const idle: State = { seq, show: null, rolling: false, reading: false, moved: false };
   // 바로 다음 행동이 아니면(스냅샷·건너뜀) 방금 던진 것이 아니다.
   if (seq !== state.seq + 1 || lastAction?.seq !== seq || document.hidden) {
     return idle;
   }
   const event = lastAction.events.find((item) => item.type === 'THROWN');
   if (!event) {
-    return idle;
+    // 이동이 왔으면 치운다. 다만 상대 결과는 읽을 시간이 끝날 때까지 둔다: 상대의 화면 설정(가려진 탭, 동작 줄이기)에
+    // 따라 이동이 곧바로 따라와, 무엇을 던졌는지 보지 못할 수 있다.
+    return state.show && state.show.seat !== mySeat && state.reading
+      ? { ...state, seq, moved: true }
+      : idle;
   }
   return {
     seq,
     rolling: !reducedMotion(),
     reading: true,
+    moved: false,
     show: {
       key: seq,
       seat: event.seat,
@@ -63,16 +75,18 @@ function observe(state: State, seq: number, lastAction: GameState['lastAction'])
 export function useThrowShow(
   seq: number,
   lastAction: GameState['lastAction'],
+  mySeat: number | null,
 ): { show: ThrowShow | null; rolling: boolean; reading: boolean } {
   const [state, setState] = useState<State>(() => ({
     seq,
     show: null,
     rolling: false,
     reading: false,
+    moved: false,
   }));
   // 렌더 중에 받아야, 결과가 먼저 드러나거나 자동 이동이 굴리기 전에 나가지 않는다.
   if (state.seq !== seq) {
-    setState(observe(state, seq, lastAction));
+    setState(observe(state, seq, lastAction, mySeat));
   }
   const key = state.show?.key;
   const { rolling, reading } = state;
@@ -88,7 +102,9 @@ export function useThrowShow(
           if (current.rolling) {
             return { ...current, rolling: false };
           }
-          return current.reading ? { ...current, reading: false } : { ...current, show: null };
+          return current.reading && !current.moved
+            ? { ...current, reading: false }
+            : { ...current, show: null, reading: false };
         });
       },
       rolling ? ROLL_MS : reading ? READ_MS : HOLD_MS - READ_MS,

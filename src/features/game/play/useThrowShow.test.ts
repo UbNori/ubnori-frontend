@@ -40,8 +40,8 @@ const moved = (seq: number): Last => ({
   ],
 });
 
-const setup = (seq = 5, last: Last = null, wrapper?: typeof StrictMode) =>
-  renderHook((props: { seq: number; last: Last }) => useThrowShow(props.seq, props.last), {
+const setup = (seq = 5, last: Last = null, wrapper?: typeof StrictMode, mySeat = 0) =>
+  renderHook((props: { seq: number; last: Last }) => useThrowShow(props.seq, props.last, mySeat), {
     initialProps: { seq, last },
     wrapper,
   });
@@ -151,11 +151,50 @@ describe('useThrowShow', () => {
     expect(result.current.show?.key).toBe(7);
   });
 
-  it('MOVED가 오면 바로 치운다', () => {
+  it('내 말이 움직이면 바로 치운다', () => {
     const { result, rerender } = setup();
     rerender({ seq: 6, last: thrown(6, 0, 'GAE') });
 
     rerender({ seq: 7, last: moved(7) });
+
+    expect(result.current).toEqual({ show: null, rolling: false, reading: false });
+  });
+
+  // 상대의 화면 설정(가려진 탭, 동작 줄이기)에 따라 이동이 곧바로 따라올 수 있다. 그래도 상대 결과는 보여야 한다.
+  it('상대 말이 바로 움직여도 상대 결과는 멈추고 읽을 시간까지 남긴다', () => {
+    const { result, rerender } = setup(5, null, undefined, 1);
+    rerender({ seq: 6, last: thrown(6, 0, 'GAE') });
+    advance(10);
+
+    rerender({ seq: 7, last: moved(7) });
+
+    expect(result.current.show?.key).toBe(6);
+    expect(result.current.rolling).toBe(true);
+    advance(ROLL_MS - 10);
+    expect(result.current.rolling).toBe(false);
+    advance(READ_MS - 1);
+    expect(result.current.show).not.toBeNull();
+    advance(1);
+    expect(result.current.show).toBeNull();
+  });
+
+  it('읽을 시간이 지난 뒤의 상대 이동은 바로 치운다', () => {
+    const { result, rerender } = setup(5, null, undefined, 1);
+    rerender({ seq: 6, last: thrown(6, 0, 'GAE') });
+    advance(ROLL_MS);
+    advance(READ_MS);
+
+    rerender({ seq: 7, last: moved(7) });
+
+    expect(result.current.show).toBeNull();
+  });
+
+  it('상대 결과를 남겨 둔 중에도 스냅샷이 오면 치운다', () => {
+    const { result, rerender } = setup(5, null, undefined, 1);
+    rerender({ seq: 6, last: thrown(6, 0, 'GAE') });
+    rerender({ seq: 7, last: moved(7) });
+
+    rerender({ seq: 10, last: moved(7) });
 
     expect(result.current).toEqual({ show: null, rolling: false, reading: false });
   });
