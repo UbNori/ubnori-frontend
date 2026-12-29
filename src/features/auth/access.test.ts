@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { AccountStatus, AuthResponse } from '@/shared/api';
-import { decideAccess, homePathFor, postLoginPath, type Access } from './access';
+import { ApiError, type AccountStatus, type AuthResponse } from '@/shared/api';
+import { decideAccess, homePathFor, postLoginPath, serverProblem, type Access } from './access';
 import type { Role } from './role';
 
 function member(accountStatus: AccountStatus): AuthResponse {
@@ -100,5 +100,21 @@ describe('접근 규칙', () => {
     expect(decideAccess('guest', member('PENDING_VERIFICATION'), 'USER', '/ranking')).toEqual(
       to('/onboarding'),
     );
+  });
+});
+
+describe('serverProblem: 서버 문제인지', () => {
+  it.each([
+    [new ApiError(0, 'NETWORK_ERROR', ''), 'unreachable'],
+    [new ApiError(0, 'TIMEOUT', ''), 'unreachable'],
+    [new ApiError(500, 'INTERNAL_ERROR', ''), 'unreachable'],
+    [new ApiError(502, 'UNKNOWN_ERROR', ''), 'unreachable'],
+    [new ApiError(503, 'UNKNOWN_ERROR', ''), 'maintenance'],
+    [new ApiError(403, 'FORBIDDEN', ''), null],
+    [new ApiError(429, 'UNKNOWN_ERROR', ''), null],
+    [new Error('bug'), null],
+    [null, null],
+  ])('%s → %s', (error, expected) => {
+    expect(serverProblem(error)).toBe(expected);
   });
 });

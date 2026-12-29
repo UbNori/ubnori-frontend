@@ -68,6 +68,22 @@ describe('AuthProvider', () => {
     expect(await screen.findByText('ready|비회원|오류')).toBeInTheDocument();
   });
 
+  it('복원에 실패한 뒤 로그인에 성공하면 그 오류를 잊는다', async () => {
+    vi.spyOn(api, 'restoreSession').mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', '오류'));
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+    await screen.findByText('ready|비회원|오류');
+
+    act(() => api.session.set(member));
+    expect(screen.getByText('ready|윷꾼|정상')).toBeInTheDocument();
+
+    act(() => api.session.clear());
+    expect(screen.getByText('ready|비회원|정상')).toBeInTheDocument();
+  });
+
   it('로그인·로그아웃으로 세션이 바뀌면 화면도 따라 바뀐다', async () => {
     vi.spyOn(api, 'restoreSession').mockResolvedValue(null);
     render(

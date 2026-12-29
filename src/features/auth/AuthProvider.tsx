@@ -20,6 +20,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // 로그인에 성공했으면 서버에 닿은 것이다. 남겨 두면 로그아웃한 뒤 "서버에 못 닿아요"가 다시 뜬다.
+  if (auth && restored?.error) {
+    setRestored({ error: null });
+  }
+
   const value = useMemo<AuthState>(
     () => ({
       status: restored ? 'ready' : 'loading',

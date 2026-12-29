@@ -6,6 +6,7 @@ import { ReportListPage } from '@/features/admin/reports/ReportListPage';
 import { VerificationDetailPage } from '@/features/admin/verifications/VerificationDetailPage';
 import { VerificationListPage } from '@/features/admin/verifications/VerificationListPage';
 import { AcademicStatusPage } from '@/pages/AcademicStatusPage';
+import { CrashPage } from '@/pages/CrashPage';
 import { GamePage } from '@/pages/GamePage';
 import { LegalPage } from '@/pages/LegalPage';
 import { LandingPage } from '@/pages/LandingPage';
@@ -27,6 +28,8 @@ import { RouteGuard } from './RouteGuard';
 export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
+    // 어느 화면에서 난 오류든 받는다(라이브러리의 영어 기본 화면 대신).
+    errorElement: <CrashPage />,
     children: [
       // 누구나
       { index: true, element: <LandingPage /> },
@@ -71,6 +74,8 @@ export const routes: RouteObject[] = [
               // 관리자는 비밀번호 로그인에 더해 인증 앱 코드(2단계 인증)까지 마쳐야 안쪽 화면이 열린다.
               {
                 element: <AdminMfaGate />,
+                // 2단계 인증 화면과 안쪽 화면의 오류를 받는다. 관리자 머리는 남기고 그 아래에 그린다.
+                errorElement: <CrashPage withHeader={false} />,
                 children: [
                   {
                     path: 'admin',

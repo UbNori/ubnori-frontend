@@ -22,7 +22,12 @@ export function member(accountStatus: AccountStatus): AuthResponse {
 /** 로그인 상태를 정해 두고 앱의 실제 라우트를 그린다. 로그인 상태를 안 주면 비회원. */
 export function renderRoutes(
   path: string,
-  who: { auth?: AuthResponse | null; role?: Role | null; status?: AuthState['status'] } = {},
+  who: {
+    auth?: AuthResponse | null;
+    role?: Role | null;
+    status?: AuthState['status'];
+    restoreError?: unknown;
+  } = {},
 ) {
   // 랜딩이 학교 목록을 부른다. 테스트가 따로 정해 두지 않았다면 빈 목록으로 막아 실제 네트워크로 나가지 않게 한다.
   if (!vi.isMockFunction(api.get)) {
@@ -33,7 +38,7 @@ export function renderRoutes(
     status: who.status ?? 'ready',
     auth: who.auth ?? null,
     role: who.role ?? null,
-    restoreError: null,
+    restoreError: who.restoreError ?? null,
   };
   render(
     <QueryClientProvider client={createQueryClient()}>

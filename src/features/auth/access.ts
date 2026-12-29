@@ -1,5 +1,5 @@
 import { paths } from '@/app/paths';
-import type { AccountStatus, AuthResponse } from '@/shared/api';
+import { ApiError, type AccountStatus, type AuthResponse } from '@/shared/api';
 import type { Role } from './role';
 
 /** 화면(라우트)이 요구하는 접근 수준. 백엔드의 접근 규칙과 같은 구분이다. */
@@ -76,4 +76,15 @@ export function decideAccess(
       }
       return role === 'ADMIN' ? { allow: true } : { allow: false, redirectTo: paths.lobby };
   }
+}
+
+/**
+ * 로그인 상태를 복원하다 난 오류가 서버 문제인지. 연결 실패·시간 초과(status 0)와 5xx만 서버 문제이고,
+ * 503은 점검이다. 그 밖의 오류는 null(비회원과 같게 다룬다).
+ */
+export function serverProblem(error: unknown): 'maintenance' | 'unreachable' | null {
+  if (!(error instanceof ApiError) || (error.status !== 0 && error.status < 500)) {
+    return null;
+  }
+  return error.status === 503 ? 'maintenance' : 'unreachable';
 }
