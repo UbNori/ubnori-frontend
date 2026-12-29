@@ -1,10 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { ogMeta } from './plugins/ogMeta.ts';
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), ogMeta()],
   resolve: {
     // import ... from '@/shared/...' 처럼 src 기준 절대경로로 가져온다. tsconfig.app.json의 paths와 같이 바꾼다.
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },

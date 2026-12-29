@@ -1,0 +1,112 @@
+<!doctype html>
+<!--
+  링크 미리보기 그림(public/og-image.png, 1200×630)의 원본. 고친 뒤 저장소 뿌리에서 아래 명령으로 다시 찍는다.
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars --allow-file-access-from-files --virtual-time-budget=5000 --window-size=1200,630 --screenshot=public/og-image.png "file://$PWD/scripts/og-image/og-image.html"
+  색과 윷가락 모양은 앱(src/styles/tokens.css, HeroArt)에서 옮겼다.
+-->
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="../../node_modules/@fontsource/black-han-sans/index.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: #14213d;
+      }
+      .logo {
+        position: absolute;
+        /* 로고 SVG의 안쪽 여백만큼 당겨 글자의 왼쪽 선을 제목(88px)에 맞춘다. */
+        left: 73px;
+        top: 64px;
+        width: 330px;
+      }
+      h1 {
+        position: absolute;
+        left: 88px;
+        top: 300px;
+        margin: 0;
+        color: #ffffff;
+        font:
+          400 88px/1.28 'Black Han Sans',
+          sans-serif;
+        white-space: nowrap;
+      }
+      .sticks {
+        position: absolute;
+        right: 56px;
+        bottom: 96px;
+        width: 450px;
+      }
+      /* 과잠 밑단 줄무늬(jacket.css의 .ub-jacket__hem)를 2.5배로. */
+      .hem {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 48px;
+        background: linear-gradient(
+          #f2b134 0 18px,
+          #14213d 18px 25px,
+          #ffffff 25px 30px,
+          #14213d 30px 33px,
+          #e4572e 33px
+        );
+      }
+      .face {
+        fill: #f7e7c1;
+      }
+      .back {
+        fill: #c99a55;
+      }
+      .mark,
+      .grain {
+        fill: none;
+        stroke-linecap: round;
+      }
+      .mark {
+        stroke: #14213d;
+        stroke-width: 3.5;
+      }
+      .grain {
+        stroke: #a87b3b;
+        stroke-width: 3;
+      }
+    </style>
+  </head>
+  <body>
+    <img class="logo" src="../../src/assets/brand/ubnori-wordmark-white.svg" alt="" />
+    <h1>우리 학교 이름 걸고,<br />윷 한 판</h1>
+    <svg class="sticks" viewBox="0 126 342 100">
+      <g transform="rotate(-24 66 175)">
+        <rect class="face" x="14" y="165" width="104" height="22" rx="11" />
+        <path
+          class="mark"
+          d="M40 170l12 12M52 170l-12 12M60 170l12 12M72 170l-12 12M80 170l12 12M92 170l-12 12"
+        />
+      </g>
+      <g transform="rotate(15 140 186)">
+        <rect class="back" x="88" y="176" width="104" height="22" rx="11" />
+        <path class="grain" d="M100 182h80" />
+      </g>
+      <g transform="rotate(-7 216 164)">
+        <rect class="face" x="164" y="154" width="104" height="22" rx="11" />
+        <path
+          class="mark"
+          d="M190 159l12 12M202 159l-12 12M210 159l12 12M222 159l-12 12M230 159l12 12M242 159l-12 12"
+        />
+      </g>
+      <g transform="rotate(32 268 190)">
+        <rect class="face" x="216" y="180" width="104" height="22" rx="11" />
+        <path
+          class="mark"
+          d="M242 185l12 12M254 185l-12 12M262 185l12 12M274 185l-12 12M282 185l12 12M294 185l-12 12"
+        />
+      </g>
+    </svg>
+    <div class="hem"></div>
+  </body>
+</html>
