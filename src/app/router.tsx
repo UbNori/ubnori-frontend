@@ -74,11 +74,11 @@ export const routes: RouteObject[] = [
               // 관리자는 비밀번호 로그인에 더해 인증 앱 코드(2단계 인증)까지 마쳐야 안쪽 화면이 열린다.
               {
                 element: <AdminMfaGate />,
+                // 2단계 인증 화면과 안쪽 화면의 오류를 받는다. 관리자 머리는 남기고 그 아래에 그린다.
+                errorElement: <CrashPage withHeader={false} />,
                 children: [
                   {
                     path: 'admin',
-                    // 관리자 머리는 남기고 그 아래에 그린다.
-                    errorElement: <CrashPage withHeader={false} />,
                     children: [
                       { index: true, element: <Navigate to={paths.adminVerifications} replace /> },
                       { path: 'verifications', element: <VerificationListPage /> },
