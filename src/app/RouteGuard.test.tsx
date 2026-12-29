@@ -1,6 +1,6 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api } from '@/shared/api';
+import { api, ApiError } from '@/shared/api';
 import { member, renderRoutes } from '@/test/renderRoutes';
 
 afterEach(() => {
@@ -89,5 +89,60 @@ describe('라우트 가드', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: '우리 학교 이름 걸고, 윷 한 판' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('라우트 가드: 서버에 못 닿을 때', () => {
+  const offline = new ApiError(0, 'NETWORK_ERROR', '');
+  const heading = (name: string) => screen.getByRole('heading', { level: 1, name });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each(['/lobby', '/ranking', '/me', '/onboarding', '/admin/verifications'])(
+    '%s에서 로그인으로 보내지 않고 알린다',
+    (path) => {
+      const router = renderRoutes(path, { restoreError: offline });
+
+      expect(heading('서버에 연결할 수 없어요')).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(path);
+      expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
+      expect(screen.getAllByRole('link', { name: '윱놀이 홈' })).toHaveLength(1);
+    },
+  );
+
+  it('503이면 점검 중이라고 알린다', () => {
+    renderRoutes('/lobby', { restoreError: new ApiError(503, 'UNKNOWN_ERROR', '') });
+
+    expect(heading('지금 점검 중이에요')).toBeInTheDocument();
+  });
+
+  it('다시 시도는 지금 주소를 다시 연다', () => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { ...window.location, reload });
+    renderRoutes('/lobby', { restoreError: offline });
+
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('서버 문제가 아니면 지금처럼 로그인으로 간다', () => {
+    const router = renderRoutes('/lobby', { restoreError: new ApiError(403, 'FORBIDDEN', '') });
+
+    expect(router.state.location.pathname).toBe('/login');
+  });
+
+  it('로그인 화면은 서버에 못 닿아도 그대로다', () => {
+    renderRoutes('/login', { restoreError: offline });
+
+    expect(heading('로그인')).toBeInTheDocument();
+  });
+
+  it('로그인한 상태면 복원 오류가 남아 있어도 화면이 열린다', () => {
+    renderRoutes('/lobby', { auth: member('ACTIVE'), restoreError: offline });
+
+    expect(heading('로비')).toBeInTheDocument();
   });
 });
