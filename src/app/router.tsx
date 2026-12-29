@@ -6,6 +6,7 @@ import { ReportListPage } from '@/features/admin/reports/ReportListPage';
 import { VerificationDetailPage } from '@/features/admin/verifications/VerificationDetailPage';
 import { VerificationListPage } from '@/features/admin/verifications/VerificationListPage';
 import { AcademicStatusPage } from '@/pages/AcademicStatusPage';
+import { CrashPage } from '@/pages/CrashPage';
 import { GamePage } from '@/pages/GamePage';
 import { LegalPage } from '@/pages/LegalPage';
 import { LandingPage } from '@/pages/LandingPage';
@@ -27,6 +28,8 @@ import { RouteGuard } from './RouteGuard';
 export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
+    // 어느 화면에서 난 오류든 받는다(라이브러리의 영어 기본 화면 대신).
+    errorElement: <CrashPage />,
     children: [
       // 누구나
       { index: true, element: <LandingPage /> },
@@ -74,6 +77,8 @@ export const routes: RouteObject[] = [
                 children: [
                   {
                     path: 'admin',
+                    // 관리자 머리는 남기고 그 아래에 그린다.
+                    errorElement: <CrashPage withHeader={false} />,
                     children: [
                       { index: true, element: <Navigate to={paths.adminVerifications} replace /> },
                       { path: 'verifications', element: <VerificationListPage /> },
