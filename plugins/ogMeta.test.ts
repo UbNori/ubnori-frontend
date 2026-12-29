@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ogTags, siteUrl } from './ogMeta.ts';
 
@@ -35,5 +36,13 @@ describe('ogTags: 빌드할 때 넣는 태그', () => {
       'og:image:height': '630',
       'og:image:alt': '윱놀이 — 우리 학교 이름 걸고, 윷 한 판',
     });
+  });
+});
+
+describe('미리보기 그림', () => {
+  it('태그에 적은 크기의 PNG 그림이 public에 있다', () => {
+    const png = readFileSync('public/og-image.png');
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
   });
 });
