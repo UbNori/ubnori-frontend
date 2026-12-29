@@ -14,11 +14,22 @@ describe('siteUrl: 배포 주소', () => {
     ['   ', null],
     ['https://ubnori.example', 'https://ubnori.example'],
     ['https://ubnori.example///', 'https://ubnori.example'],
+    ['HTTPS://UbNori.example', 'https://ubnori.example'],
+    ['http://localhost:4173', 'http://localhost:4173'],
   ])('%j → %j', (value, expected) => {
     expect(siteUrl(value)).toBe(expected);
   });
 
-  it.each(['ubnori.example', 'ftp://ubnori.example', '/'])('%j는 거부한다', (value) => {
+  it.each([
+    'ubnori.example',
+    'ftp://ubnori.example',
+    '/',
+    // 그림은 사이트 뿌리에 있어, 뒤에 무엇이 붙으면 그림 주소가 깨진다.
+    'https://ubnori.example/login',
+    'https://ubnori.example?utm=1',
+    'https://ubnori.example/#home',
+    'https://user:pw@ubnori.example',
+  ])('%j는 거부한다', (value) => {
     expect(() => siteUrl(value)).toThrow('VITE_SITE_URL');
   });
 });

@@ -8,7 +8,7 @@
 
 - **항상 들어가는 태그:** `og:title`, `og:description`, `og:type`(website), `og:site_name`(윱놀이), `og:locale`(ko_KR), `twitter:card`. 제목과 설명은 지금 `index.html`의 문장을 그대로 쓴다.
 - **배포 주소가 있을 때만:** `og:image`와 그 크기·대체 글. `twitter:card`는 `summary_large_image`(없으면 `summary`).
-- **배포 주소:** 빌드 환경변수 `VITE_SITE_URL`(예: `https://example.com`). 끝 슬래시는 떼고 쓴다. 값이 있는데 `http(s)` 주소가 아니면 빌드를 실패시킨다(그림이 조용히 깨지지 않게). `.env.example`에 적는다.
+- **배포 주소:** 빌드 환경변수 `VITE_SITE_URL`(예: `https://example.com`). 끝 슬래시는 떼고 쓴다. 값이 있는데 `http(s)` 주소가 아니거나 경로·`?`·`#`·계정이 붙어 있으면 빌드를 실패시킨다(그림이 조용히 깨지지 않게). `.env.example`에 적는다.
 - **그림:** `public/og-image.png`, 1200×630. 남색 바탕에 흰 윱놀이 로고, "우리 학교 이름 걸고, 윷 한 판", 윷가락, 금색·주홍 줄무늬(첫 화면과 같은 모양). 다시 만들 수 있게 그림의 원본 파일을 저장소에 둔다.
 
 ## 만들지 않는 것

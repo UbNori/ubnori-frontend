@@ -1,18 +1,24 @@
 import type { HtmlTagDescriptor, Plugin } from 'vite';
 
 /**
- * 빌드 환경변수 VITE_SITE_URL(배포 주소)을 검사해 끝 슬래시 없이 돌려준다. 비어 있으면 null이다.
- * 잘못된 값이면 빌드를 멈춘다. 그대로 두면 미리보기 그림이 조용히 깨진다.
+ * 빌드 환경변수 VITE_SITE_URL(배포 주소)을 검사해 `https://호스트[:포트]`만 돌려준다. 비어 있으면 null이다.
+ * 잘못된 값이면 빌드를 멈춘다. 그대로 두면 미리보기 그림이 조용히 깨진다. 그림은 사이트 뿌리에 있으므로
+ * 경로·물음표·#·계정이 붙은 주소도 잘못된 값이다.
  */
 export function siteUrl(value: string | undefined): string | null {
   const configured = value?.trim();
   if (!configured) {
     return null;
   }
-  if (!/^https?:\/\//.test(configured) || !URL.canParse(configured)) {
-    throw new Error(`VITE_SITE_URL은 http 또는 https 주소여야 합니다: '${configured}'`);
+  const url = /^https?:\/\//i.test(configured) ? URL.parse(configured) : null;
+  const rootOnly =
+    url && /^\/+$/.test(url.pathname) && !url.search && !url.hash && !url.username && !url.password;
+  if (!rootOnly) {
+    throw new Error(
+      `VITE_SITE_URL은 경로 없는 http 또는 https 주소여야 합니다(예: https://example.com): '${configured}'`,
+    );
   }
-  return configured.replace(/\/+$/, '');
+  return url.origin;
 }
 
 /** 배포 주소에 따라 달라지는 링크 미리보기 태그. 그림은 전체 주소가 있어야 해서 주소가 있을 때만 넣는다. */
