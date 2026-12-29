@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { ogTags, siteUrl } from './ogMeta.ts';
+
+const attrs = (url: string | null) =>
+  Object.fromEntries(
+    ogTags(url).map((tag) => [tag.attrs?.property ?? tag.attrs?.name, tag.attrs?.content]),
+  );
+
+describe('siteUrl: 배포 주소', () => {
+  it.each([
+    [undefined, null],
+    ['', null],
+    ['   ', null],
+    ['https://ubnori.example', 'https://ubnori.example'],
+    ['https://ubnori.example///', 'https://ubnori.example'],
+  ])('%j → %j', (value, expected) => {
+    expect(siteUrl(value)).toBe(expected);
+  });
+
+  it.each(['ubnori.example', 'ftp://ubnori.example', '/'])('%j는 거부한다', (value) => {
+    expect(() => siteUrl(value)).toThrow('VITE_SITE_URL');
+  });
+});
+
+describe('ogTags: 빌드할 때 넣는 태그', () => {
+  it('주소가 없으면 그림 태그 없이 작은 카드다', () => {
+    expect(attrs(null)).toEqual({ 'twitter:card': 'summary' });
+  });
+
+  it('주소가 있으면 그림과 크기·대체 글을 넣고 큰 카드다', () => {
+    expect(attrs('https://ubnori.example')).toEqual({
+      'twitter:card': 'summary_large_image',
+      'og:image': 'https://ubnori.example/og-image.png',
+      'og:image:width': '1200',
+      'og:image:height': '630',
+      'og:image:alt': '윱놀이 — 우리 학교 이름 걸고, 윷 한 판',
+    });
+  });
+});
