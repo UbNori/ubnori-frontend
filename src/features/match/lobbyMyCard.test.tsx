@@ -77,6 +77,7 @@ describe('LobbyMyCard', () => {
 
     expect(await screen.findByText('최근 3판 2승 1패')).toBeInTheDocument();
     expect(section()).toHaveTextContent('불러오는 중이에요');
+    expect(section().querySelectorAll('.ub-skeleton--bar')).toHaveLength(1);
   });
 
   it('순위줄이 실패해도 전적줄은 그대로고, 다시 시도는 그 줄만 다시 부른다', async () => {

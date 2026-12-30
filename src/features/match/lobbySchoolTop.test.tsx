@@ -109,6 +109,9 @@ describe('LobbySchoolTop', () => {
     renderRanking(<LobbySchoolTop />);
 
     expect(top()).toHaveTextContent('불러오는 중이에요');
+    expect(screen.getByRole('heading', { name: '이번 시즌 학교 순위' })).toBeInTheDocument();
+    expect(top().querySelectorAll('.ub-lobby__top-row')).toHaveLength(3);
+    expect(within(top()).queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('실패하면 그 구역에 다시 시도가 있고 누르면 값이 나온다', async () => {
