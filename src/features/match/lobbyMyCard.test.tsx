@@ -52,6 +52,7 @@ describe('LobbyMyCard', () => {
 
     expect(await screen.findByText('내 순위 5위 · MMR 1032')).toBeInTheDocument();
     expect(await screen.findByText('최근 3판 2승 1패')).toBeInTheDocument();
+    expect(document.querySelector('.ub-skeleton')).toBeNull();
     expect(section()).toHaveTextContent('윷꾼검사');
     expect(section()).toHaveTextContent('학교2대학교');
   });
@@ -77,6 +78,7 @@ describe('LobbyMyCard', () => {
 
     expect(await screen.findByText('최근 3판 2승 1패')).toBeInTheDocument();
     expect(section()).toHaveTextContent('불러오는 중이에요');
+    expect(section().querySelectorAll('.ub-skeleton--bar')).toHaveLength(1);
   });
 
   it('순위줄이 실패해도 전적줄은 그대로고, 다시 시도는 그 줄만 다시 부른다', async () => {

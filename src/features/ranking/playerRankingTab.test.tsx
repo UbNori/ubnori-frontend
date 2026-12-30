@@ -259,11 +259,29 @@ describe('개인·교내 탭 포커스 보류', () => {
 });
 
 describe('개인·교내 탭 상태', () => {
-  it('불러오는 동안 스피너', async () => {
+  it('쪽을 넘기는 동안에는 이전 목록을 보이고 스켈레톤을 띄우지 않는다', async () => {
+    vi.spyOn(api, 'get')
+      .mockResolvedValueOnce(body())
+      .mockReturnValue(new Promise(() => {}));
+    const view = renderRanking(<PlayerRankingTab scope="all" page={1} />);
+    await screen.findByRole('list');
+
+    view.rerender(<PlayerRankingTab scope="all" page={2} />);
+
+    await waitFor(() => expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'true'));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('불러오는 동안 줄 5개의 스켈레톤을 보인다', async () => {
     vi.spyOn(api, 'get').mockReturnValue(new Promise(() => {}));
     renderRanking(<PlayerRankingTab scope="all" page={1} />);
 
-    expect(await screen.findByRole('status')).toBeInTheDocument();
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('불러오는 중');
+    expect(status.querySelectorAll('.ub-ranking__row')).toHaveLength(5);
+    expect(status.querySelector('.ub-spinner')).toBeNull();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(status.querySelectorAll('.ub-ranking__period, .ub-ranking__hint')).toHaveLength(1);
   });
 
   it('실패하면 알림과 다시 시도', async () => {
@@ -274,9 +292,11 @@ describe('개인·교내 탭 상태', () => {
     renderRanking(<PlayerRankingTab scope="all" page={1} />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('page가 너무 큽니다.');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
 
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(3));
+    expect(document.querySelector('.ub-skeleton')).toBeNull();
     expect(get).toHaveBeenCalledTimes(2);
   });
 });

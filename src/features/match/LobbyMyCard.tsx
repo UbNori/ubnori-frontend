@@ -5,7 +5,7 @@ import { useAuth } from '@/features/auth/authContext';
 import { summarizeRecent, useMyRecent } from '@/features/game/record/myRecentApi';
 import { usePlayerRanking, useSchoolRanking } from '@/features/ranking/rankingApi';
 import { SchoolBadge } from '@/features/university/SchoolBadge';
-import { Button } from '@/shared/ui';
+import { Button, SkeletonText } from '@/shared/ui';
 import './lobby.css';
 
 /** 줄 하나의 상태: 값이 아직 없으면 불러오는 중, 실패했으면 그 줄만 다시 시도. 값이 있으면 다시 불러오는 중에도 값을 보인다. */
@@ -35,7 +35,11 @@ function Line({
       </p>
     );
   }
-  return <p className="ub-lobby__line ub-lobby__muted">불러오는 중이에요</p>;
+  return (
+    <p className="ub-lobby__line">
+      <SkeletonText />
+    </p>
+  );
 }
 
 /** 로비의 내 카드: 닉네임·내 학교, 내 순위·MMR, 최근 10판 승패. 줄마다 따로 불러오고 따로 실패한다. */

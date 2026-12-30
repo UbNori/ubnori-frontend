@@ -3,7 +3,7 @@ import { paths } from '@/app/paths';
 import { useSchoolRanking } from '@/features/ranking/rankingApi';
 import { formatWinRate, mySchoolSummary } from '@/features/ranking/rankingView';
 import { SchoolBadge } from '@/features/university/SchoolBadge';
-import { Button } from '@/shared/ui';
+import { Button, SkeletonBar, SkeletonCircle, SkeletonText } from '@/shared/ui';
 import './lobby.css';
 
 const TOP = 3;
@@ -29,7 +29,27 @@ export function LobbySchoolTop() {
         </Button>
       </p>
     ) : (
-      <p className="ub-lobby__line ub-lobby__muted">불러오는 중이에요</p>
+      <>
+        <div className="ub-lobby__top">
+          {Array.from({ length: TOP }, (_, row) => (
+            <div key={row} className="ub-lobby__top-row">
+              <span className="ub-lobby__top-rank">
+                <SkeletonBar />
+              </span>
+              <SkeletonCircle size="4rem" />
+              <span className="ub-lobby__top-name">
+                <SkeletonBar width="min(6rem, 100%)" />
+              </span>
+              <span className="ub-lobby__top-rate">
+                <SkeletonBar width="3rem" />
+              </span>
+            </div>
+          ))}
+        </div>
+        <p className="ub-lobby__line">
+          <SkeletonText width="70%" />
+        </p>
+      </>
     );
   } else {
     body = (

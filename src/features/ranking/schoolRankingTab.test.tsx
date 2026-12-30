@@ -166,11 +166,17 @@ describe('학교 탭 기간 전환', () => {
 });
 
 describe('학교 탭 상태', () => {
-  it('불러오는 동안 스피너를 보인다', async () => {
+  it('불러오는 동안 줄 5개의 스켈레톤을 보인다', async () => {
     vi.spyOn(api, 'get').mockReturnValue(new Promise(() => {}));
     renderRanking(<SchoolRankingTab period="season" />);
 
-    expect(await screen.findByRole('status')).toBeInTheDocument();
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('불러오는 중');
+    expect(status.querySelectorAll('.ub-ranking__row')).toHaveLength(5);
+    expect(status.querySelector('.ub-spinner')).toBeNull();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    // 제목 아래의 기간 줄과 안내 줄 자리도 있어, 값이 와도 목록이 크게 밀리지 않는다.
+    expect(status.querySelectorAll('.ub-ranking__period, .ub-ranking__hint')).toHaveLength(2);
   });
 
   it('기록이 한 판도 없으면 비었다고 알린다', async () => {
@@ -188,9 +194,11 @@ describe('학교 탭 상태', () => {
     renderRanking(<SchoolRankingTab period="season" />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('잘못된 요청이에요.');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
 
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(3));
+    expect(document.querySelector('.ub-skeleton')).toBeNull();
     expect(get).toHaveBeenCalledTimes(2);
   });
 

@@ -29,7 +29,7 @@ export function SchoolRankingTab({ period }: { period: RankingPeriod }) {
         onRetry={() => void query.refetch()}
       />
     ) : (
-      <RankingLoading />
+      <RankingLoading school />
     );
   }
 

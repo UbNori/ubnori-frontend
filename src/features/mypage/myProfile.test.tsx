@@ -49,12 +49,29 @@ function serve(over: { verification?: Answer; ranking?: Answer; search?: Answer 
 const view = () => renderRanking(<MyProfile />, { nickname: '윷꾼' });
 const section = () => screen.getByRole('region', { name: '내 정보' });
 const badge = () => section().querySelector('.ub-school-badge');
+const never = () => new Promise<never>(() => {});
 const searched = (get: ReturnType<typeof serve>) =>
   get.mock.calls.some(([path]) => path === '/api/universities');
 
 afterEach(() => vi.restoreAllMocks());
 
 describe('MyProfile', () => {
+  it('학교와 순위를 불러오는 동안 줄마다 막대를 보인다', () => {
+    serve({ verification: never, ranking: never });
+    view();
+
+    expect(screen.getAllByText('불러오는 중이에요')).toHaveLength(2);
+    expect(section().querySelectorAll('.ub-skeleton--bar')).toHaveLength(2);
+  });
+
+  it('순위만 늦으면 순위 줄만 스켈레톤이다', async () => {
+    serve({ ranking: never });
+    view();
+
+    expect(await screen.findByText('가야대학교 · 재학')).toBeInTheDocument();
+    expect(section().querySelectorAll('.ub-skeleton--bar')).toHaveLength(1);
+  });
+
   it('닉네임, 학교·학적 상태와 배지, 순위·MMR·판 수를 보인다', async () => {
     serve();
     view();
@@ -63,6 +80,7 @@ describe('MyProfile', () => {
     expect(await screen.findByText('내 순위 3위 · MMR 1032 · 반영 12판')).toBeInTheDocument();
     expect(screen.getByText('윷꾼')).toBeInTheDocument();
     await waitFor(() => expect(badge()).not.toBeNull());
+    expect(document.querySelector('.ub-skeleton')).toBeNull();
   });
 
   it('신청이 없고 순위도 없으면 닉네임과 안내만 보인다', async () => {

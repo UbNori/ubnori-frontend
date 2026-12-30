@@ -101,6 +101,57 @@
   }
 }
 
+/* 스켈레톤: 불러오는 동안 내용 모양의 회색 자리 */
+.ub-skeleton {
+  background: var(--color-border);
+  animation: ub-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.ub-skeleton--bar {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.ub-skeleton--md {
+  height: 1em;
+}
+
+.ub-skeleton--lg {
+  height: 1.5rem;
+}
+
+/* 글자 한 줄 자리: 막대 위아래를 띄워 줄 높이(1.6)를 맞춘다. 값이 올 때 아래가 밀리지 않는다. */
+.ub-skeleton--text {
+  height: 1em;
+  margin-block: 0.3em;
+}
+
+.ub-skeleton--circle {
+  flex: 0 0 auto;
+  border-radius: var(--radius-full);
+}
+
+@keyframes ub-skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* 고대비 모드는 배경색을 바탕색으로 덮으므로 시스템 색을 쓴다. */
+@media (forced-colors: active) {
+  .ub-skeleton {
+    background: GrayText;
+  }
+}
+
+/* 공용 규칙은 시간만 줄여 반복 애니메이션이 깜빡일 수 있어, 아예 멈춘다. */
+@media (prefers-reduced-motion: reduce) {
+  .ub-skeleton {
+    animation: none;
+  }
+}
+
 /* 입력 */
 .ub-field {
   display: flex;
