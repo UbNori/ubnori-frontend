@@ -54,6 +54,8 @@ export function SkeletonStatus({
   children: ReactNode;
 }) {
   return (
+    // <output>은 글자 흐름만 담을 수 있어, 카드 배치를 담는 이곳은 div에 역할을 준다.
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
     <div role="status" className={className}>
       <span className="ub-visually-hidden">{label}</span>
       {children}
