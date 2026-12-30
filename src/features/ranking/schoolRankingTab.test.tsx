@@ -173,6 +173,10 @@ describe('학교 탭 상태', () => {
     const status = await screen.findByRole('status');
     expect(status).toHaveTextContent('불러오는 중');
     expect(status.querySelectorAll('.ub-ranking__row')).toHaveLength(5);
+    // 조각 원은 실제 교표와 같은 크기 변수를 쓴다.
+    expect(status.querySelector('.ub-skeleton--circle')?.getAttribute('style')).toContain(
+      'var(--list-badge)',
+    );
     expect(status.querySelector('.ub-spinner')).toBeNull();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
     // 제목 아래의 기간 줄과 안내 줄 자리도 있어, 값이 와도 목록이 크게 밀리지 않는다.

@@ -73,6 +73,13 @@
   animation: ub-spin 0.8s linear infinite;
 }
 
+/* 공용 규칙은 시간만 줄여 무한 회전이 깜빡이므로, 아예 멈춘다. 끊긴 고리 모양은 그대로 보인다. */
+@media (prefers-reduced-motion: reduce) {
+  .ub-spinner {
+    animation: none;
+  }
+}
+
 .ub-spinner--sm {
   width: 1.1em;
   height: 1.1em;

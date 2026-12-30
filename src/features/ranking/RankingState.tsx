@@ -30,7 +30,7 @@ export function RankingLoading({ school = false }: { school?: boolean }) {
             <span className="ub-ranking__rank">
               <SkeletonBar />
             </span>
-            <SkeletonCircle size="4rem" />
+            <SkeletonCircle size="var(--list-badge)" />
             <span className="ub-ranking__name ub-ranking__name--skeleton">
               <SkeletonBar width="min(7rem, 100%)" />
               <SkeletonBar width="min(5rem, 75%)" />
