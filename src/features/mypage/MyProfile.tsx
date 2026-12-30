@@ -7,7 +7,7 @@ import { useSubmittedSchool } from '@/features/onboarding/useSubmittedSchool';
 import { usePlayerRanking } from '@/features/ranking/rankingApi';
 import { SchoolBadge } from '@/features/university/SchoolBadge';
 import { formatDateTime } from '@/shared/format/dateTime';
-import { Button, ButtonLink } from '@/shared/ui';
+import { Button, ButtonLink, SkeletonText } from '@/shared/ui';
 import './mypage.css';
 
 interface MySchool {
@@ -122,7 +122,11 @@ function Failed({ retryLabel, onRetry }: { retryLabel: string; onRetry: () => vo
   );
 }
 
-const loading = <p className="ub-me__line ub-me__muted">불러오는 중이에요</p>;
+const loading = (
+  <p className="ub-me__line">
+    <SkeletonText />
+  </p>
+);
 
 /** 마이페이지의 내 정보: 닉네임·학교·학적 상태와 변경 신청 현황, 순위·MMR. 학교와 순위는 따로 불러오고 따로 실패한다. */
 export function MyProfile() {

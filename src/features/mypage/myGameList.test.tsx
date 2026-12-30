@@ -44,6 +44,17 @@ const threePages = () =>
 afterEach(() => vi.restoreAllMocks());
 
 describe('MyGameList', () => {
+  it('불러오는 동안 제목은 두고 줄 3개의 스켈레톤을 보인다', async () => {
+    vi.spyOn(api, 'get').mockReturnValue(new Promise(() => {}));
+    view();
+
+    const status = await screen.findByRole('status');
+    expect(title()).toBeInTheDocument();
+    expect(status).toHaveTextContent('불러오는 중');
+    expect(status.querySelectorAll('.ub-me__row')).toHaveLength(3);
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+
   it('승패·상대·종류·기권 이유·점수 변동·날짜를 한 줄에 보인다', async () => {
     vi.spyOn(api, 'get').mockResolvedValue(
       body([

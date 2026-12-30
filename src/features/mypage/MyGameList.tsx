@@ -3,7 +3,7 @@ import { END_REASONS } from '@/features/game/play/endReasons';
 import { useMyGames, type MyGame } from '@/features/game/record/myGamesApi';
 import { ReportButton } from '@/features/moderation/ReportButton';
 import { errorMessage } from '@/shared/api';
-import { Button, ButtonLink, Spinner } from '@/shared/ui';
+import { Button, ButtonLink, SkeletonBar, SkeletonStatus } from '@/shared/ui';
 import { formatEndedDate, formatMmrDelta, myPageHref } from './myPageView';
 import './mypage.css';
 
@@ -70,9 +70,21 @@ export function MyGameList({ page }: { page: number }) {
         </Button>
       </div>
     ) : (
-      <div className="ub-me__state">
-        <Spinner />
-      </div>
+      <SkeletonStatus className="ub-me__list">
+        {[0, 1, 2].map((row) => (
+          <div key={row} className="ub-me__row">
+            <SkeletonBar width="1.5rem" size="lg" />
+            <span className="ub-me__opponent ub-me__lines">
+              <SkeletonBar width="50%" />
+              <SkeletonBar width="70%" />
+            </span>
+            <span className="ub-me__meta ub-me__lines">
+              <SkeletonBar width="2.5rem" />
+              <SkeletonBar width="5rem" />
+            </span>
+          </div>
+        ))}
+      </SkeletonStatus>
     );
   } else if (data.totalElements === 0) {
     body = <p className="ub-me__line">아직 둔 판이 없어요</p>;
