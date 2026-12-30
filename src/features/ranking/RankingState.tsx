@@ -19,8 +19,8 @@ export function RankingLoading() {
             </span>
             <SkeletonCircle size="4rem" />
             <span className="ub-ranking__name ub-ranking__name--skeleton">
-              <SkeletonBar width="60%" />
-              <SkeletonBar width="40%" />
+              <SkeletonBar width="min(7rem, 100%)" />
+              <SkeletonBar width="min(5rem, 75%)" />
             </span>
             <span className="ub-ranking__rate">
               <SkeletonBar />

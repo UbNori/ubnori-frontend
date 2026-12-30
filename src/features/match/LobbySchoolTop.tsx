@@ -38,7 +38,7 @@ export function LobbySchoolTop() {
               </span>
               <SkeletonCircle size="4rem" />
               <span className="ub-lobby__top-name">
-                <SkeletonBar width="50%" />
+                <SkeletonBar width="min(6rem, 100%)" />
               </span>
               <span className="ub-lobby__top-rate">
                 <SkeletonBar width="3rem" />
