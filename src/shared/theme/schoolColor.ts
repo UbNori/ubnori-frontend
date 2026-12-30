@@ -46,12 +46,15 @@ export function readableTextOn(background: string): string {
 
 const NON_TEXT = 3;
 
+/** 카드의 한지 색. tokens.css의 --color-surface와 같다(tokens.test.ts가 지킨다). */
+export const SURFACE = '#f4e9ce';
+
 /**
- * 흰 바탕 위의 테두리·진행 표시에 쓰는 학교 컬러. 흰색과 3:1 이상이면 그대로, 너무 밝으면 남색을 쓴다
- * (예: 노랑 테두리는 흰 카드에서 보이지 않는다). #RRGGBB가 아니어도 남색이다.
+ * 한지(카드) 위의 테두리·진행 표시에 쓰는 학교 컬러. 한지와 3:1 이상이면 그대로, 너무 밝으면 남색을 쓴다
+ * (예: 노랑 테두리는 카드에서 보이지 않는다). #RRGGBB가 아니어도 남색이다.
  */
-export function accentOnWhite(color: string): string {
-  return isHexColor(color) && contrastRatio(color, WHITE) >= NON_TEXT ? color : NAVY;
+export function accentOnSurface(color: string): string {
+  return isHexColor(color) && contrastRatio(color, SURFACE) >= NON_TEXT ? color : NAVY;
 }
 
 /** 학교 컬러를 흰색과 섞은 옅은 배경색. */
@@ -72,6 +75,6 @@ export function schoolThemeVars(primaryColor: string): CSSProperties {
     '--school-primary': primaryColor,
     '--school-on-primary': readableTextOn(primaryColor),
     '--school-primary-soft': tint(primaryColor, 0.88),
-    '--school-accent': accentOnWhite(primaryColor),
+    '--school-accent': accentOnSurface(primaryColor),
   } as CSSProperties;
 }
