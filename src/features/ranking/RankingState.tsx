@@ -1,12 +1,34 @@
 import { errorMessage } from '@/shared/api';
-import { Button, Spinner } from '@/shared/ui';
+import { Button, SkeletonBar, SkeletonCircle, SkeletonStatus } from '@/shared/ui';
 
-/** 랭킹을 처음 불러오는 동안. */
+const ROWS = [0, 1, 2, 3, 4];
+
+/** 랭킹을 처음 불러오는 동안: 제목·요약·줄 다섯 개의 자리. */
 export function RankingLoading() {
   return (
-    <div className="ub-ranking__state">
-      <Spinner />
-    </div>
+    <SkeletonStatus className="ub-ranking__body">
+      <SkeletonBar size="lg" width="8rem" />
+      <div className="ub-ranking__summary">
+        <SkeletonBar width="70%" />
+      </div>
+      <div className="ub-ranking__list">
+        {ROWS.map((row) => (
+          <div key={row} className="ub-ranking__row">
+            <span className="ub-ranking__rank">
+              <SkeletonBar />
+            </span>
+            <SkeletonCircle size="4rem" />
+            <span className="ub-ranking__name ub-ranking__name--skeleton">
+              <SkeletonBar width="60%" />
+              <SkeletonBar width="40%" />
+            </span>
+            <span className="ub-ranking__rate">
+              <SkeletonBar />
+            </span>
+          </div>
+        ))}
+      </div>
+    </SkeletonStatus>
   );
 }
 

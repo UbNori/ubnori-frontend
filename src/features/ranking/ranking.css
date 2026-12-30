@@ -89,6 +89,10 @@
   overflow-wrap: anywhere;
 }
 
+.ub-ranking__name--skeleton {
+  gap: var(--space-2);
+}
+
 .ub-ranking__sub {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
