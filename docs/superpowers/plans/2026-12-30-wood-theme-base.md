@@ -17,7 +17,8 @@
 - 주요 버튼(`primary`·`brand`)은 학교와 상관없이 단청 주홍이다. 학교 색은 교표·와펜, 말, 명패, "내 학교" 표시, 머리 아래 끈에만 쓴다.
 - 살아 있는 화면에 `feTurbulence` 등 SVG 필터를 걸지 않는다. 나무 SVG 파일은 하나에 10KB 이하.
 - 누르는 크기 2.75rem 이상. 화면낭독기가 읽는 이름과 문구는 바꾸지 않는다.
-- 새 의존성 없음. 서버 변경 없음. 로고·아이콘·공유 그림 변경 없음.
+- 새 의존성 없음. 서버 변경 없음. 윱놀이 로고·앱 아이콘·공유 그림 변경 없음.
+- 교표는 보이지 않는다(상표권 확인 전). 임시 아이콘은 학교 색 원 + 약칭 첫 글자.
 - 주석·커밋 메시지는 한국어. 커밋 메시지에 attribution 줄을 넣지 않는다.
 
 ## Review Focus
@@ -37,7 +38,40 @@
 
 ---
 
-### Task 1: 색 토큰
+### Task 1: 교표 끄고 임시 아이콘
+
+**Files:**
+- Create: `src/features/university/symbolSrc.ts`, `src/features/university/symbolSrc.test.ts`
+- Modify: `src/shared/config/env.ts`·`.test.ts`, `src/features/university/SchoolBadge.tsx`, `src/features/game/board/PieceMarker.tsx`, `src/features/landing/RulesSection.tsx`·`FeaturesSection.tsx`(교표라고 적은 문구), 교표 그림을 확인하던 테스트
+
+**Interfaces:**
+- Produces: `Env.showSchoolSymbols: boolean`(`VITE_SHOW_SCHOOL_SYMBOLS === 'true'`일 때만 참). `symbolSrc(symbolUrl: string | null): string | null` — 켜져 있고 주소가 있으면 `env.apiBaseUrl`을 붙인 주소, 아니면 null.
+
+- [ ] **Step 1: 실패하는 테스트**
+
+```ts
+it('기본은 교표를 쓰지 않는다', () => {
+  expect(parseEnv({ DEV: true }).showSchoolSymbols).toBe(false);
+  expect(symbolSrc('/api/universities/1/symbol?v=a')).toBeNull();
+});
+
+it('설정으로 켜면 API 주소를 붙인다', () => {
+  env.showSchoolSymbols = true; // 테스트 뒤에 false로 되돌린다
+  expect(symbolSrc('/api/universities/1/symbol?v=a')).toBe(`${env.apiBaseUrl}/api/universities/1/symbol?v=a`);
+  expect(symbolSrc(null)).toBeNull();
+});
+```
+
+`schoolBadge.test.tsx`와 `pieceMarker.test.tsx`에는 "교표 주소가 있어도 첫 글자 아이콘을 보인다"를 더하고, 기존의 그림 테스트는 `showSchoolSymbols`를 켠 묶음으로 옮긴다.
+
+- [ ] **Step 2: 실패 확인** — Run: `npx vitest run src/features/university src/shared/config src/features/game/board` / Expected: FAIL
+- [ ] **Step 3: 구현** — 두 컴포넌트는 `symbolSrc(...)`만 쓴다. 문구: "우리 학교 심볼 말 4마리가" → "우리 학교 말 4마리가", "말은 우리 학교 심볼이에요." → "말은 우리 학교 색을 입어요."
+- [ ] **Step 4: 전체 테스트** — Run: `npx vitest run` / Expected: PASS
+- [ ] **Step 5: 커밋** — `fix: 교표 대신 임시 아이콘(상표권 확인 전까지)`
+
+---
+
+### Task 2: 색 토큰
 
 **Files:**
 - Modify: `src/styles/tokens.css`, `src/styles/tokens.test.ts`, `src/shared/theme/schoolColor.ts`, `src/shared/theme/schoolColor.test.ts`, `docs/superpowers/specs/2026-12-30-wood-theme-design.md`
@@ -127,14 +161,14 @@ Expected: PASS
 
 ---
 
-### Task 2: 마루, 종이, 마루 위의 것들
+### Task 3: 마루, 종이, 마루 위의 것들
 
 **Files:**
 - Create: `src/assets/wood/floor.svg`, `src/assets/wood/grain.svg`, `src/styles/woodThemeCss.test.ts`
 - Modify: `src/styles/base.css`, `src/shared/ui/ui.css`, `src/features/auth/withdraw.css`, `src/features/mypage/mypage.css`, `src/features/landing/landing.css`
 
 **Interfaces:**
-- Consumes: Task 1의 토큰.
+- Consumes: Task 2의 토큰.
 - Produces: `.ub-page`의 옆 여백 변수 `--page-pad`(좁은 화면 `var(--space-3)`, 40rem부터 `var(--space-6)`). `floor.svg`는 배경 반복 타일, `grain.svg`는 투명 바탕의 결(어느 나무색 위에든 겹쳐 쓴다).
 
 - [ ] **Step 1: 실패하는 테스트를 쓴다** (`woodThemeCss.test.ts`, `spinnerCss.test.ts`처럼 `readFileSync`로 읽는다. 도우미 `rule(css, selector)`는 그 선택자의 첫 규칙 본문을 돌려주고, 없으면 던진다)
@@ -215,13 +249,13 @@ Expected: PASS
 
 ---
 
-### Task 3: 버튼, 입력, 창
+### Task 4: 버튼, 입력, 창
 
 **Files:**
 - Modify: `src/shared/ui/ui.css`, `src/features/auth/withdraw.css`, `src/features/mypage/mypage.css`, `src/features/game/play/play.css`, `src/styles/woodThemeCss.test.ts`
 
 **Interfaces:**
-- Consumes: Task 1의 토큰, Task 2의 `rule()` 도우미와 `grain.svg`.
+- Consumes: Task 2의 토큰, Task 3의 `rule()` 도우미와 `grain.svg`.
 - Produces: 버튼 모양 규칙(`.ub-btn--primary`, `--brand`, `--secondary`, `--danger`, `:disabled`). 클래스 이름과 `Button`·`ButtonLink`의 props는 그대로.
 
 - [ ] **Step 1: 실패하는 테스트를 더한다**
@@ -287,13 +321,13 @@ Expected: PASS
 
 ---
 
-### Task 4: 현판 머리
+### Task 5: 현판 머리
 
 **Files:**
 - Modify: `src/shared/ui/jacket.css`, `src/shared/ui/JacketHeader.tsx`, `src/shared/ui/jacketHeader.test.tsx`, `src/features/landing/landing.css`(머리 안 초점 테두리가 있으면), `src/styles/woodThemeCss.test.ts`
 
 **Interfaces:**
-- Consumes: Task 1의 토큰, Task 2의 `grain.svg`.
+- Consumes: Task 2의 토큰, Task 3의 `grain.svg`.
 - Produces: `JacketHeader`의 props는 그대로. 언제나 흰 로고. 학교 색을 주면 `ub-jacket--school`과 `--school-primary` 변수(끈에만 쓴다). `ub-jacket--light`는 없앤다.
 
 - [ ] **Step 1: 테스트를 새 약속으로 바꾼다**
@@ -350,13 +384,13 @@ Expected: PASS
 
 ---
 
-### Task 5: 마무리와 전체 확인
+### Task 6: 마무리와 전체 확인
 
 **Files:**
 - Modify: `index.html`, `docs/brand.md`, `src/styles/tokens.css`(안 쓰는 토큰 삭제), `src/styles/woodThemeCss.test.ts`
 
 **Interfaces:**
-- Consumes: Task 1~4.
+- Consumes: Task 1~5.
 
 - [ ] **Step 1: 실패하는 테스트를 더한다**
 
