@@ -123,6 +123,17 @@ describe('랜딩 소개', () => {
 });
 
 describe('참여 학교', () => {
+  it('불러오는 동안 학교 칸 12개의 스켈레톤을 보인다', () => {
+    vi.spyOn(api, 'get').mockReturnValue(new Promise(() => {}));
+    renderRoutes('/');
+
+    const section = screen.getByRole('region', { name: '참여 학교' });
+    const status = within(section).getByRole('status');
+    expect(status).toHaveTextContent('참여 학교를 불러오는 중');
+    expect(status.querySelectorAll('.ub-skeleton--circle')).toHaveLength(12);
+    expect(within(section).queryByRole('listitem')).not.toBeInTheDocument();
+  });
+
   it('학교 목록을 로그인 없이 부르고 개수와 심볼 격자를 보여 준다', async () => {
     const get = vi.spyOn(api, 'get').mockResolvedValue(schools);
     renderRoutes('/');
