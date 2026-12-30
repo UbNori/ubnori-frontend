@@ -4,10 +4,12 @@
   box-sizing: border-box;
 }
 
+/* 화면 바탕은 어두운 마루다. 내용은 그 위의 한지(.ub-page)에 놓고, 마루에 직접 놓이는 글자는 크림색이다. */
 body {
+  min-height: 100vh;
   margin: 0;
-  background: var(--color-bg);
-  color: var(--color-text);
+  background: var(--color-floor) url('../assets/wood/floor.svg');
+  color: var(--color-on-wood);
   font-family: var(--font-sans);
   font-size: var(--text-md);
   line-height: var(--leading-normal);

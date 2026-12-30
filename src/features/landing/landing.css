@@ -261,8 +261,9 @@
 
 /* 마무리: 남색 판 위에 과잠 밑단. 좁은 화면에서는 화면 폭을 꽉 채운다. */
 .landing-closing {
-  margin: 0 calc(var(--space-4) * -1) calc(var(--space-6) * -1);
+  margin: 0 calc(var(--page-pad) * -1) calc(var(--space-6) * -1);
   overflow: hidden;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   background: var(--color-navy);
   color: var(--color-white);
   text-align: center;

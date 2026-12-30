@@ -77,7 +77,7 @@
 }
 
 .ub-me__result--win {
-  color: var(--color-vermilion);
+  color: var(--color-red-deep);
 }
 
 .ub-me__result--lose {
