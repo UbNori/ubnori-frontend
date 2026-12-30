@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  accentOnWhite,
+  accentOnSurface,
   contrastRatio,
   isHexColor,
   readableTextOn,
@@ -47,20 +47,25 @@ describe('학교 테마', () => {
     expect(vars['--school-primary-soft']).toBe('#e0e0e0');
   });
 
-  it('흰 바탕 위 강조색: 충분히 진하면 학교 색 그대로, 너무 밝으면 남색', () => {
-    expect(accentOnWhite('#C1272D')).toBe('#C1272D');
-    expect(accentOnWhite('#ffd400')).toBe('#14213d');
+  it('한지 위 강조색: 충분히 진하면 학교 색 그대로, 너무 밝으면 남색', () => {
+    expect(accentOnSurface('#C1272D')).toBe('#C1272D');
+    expect(accentOnSurface('#ffd400')).toBe('#14213d');
+  });
+
+  it('흰색에서는 보여도 한지에서 흐린 색은 남색이다', () => {
+    // 흰색과 3.03:1, 한지와 2.5:1
+    expect(accentOnSurface('#949494')).toBe('#14213d');
   });
 
   it('강조색은 #RRGGBB가 아니면 남색이다', () => {
-    expect(accentOnWhite('red')).toBe('#14213d');
-    expect(accentOnWhite('')).toBe('#14213d');
+    expect(accentOnSurface('red')).toBe('#14213d');
+    expect(accentOnSurface('')).toBe('#14213d');
   });
 
   it.each(['#000000', '#7f7f7f', '#ff0000', '#00ff00', '#ffff00', '#f2b134', '#C1272D'])(
-    '%s의 강조색은 흰 바탕에서 항상 3:1 이상으로 보인다',
+    '%s의 강조색은 한지에서 항상 3:1 이상으로 보인다',
     (color) => {
-      expect(contrastRatio(accentOnWhite(color), '#ffffff')).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(accentOnSurface(color), '#f4e9ce')).toBeGreaterThanOrEqual(3);
     },
   );
 

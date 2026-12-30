@@ -1,4 +1,4 @@
-import { accentOnWhite, isHexColor, readableTextOn } from '@/shared/theme/schoolColor';
+import { accentOnSurface, isHexColor, readableTextOn } from '@/shared/theme/schoolColor';
 
 const NAVY = '#14213d';
 
@@ -26,8 +26,8 @@ export function SchoolPatch({
   const style =
     variant === 'home'
       ? { background: school, color: readableTextOn(school) }
-      : // 흰 바탕의 점선 테두리와 큰 글자는 3:1이면 보인다. 그보다 밝은 학교 색은 둘 다 남색으로 바꾼다.
-        { borderColor: accentOnWhite(school), color: accentOnWhite(school) };
+      : // 한지 바탕의 점선 테두리와 큰 글자는 3:1이면 보인다. 그보다 밝은 학교 색은 둘 다 남색으로 바꾼다.
+        { borderColor: accentOnSurface(school), color: accentOnSurface(school) };
   return (
     <span
       className={['ub-patch', `ub-patch--${variant}`, className].filter(Boolean).join(' ')}

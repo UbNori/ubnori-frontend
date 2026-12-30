@@ -1,10 +1,13 @@
 export interface Env {
   /** 백엔드 API 주소. 끝 슬래시가 없다. */
   apiBaseUrl: string;
+  /** 학교 교표를 보일지. 상표권 확인 전까지 기본은 꺼짐이고, 임시 아이콘(학교 색 + 첫 글자)을 쓴다. */
+  showSchoolSymbols: boolean;
 }
 
 interface RawEnv {
   VITE_API_BASE_URL?: string;
+  VITE_SHOW_SCHOOL_SYMBOLS?: string;
   DEV: boolean;
 }
 
@@ -33,7 +36,10 @@ export function parseEnv(raw: RawEnv): Env {
     throw new Error(`VITE_API_BASE_URL은 http 또는 https 주소여야 합니다: '${value}'`);
   }
 
-  return { apiBaseUrl: value.replace(/\/+$/, '') };
+  return {
+    apiBaseUrl: value.replace(/\/+$/, ''),
+    showSchoolSymbols: raw.VITE_SHOW_SCHOOL_SYMBOLS === 'true',
+  };
 }
 
 export const env: Env = parseEnv(import.meta.env);

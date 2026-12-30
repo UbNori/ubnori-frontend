@@ -6,6 +6,7 @@
   background: transparent;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+  box-shadow: none;
   text-decoration: underline;
 }
 
@@ -14,8 +15,19 @@
   padding-inline-start: var(--space-4);
 }
 
-/* 학적 인증 화면: 내용 아래에 가운데로 둔다. */
+/* 학적 인증 화면: 내용 아래에 가운데로 둔다. 종이 없이 마루에 놓여서 글자와 초점 테두리는 마루용 색이다. */
 .ub-page.onb-withdraw {
   display: grid;
   padding-block-start: 0;
+  background: none;
+  color: inherit;
+  box-shadow: none;
+}
+
+.ub-page.onb-withdraw .ub-btn.ub-withdraw {
+  color: var(--color-on-wood-muted);
+}
+
+.ub-page.onb-withdraw :focus-visible {
+  outline-color: var(--color-gold);
 }

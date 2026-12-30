@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { contrastRatio } from '@/shared/theme/schoolColor';
+import { contrastRatio, SURFACE } from '@/shared/theme/schoolColor';
 
 const css = readFileSync(resolve(process.cwd(), 'src/styles/tokens.css'), 'utf8');
 
@@ -43,6 +43,23 @@ describe('색 토큰', () => {
     ['--school-accent', '--color-surface', 3],
     ['--color-warning', '--color-warning-soft', 3],
     ['--color-text', '--color-warning-soft', 4.5],
+    // 마루(화면 바탕)·나무 판·단청·한지 위에서 쓰는 조합
+    ['--color-on-wood', '--color-floor', 4.5],
+    ['--color-on-wood', '--color-wood', 4.5],
+    ['--color-on-wood-muted', '--color-floor', 4.5],
+    ['--color-on-wood-muted', '--color-wood', 4.5],
+    ['--color-on-wood', '--color-red', 4.5],
+    ['--color-on-wood', '--color-red-deep', 4.5],
+    ['--color-on-wood', '--color-danger', 4.5],
+    ['--color-text', '--color-surface', 4.5],
+    ['--color-text', '--color-wood-light', 4.5],
+    ['--color-text', '--color-wood-mid', 4.5],
+    ['--color-gold', '--color-floor', 3],
+    ['--color-gold', '--color-wood', 3],
+    ['--color-danger', '--color-surface', 4.5],
+    ['--color-success', '--color-surface', 4.5],
+    // 고른 결과 칩의 고리(play.css)
+    ['--color-red-deep', '--color-bg', 3],
   ] as const)('%s / %s 대비는 %s:1 이상이다', (fg, bg, min) => {
     expect(contrastRatio(token(fg), token(bg))).toBeGreaterThanOrEqual(min);
   });
@@ -58,6 +75,10 @@ describe('색 토큰', () => {
     expect(
       contrastRatio(token('--color-text'), token('--school-primary-soft')),
     ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('학교 색 판단에 쓰는 종이 색은 --color-surface와 같다', () => {
+    expect(SURFACE).toBe(token('--color-surface'));
   });
 
   it('학교 색이 없으면 남색을 쓴다', () => {

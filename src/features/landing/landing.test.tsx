@@ -123,6 +123,10 @@ describe('랜딩 소개', () => {
 });
 
 describe('참여 학교', () => {
+  afterEach(() => {
+    env.showSchoolSymbols = false;
+  });
+
   it('불러오는 동안 학교 칸 12개의 스켈레톤을 보인다', () => {
     vi.spyOn(api, 'get').mockReturnValue(new Promise(() => {}));
     renderRoutes('/');
@@ -134,7 +138,19 @@ describe('참여 학교', () => {
     expect(within(section).queryByRole('listitem')).not.toBeInTheDocument();
   });
 
-  it('학교 목록을 로그인 없이 부르고 개수와 심볼 격자를 보여 준다', async () => {
+  it('학교 목록을 로그인 없이 부르고 개수와 임시 아이콘 격자를 보여 준다', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue(schools);
+    renderRoutes('/');
+
+    const section = await screen.findByRole('region', { name: '참여 학교 2곳' });
+    const [first] = within(section).getAllByRole('listitem');
+    // 교표 주소가 있어도 첫 글자 아이콘이고, 교표를 받아 오지 않는다.
+    expect(within(first!).getByRole('img', { name: '샘플대학교 한울' })).toHaveTextContent('한');
+    expect(section.querySelector('img')).toBeNull();
+  });
+
+  it('교표를 켜면 개수와 교표 격자를 보여 준다', async () => {
+    env.showSchoolSymbols = true;
     const get = vi.spyOn(api, 'get').mockResolvedValue(schools);
     renderRoutes('/');
 
