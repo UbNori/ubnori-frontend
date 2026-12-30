@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { env } from '@/shared/config/env';
 import type { University } from './api';
 import { SchoolBadge } from './SchoolBadge';
@@ -19,7 +19,23 @@ const saebit: University = {
   symbolUrl: null,
 };
 
-describe('학교 배지', () => {
+describe('교표를 끈 기본 상태', () => {
+  it('교표 주소가 있어도 첫 글자 아이콘을 보인다', () => {
+    const { container } = render(<SchoolBadge school={hanul} labelled />);
+
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByRole('img', { name: '샘플대학교 한울' })).toHaveTextContent('한');
+  });
+});
+
+describe('학교 배지(교표를 켰을 때)', () => {
+  beforeEach(() => {
+    env.showSchoolSymbols = true;
+  });
+  afterEach(() => {
+    env.showSchoolSymbols = false;
+  });
+
   it('심볼 주소 앞에 API 주소를 붙여 보여 준다', () => {
     render(<SchoolBadge school={hanul} labelled />);
 

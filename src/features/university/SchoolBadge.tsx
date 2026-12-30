@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { env } from '@/shared/config/env';
 import { SchoolPatch } from '@/shared/ui';
 import type { SchoolLook } from './api';
+import { symbolSrc } from './symbolSrc';
 import './university.css';
 
 interface SchoolBadgeProps {
@@ -10,12 +10,11 @@ interface SchoolBadgeProps {
   labelled?: boolean;
 }
 
-/** 학교 심볼. 심볼이 없거나 못 불러오면 학교 약칭 첫 글자의 와펜으로 대신한다. */
+/** 학교 교표. 교표를 끄거나 없거나 못 불러오면 학교 약칭 첫 글자의 와펜으로 대신한다. */
 export function SchoolBadge({ school, labelled = false }: SchoolBadgeProps) {
   // 참·거짓이 아니라 실패한 주소를 기억한다. 심볼이 바뀌어 새 주소가 오면 다시 시도한다.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  // 서버가 주는 주소는 API 서버 기준이다. 앞에 붙이지 않으면 프런트 서버로 요청이 간다.
-  const src = school.symbolUrl ? `${env.apiBaseUrl}${school.symbolUrl}` : null;
+  const src = symbolSrc(school.symbolUrl);
 
   if (src && src !== failedSrc) {
     return (

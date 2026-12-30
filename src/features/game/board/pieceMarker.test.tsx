@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SchoolLook } from '@/features/university/api';
 import { env } from '@/shared/config/env';
 import { PieceMarker } from './PieceMarker';
@@ -31,6 +31,10 @@ const face = (container: HTMLElement) => container.querySelector('.ub-piece__fac
 const letter = (container: HTMLElement) => container.querySelector('.ub-piece__letter');
 
 describe('PieceMarker', () => {
+  afterEach(() => {
+    env.showSchoolSymbols = false;
+  });
+
   it('이름표가 role=img의 이름이고 (x, y)에 놓인다', () => {
     const { container } = mark();
 
@@ -40,7 +44,15 @@ describe('PieceMarker', () => {
     expect(container.querySelector('g')).toHaveAttribute('transform', 'translate(100 50)');
   });
 
+  it('교표를 끈 기본 상태에서는 주소가 있어도 첫 글자 말이다', () => {
+    const { container } = mark({ look: { ...hanul, symbolUrl: '/api/universities/1/symbol' } });
+
+    expect(container.querySelector('image')).toBeNull();
+    expect(letter(container)).toHaveTextContent('한');
+  });
+
   it('심볼이 있으면 API 서버 기준 주소의 그림을 통째로 놓는다', () => {
+    env.showSchoolSymbols = true;
     const symbolUrl = '/api/universities/1/symbol?v=abc';
     const { container } = mark({ look: { ...hanul, symbolUrl } });
 
@@ -51,6 +63,7 @@ describe('PieceMarker', () => {
   });
 
   it('심볼을 못 불러오면 학교 색 와펜과 첫 글자로 바뀐다', () => {
+    env.showSchoolSymbols = true;
     const { container } = mark({ look: { ...hanul, symbolUrl: '/api/universities/1/symbol' } });
 
     fireEvent.error(container.querySelector('image') as Element);
@@ -118,6 +131,7 @@ describe('PieceMarker', () => {
   });
 
   it('심볼 그림은 고리 안쪽 원에 모서리까지 들어가는 크기다', () => {
+    env.showSchoolSymbols = true;
     const { container } = render(
       <svg>
         <PieceMarker

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { SchoolLook } from '@/features/university/api';
-import { env } from '@/shared/config/env';
+import { symbolSrc } from '@/features/university/symbolSrc';
 import { isHexColor, readableTextOn } from '@/shared/theme/schoolColor';
 import './board.css';
 
@@ -31,7 +31,7 @@ interface PieceMarkerProps {
   covered?: boolean;
 }
 
-/** 판 위의 말(업힌 묶음) 하나. 학교 심볼, 없거나 못 불러오면 학교 색 와펜. */
+/** 판 위의 말(업힌 묶음) 하나. 학교 교표, 교표를 끄거나 없거나 못 불러오면 학교 색 와펜. */
 export function PieceMarker({
   x,
   y,
@@ -45,7 +45,7 @@ export function PieceMarker({
 }: PieceMarkerProps) {
   // 참·거짓이 아니라 실패한 주소를 기억한다. 심볼이 바뀌어 새 주소가 오면 다시 시도한다.
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const src = look.symbolUrl ? `${env.apiBaseUrl}${look.symbolUrl}` : null;
+  const src = symbolSrc(look.symbolUrl);
   const school = isHexColor(look.primaryColor) ? look.primaryColor : NAVY;
 
   return (
