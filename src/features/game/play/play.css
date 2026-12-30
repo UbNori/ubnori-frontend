@@ -391,6 +391,7 @@
   background: transparent;
   color: inherit;
   font-size: var(--text-sm);
+  box-shadow: none;
   text-decoration: underline;
 }
 

@@ -122,6 +122,7 @@
   background: transparent;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+  box-shadow: none;
   text-decoration: underline;
 }
 

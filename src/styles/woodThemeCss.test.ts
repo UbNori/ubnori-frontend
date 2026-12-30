@@ -9,6 +9,7 @@ const ui = read('src/shared/ui/ui.css');
 const withdraw = read('src/features/auth/withdraw.css');
 const mypage = read('src/features/mypage/mypage.css');
 const landing = read('src/features/landing/landing.css');
+const play = read('src/features/game/play/play.css');
 const wood = resolve(process.cwd(), 'src/assets/wood');
 
 /** 그 선택자의 첫 규칙 본문(주석 제외). 없으면 던진다. */
@@ -80,5 +81,49 @@ describe('마루와 종이', () => {
   it.each(['floor.svg', 'grain.svg'])('%s는 작고 필터를 쓰지 않는다', (name) => {
     expect(statSync(resolve(wood, name)).size).toBeLessThanOrEqual(10_240);
     expect(readFileSync(resolve(wood, name), 'utf8')).not.toMatch(/<filter|feTurbulence/);
+  });
+});
+
+describe('버튼·입력·창', () => {
+  it('주요 버튼은 학교 색이 아니라 단청 주홍이고 놋 테를 두른다', () => {
+    const body = rule(ui, '.ub-btn--primary, .ub-btn--brand');
+    expect(body).toContain('var(--color-red)');
+    expect(body).toContain('var(--color-red-deep)');
+    expect(body).toContain('var(--color-gold)');
+    expect(body).toContain('color: var(--color-on-wood);');
+    expect(ui).not.toContain('--school-on-primary');
+  });
+
+  it('보조 버튼은 나무 패이고 글자는 먹색이다', () => {
+    const body = rule(ui, '.ub-btn--secondary');
+    expect(body).toContain('var(--color-wood-light)');
+    expect(body).toContain('var(--color-wood-mid)');
+    expect(body).toContain('color: var(--color-text);');
+  });
+
+  it('위험 버튼은 짙은 주홍에 크림 글자다', () => {
+    const body = rule(ui, '.ub-btn--danger');
+    expect(body).toContain('background: var(--color-danger);');
+    expect(body).toContain('color: var(--color-on-wood);');
+  });
+
+  it('누를 수 없는 버튼은 결 무늬도 두께도 없다', () => {
+    const body = rule(ui, '.ub-btn:disabled');
+    expect(body).toContain('background: var(--color-disabled-bg);');
+    expect(body).toContain('box-shadow: none;');
+  });
+
+  it('고대비 모드에서도 버튼 테두리가 보인다', () => {
+    expect(ui).toMatch(
+      /@media \(forced-colors: active\) \{\s*\.ub-btn \{\s*border-color: ButtonText;/,
+    );
+  });
+
+  it.each([
+    [withdraw, '.ub-btn.ub-withdraw'],
+    [mypage, '.ub-btn.ub-me__report'],
+    [play, '.ub-btn.ub-result__report'],
+  ])('글자 버튼은 패의 두께를 물려받지 않는다', (css, selector) => {
+    expect(rule(css, selector)).toContain('box-shadow: none;');
   });
 });
