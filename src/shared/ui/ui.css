@@ -121,6 +121,12 @@
   height: 1.5rem;
 }
 
+/* 글자 한 줄 자리: 막대 위아래를 띄워 줄 높이(1.6)를 맞춘다. 값이 올 때 아래가 밀리지 않는다. */
+.ub-skeleton--text {
+  height: 1em;
+  margin-block: 0.3em;
+}
+
 .ub-skeleton--circle {
   flex: 0 0 auto;
   border-radius: var(--radius-full);
@@ -129,6 +135,13 @@
 @keyframes ub-skeleton-pulse {
   50% {
     opacity: 0.45;
+  }
+}
+
+/* 고대비 모드는 배경색을 바탕색으로 덮으므로 시스템 색을 쓴다. */
+@media (forced-colors: active) {
+  .ub-skeleton {
+    background: GrayText;
   }
 }
 

@@ -51,6 +51,7 @@ describe('LobbySchoolTop', () => {
       'href',
       '/ranking',
     );
+    expect(document.querySelector('.ub-skeleton')).toBeNull();
   });
 
   it('내 학교가 상위 3곳이면 그 줄이 내 학교로 표시되고 요약 줄도 있다', async () => {

@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useSearchParams } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderRanking } from '@/features/ranking/testing';
@@ -52,6 +52,8 @@ describe('MyGameList', () => {
     expect(title()).toBeInTheDocument();
     expect(status).toHaveTextContent('불러오는 중');
     expect(status.querySelectorAll('.ub-me__row')).toHaveLength(3);
+    // 실제 줄에는 누르는 크기의 신고 버튼이 있다.
+    expect(status.querySelectorAll('.ub-me__report-slot')).toHaveLength(3);
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
@@ -101,6 +103,20 @@ describe('MyGameList', () => {
     expect(get.mock.calls[0][1]).toMatchObject({ query: { page: 1 } });
     expect(screen.getByRole('link', { name: '이전' })).toHaveAttribute('href', '/me');
     expect(screen.getByRole('link', { name: '다음' })).toHaveAttribute('href', '/me?page=3');
+  });
+
+  it('쪽을 넘기는 동안에는 이전 목록을 보이고 스켈레톤을 띄우지 않는다', async () => {
+    vi.spyOn(api, 'get')
+      .mockResolvedValueOnce(body([item('a')], 0, 25, 3))
+      .mockReturnValue(new Promise(() => {}));
+    view();
+    await screen.findByText('1 / 3 쪽');
+    expect(document.querySelector('.ub-skeleton')).toBeNull();
+
+    fireEvent.click(screen.getByRole('link', { name: '다음' }));
+
+    await waitFor(() => expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'true'));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('첫 쪽에는 이전이, 마지막 쪽에는 다음이 없다', async () => {

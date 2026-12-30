@@ -80,6 +80,7 @@ describe('MyProfile', () => {
     expect(await screen.findByText('내 순위 3위 · MMR 1032 · 반영 12판')).toBeInTheDocument();
     expect(screen.getByText('윷꾼')).toBeInTheDocument();
     await waitFor(() => expect(badge()).not.toBeNull());
+    expect(document.querySelector('.ub-skeleton')).toBeNull();
   });
 
   it('신청이 없고 순위도 없으면 닉네임과 안내만 보인다', async () => {

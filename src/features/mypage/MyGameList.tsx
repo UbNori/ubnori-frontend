@@ -74,13 +74,17 @@ export function MyGameList({ page }: { page: number }) {
         {[0, 1, 2].map((row) => (
           <div key={row} className="ub-me__row">
             <SkeletonBar width="1.5rem" size="lg" />
-            <span className="ub-me__opponent ub-me__lines">
-              <SkeletonBar width="50%" />
-              <SkeletonBar width="70%" />
+            <span className="ub-me__opponent">
+              <SkeletonBar size="text" width="50%" />
+              <SkeletonBar size="text" width="70%" />
             </span>
-            <span className="ub-me__meta ub-me__lines">
-              <SkeletonBar width="2.5rem" />
-              <SkeletonBar width="5rem" />
+            <span className="ub-me__meta">
+              <SkeletonBar size="text" width="2.5rem" />
+              <span className="ub-me__sub">
+                <SkeletonBar size="text" width="5rem" />
+              </span>
+              {/* 신고 버튼 자리 */}
+              <span className="ub-me__report-slot" />
             </span>
           </div>
         ))}

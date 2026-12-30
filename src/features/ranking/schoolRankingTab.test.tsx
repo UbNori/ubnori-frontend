@@ -175,6 +175,8 @@ describe('학교 탭 상태', () => {
     expect(status.querySelectorAll('.ub-ranking__row')).toHaveLength(5);
     expect(status.querySelector('.ub-spinner')).toBeNull();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    // 제목 아래의 기간 줄과 안내 줄 자리도 있어, 값이 와도 목록이 크게 밀리지 않는다.
+    expect(status.querySelectorAll('.ub-ranking__period, .ub-ranking__hint')).toHaveLength(2);
   });
 
   it('기록이 한 판도 없으면 비었다고 알린다', async () => {
@@ -196,6 +198,7 @@ describe('학교 탭 상태', () => {
     await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
 
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(3));
+    expect(document.querySelector('.ub-skeleton')).toBeNull();
     expect(get).toHaveBeenCalledTimes(2);
   });
 

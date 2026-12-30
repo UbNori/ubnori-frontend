@@ -24,6 +24,6 @@ describe('Skeleton', () => {
   it('SkeletonText는 문장을 남기고 막대 하나를 낸다', () => {
     const { container } = render(<SkeletonText />);
     expect(screen.getByText('불러오는 중이에요')).toHaveClass('ub-visually-hidden');
-    expect(container.querySelectorAll('.ub-skeleton--bar')).toHaveLength(1);
+    expect(container.querySelectorAll('.ub-skeleton--bar.ub-skeleton--text')).toHaveLength(1);
   });
 });

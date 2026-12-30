@@ -140,6 +140,7 @@ describe('참여 학교', () => {
 
     const section = await screen.findByRole('region', { name: '참여 학교 2곳' });
     const [first, second] = within(section).getAllByRole('listitem');
+    expect(document.querySelector('.ub-skeleton')).toBeNull();
     expect(first).toHaveAttribute('title', '샘플대학교 한울');
     expect(within(first!).getByRole('img', { name: '샘플대학교 한울' })).toHaveAttribute(
       'src',

@@ -281,6 +281,7 @@ describe('개인·교내 탭 상태', () => {
     expect(status.querySelectorAll('.ub-ranking__row')).toHaveLength(5);
     expect(status.querySelector('.ub-spinner')).toBeNull();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(status.querySelectorAll('.ub-ranking__period, .ub-ranking__hint')).toHaveLength(1);
   });
 
   it('실패하면 알림과 다시 시도', async () => {
@@ -295,6 +296,7 @@ describe('개인·교내 탭 상태', () => {
     await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
 
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(3));
+    expect(document.querySelector('.ub-skeleton')).toBeNull();
     expect(get).toHaveBeenCalledTimes(2);
   });
 });

@@ -3,14 +3,27 @@ import { Button, SkeletonBar, SkeletonCircle, SkeletonStatus } from '@/shared/ui
 
 const ROWS = [0, 1, 2, 3, 4];
 
-/** 랭킹을 처음 불러오는 동안: 제목·요약·줄 다섯 개의 자리. */
-export function RankingLoading() {
+/**
+ * 랭킹을 처음 불러오는 동안: 제목·안내 줄·요약·줄 다섯 개의 자리.
+ * 학교 탭은 요약 위에 기간 줄, 아래에 안내 줄이 있고, 개인·교내 탭은 요약 위에 안내 줄만 있다.
+ */
+export function RankingLoading({ school = false }: { school?: boolean }) {
   return (
     <SkeletonStatus className="ub-ranking__body">
-      <SkeletonBar size="lg" width="8rem" />
-      <div className="ub-ranking__summary">
-        <SkeletonBar width="70%" />
+      <div className="ub-ranking__title">
+        <SkeletonBar size="text" width="8rem" />
       </div>
+      <div className="ub-ranking__period">
+        <SkeletonBar size="text" width="10rem" />
+      </div>
+      <div className="ub-ranking__summary">
+        <SkeletonBar size="text" width="70%" />
+      </div>
+      {school && (
+        <div className="ub-ranking__hint">
+          <SkeletonBar size="text" width="80%" />
+        </div>
+      )}
       <div className="ub-ranking__list">
         {ROWS.map((row) => (
           <div key={row} className="ub-ranking__row">

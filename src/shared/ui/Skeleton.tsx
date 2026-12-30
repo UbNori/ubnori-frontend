@@ -6,7 +6,8 @@ export function SkeletonBar({
   size = 'md',
 }: {
   width?: string;
-  size?: 'md' | 'lg';
+  /** `text`는 글자 한 줄과 같은 높이를 차지한다. */
+  size?: 'md' | 'lg' | 'text';
 }) {
   return (
     <span
@@ -38,7 +39,7 @@ export function SkeletonText({
   return (
     <>
       <span className="ub-visually-hidden">{label}</span>
-      <SkeletonBar width={width} />
+      <SkeletonBar width={width} size="text" />
     </>
   );
 }
