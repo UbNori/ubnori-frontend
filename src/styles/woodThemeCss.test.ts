@@ -11,6 +11,7 @@ const mypage = read('src/features/mypage/mypage.css');
 const landing = read('src/features/landing/landing.css');
 const play = read('src/features/game/play/play.css');
 const jacket = read('src/shared/ui/jacket.css');
+const html = read('index.html');
 const wood = resolve(process.cwd(), 'src/assets/wood');
 
 /** 그 선택자의 첫 규칙 본문(주석 제외). 없으면 던진다. */
@@ -143,4 +144,8 @@ describe('현판 머리', () => {
       'outline-color: var(--color-gold);',
     );
   });
+});
+
+it('브라우저 주소창 색은 마루 색이다', () => {
+  expect(html).toContain('<meta name="theme-color" content="#2B1A0F" />');
 });
