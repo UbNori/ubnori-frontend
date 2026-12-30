@@ -60,6 +60,9 @@
 }
 
 .ub-ranking__row {
+  /* 좁은 화면에서는 교표를 줄여 이름 자리를 남긴다. */
+  --list-badge: 2.75rem;
+
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -73,8 +76,16 @@
   background: var(--color-surface-muted);
 }
 
+.ub-ranking__row .ub-school-badge {
+  --patch-size: var(--list-badge);
+
+  width: var(--list-badge);
+  height: var(--list-badge);
+}
+
 .ub-ranking__rank {
-  flex: 0 0 2.75rem;
+  flex: 0 0 auto;
+  min-width: 2rem;
   color: var(--color-navy);
   font-family: var(--font-display);
   font-size: var(--text-md);
@@ -172,4 +183,13 @@
   background: var(--color-navy);
   color: var(--color-white);
   font-weight: var(--weight-bold);
+}
+
+@media (min-width: 40rem) {
+  .ub-ranking__row {
+    --list-badge: 4rem;
+  }
+  .ub-ranking__rank {
+    min-width: 2.75rem;
+  }
 }

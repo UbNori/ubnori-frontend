@@ -190,10 +190,13 @@
 }
 
 .ub-lobby__top-row {
+  /* 좁은 화면에서는 교표를 줄여 학교 이름 자리를 남긴다. */
+  --list-badge: 2.75rem;
+
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  gap: var(--space-2);
+  padding: var(--space-2);
   border-radius: var(--radius-sm);
   font-size: var(--text-md);
 }
@@ -202,8 +205,14 @@
   background: var(--color-warning-soft);
 }
 
+.ub-lobby__top-row .ub-school-badge {
+  --patch-size: var(--list-badge);
+
+  width: var(--list-badge);
+  height: var(--list-badge);
+}
 .ub-lobby__top-rank {
-  min-width: 2.5rem;
+  min-width: 2rem;
   font-weight: var(--weight-bold);
 }
 
@@ -228,4 +237,15 @@
   flex-direction: column;
   gap: var(--space-4);
   margin-top: var(--space-4);
+}
+@media (min-width: 40rem) {
+  .ub-lobby__top-row {
+    --list-badge: 4rem;
+
+    gap: var(--space-3);
+    padding-inline: var(--space-3);
+  }
+  .ub-lobby__top-rank {
+    min-width: 2.5rem;
+  }
 }

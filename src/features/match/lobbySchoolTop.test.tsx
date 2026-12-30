@@ -112,6 +112,10 @@ describe('LobbySchoolTop', () => {
     expect(top()).toHaveTextContent('불러오는 중이에요');
     expect(screen.getByRole('heading', { name: '이번 시즌 학교 순위' })).toBeInTheDocument();
     expect(top().querySelectorAll('.ub-lobby__top-row')).toHaveLength(3);
+    // 조각 원은 실제 교표와 같은 크기 변수를 쓴다.
+    expect(top().querySelector('.ub-skeleton--circle')?.getAttribute('style')).toContain(
+      'var(--list-badge)',
+    );
     expect(within(top()).queryByRole('list')).not.toBeInTheDocument();
   });
 

@@ -16,6 +16,18 @@ function rule(selector: string): string {
 }
 
 describe('로비 CSS의 약속', () => {
+  it('좁은 화면에서는 교표를 줄여 이름 자리를 남기고, 넓은 화면에서는 그대로 둔다', () => {
+    expect(rule('.ub-lobby__top-row')).toContain('--list-badge: 2.75rem');
+    const badge = rule('.ub-lobby__top-row .ub-school-badge');
+    expect(badge).toContain('width: var(--list-badge)');
+    expect(badge).toContain('height: var(--list-badge)');
+    // 심볼이 없는 학교의 와펜은 자기 크기 변수를 따로 쓴다.
+    expect(badge).toContain('--patch-size: var(--list-badge)');
+    expect(css).toMatch(
+      /@media \(min-width: 40rem\) \{[^@]*?\.ub-lobby__top-row \{[^}]*--list-badge: 4rem/,
+    );
+  });
+
   it('색은 토큰으로만 쓴다', () => {
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   });
