@@ -40,9 +40,10 @@ describe('게임 화면 CSS의 약속', () => {
     expect(rule('.ub-turn')).toContain('flex-wrap: wrap');
   });
 
-  it('고른 칩은 색만이 아니라 두꺼운 금색 고리로 알린다', () => {
+  // 놋색 고리는 한지 위에서 1.3:1이라 안 보인다(대비는 tokens.test.ts).
+  it('고른 칩은 색만이 아니라 두꺼운 짙은 주홍 고리로 알린다', () => {
     const selected = rule(".ub-chip[aria-pressed='true']");
-    expect(selected).toContain('var(--color-gold)');
+    expect(selected).toContain('var(--color-red-deep)');
     expect(selected).toMatch(/border-width: [3-9]px|box-shadow/);
   });
 

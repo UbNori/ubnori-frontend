@@ -58,6 +58,8 @@ describe('색 토큰', () => {
     ['--color-gold', '--color-wood', 3],
     ['--color-danger', '--color-surface', 4.5],
     ['--color-success', '--color-surface', 4.5],
+    // 고른 결과 칩의 고리(play.css)
+    ['--color-red-deep', '--color-bg', 3],
   ] as const)('%s / %s 대비는 %s:1 이상이다', (fg, bg, min) => {
     expect(contrastRatio(token(fg), token(bg))).toBeGreaterThanOrEqual(min);
   });
