@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { readFileSync, statSync } from 'node:fs';
+import { globSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -148,4 +148,13 @@ describe('현판 머리', () => {
 
 it('브라우저 주소창 색은 마루 색이다', () => {
   expect(html).toContain('<meta name="theme-color" content="#2B1A0F" />');
+});
+
+// 주홍 글자는 한지(카드 3.05:1, 종이 2.4:1) 위에서 흐리다. 글자에는 짙은 주홍(--color-red-deep)을 쓴다.
+it('어느 화면도 옅은 주홍을 글자색으로 쓰지 않는다', () => {
+  const found = globSync('src/**/*.css', { cwd: process.cwd() }).filter((path) =>
+    /(?<![-\w])color: var\(--color-vermilion\)/.test(read(path)),
+  );
+
+  expect(found).toEqual([]);
 });
