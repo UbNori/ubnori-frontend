@@ -3,7 +3,6 @@ import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import whiteLogo from '@/assets/brand/ubnori-wordmark-white.svg';
-import navyLogo from '@/assets/brand/ubnori-wordmark.svg';
 import { JacketHeader } from '.';
 
 const show = (header: ReactElement) => render(<MemoryRouter>{header}</MemoryRouter>);
@@ -26,25 +25,20 @@ describe('JacketHeader', () => {
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 
-  it('어두운 학교 색이면 그 색을 입히고 흰 로고를 쓴다', () => {
-    show(<JacketHeader title="t" schoolColor="#C1272D" />);
-    const header = screen.getByRole('banner');
+  it.each(['#C1272D', '#ffd700'])(
+    '학교 색(%s)을 주어도 흰 로고를 쓰고, 색은 끈에만 넘긴다',
+    (color) => {
+      show(<JacketHeader title="t" schoolColor={color} />);
+      const header = screen.getByRole('banner');
 
-    expect(header).toHaveClass('ub-jacket--school');
-    expect(header.style.getPropertyValue('--school-primary')).toBe('#C1272D');
-    expect(logo()).toHaveAttribute('src', whiteLogo);
-  });
+      expect(header).toHaveClass('ub-jacket--school');
+      expect(header).not.toHaveClass('ub-jacket--light');
+      expect(header.style.getPropertyValue('--school-primary')).toBe(color);
+      expect(logo()).toHaveAttribute('src', whiteLogo);
+    },
+  );
 
-  it('밝은 학교 색이면 글자색은 남색이고 남색 로고를 쓴다', () => {
-    show(<JacketHeader title="t" schoolColor="#ffd700" />);
-
-    expect(screen.getByRole('banner').style.getPropertyValue('--school-on-primary')).toBe(
-      '#14213d',
-    );
-    expect(logo()).toHaveAttribute('src', navyLogo);
-  });
-
-  it.each(['', 'red', '#fff'])('학교 색이 "%s"이면 남색 머리다', (color) => {
+  it.each(['', 'red', '#fff'])('학교 색이 "%s"이면 끈 색을 바꾸지 않는다', (color) => {
     show(<JacketHeader title="t" schoolColor={color} />);
 
     expect(screen.getByRole('banner')).not.toHaveClass('ub-jacket--school');

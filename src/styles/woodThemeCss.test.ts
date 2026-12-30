@@ -10,6 +10,7 @@ const withdraw = read('src/features/auth/withdraw.css');
 const mypage = read('src/features/mypage/mypage.css');
 const landing = read('src/features/landing/landing.css');
 const play = read('src/features/game/play/play.css');
+const jacket = read('src/shared/ui/jacket.css');
 const wood = resolve(process.cwd(), 'src/assets/wood');
 
 /** 그 선택자의 첫 규칙 본문(주석 제외). 없으면 던진다. */
@@ -125,5 +126,21 @@ describe('버튼·입력·창', () => {
     [play, '.ub-btn.ub-result__report'],
   ])('글자 버튼은 패의 두께를 물려받지 않는다', (css, selector) => {
     expect(rule(css, selector)).toContain('box-shadow: none;');
+  });
+});
+
+describe('현판 머리', () => {
+  it('나무 현판이고 학교 색은 끈에만 쓴다', () => {
+    expect(rule(jacket, '.ub-jacket')).toContain("url('../../assets/wood/grain.svg')");
+    expect(rule(jacket, '.ub-jacket')).toContain('var(--color-wood)');
+    expect(rule(jacket, '.ub-jacket')).toContain('color: var(--color-on-wood);');
+    expect(rule(jacket, '.ub-jacket--school .ub-jacket__hem')).toContain('var(--school-primary)');
+    expect(jacket.match(/--school-primary/g)).toHaveLength(1);
+  });
+
+  it('머리 위의 초점 테두리는 놋색이다', () => {
+    expect(rule(jacket, '.ub-jacket :focus-visible')).toContain(
+      'outline-color: var(--color-gold);',
+    );
   });
 });

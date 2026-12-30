@@ -2,8 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { paths } from '@/app/paths';
 import whiteLogo from '@/assets/brand/ubnori-wordmark-white.svg';
-import navyLogo from '@/assets/brand/ubnori-wordmark.svg';
-import { isHexColor, readableTextOn, schoolThemeVars } from '@/shared/theme/schoolColor';
+import { isHexColor, schoolThemeVars } from '@/shared/theme/schoolColor';
 
 interface JacketHeaderProps {
   /** 있으면 화면 제목(h1)으로 보여 준다. */
@@ -12,7 +11,7 @@ interface JacketHeaderProps {
   hideTitle?: boolean;
   /** centered: 큰 로고를 가운데에(로그인). hero: 첫 화면의 큰 제목. */
   layout?: 'default' | 'centered' | 'hero';
-  /** 있으면 학교 색 머리가 된다. #RRGGBB가 아니면 남색 머리다. */
+  /** 있으면 머리 아래 끈이 학교 색이 된다. #RRGGBB가 아니면 바꾸지 않는다. */
   schoolColor?: string;
   back?: { to: string; label: string };
   /** 단계 표시. current는 0부터 센다. */
@@ -21,8 +20,8 @@ interface JacketHeaderProps {
 }
 
 /**
- * 과잠 모양의 화면 머리: 남색(또는 학교 색) 바탕에 첫 화면으로 가는 로고, 제목, 밑단 줄무늬. 머리 안의 글자색과 초점 테두리는
- * 바탕에서 읽히는 색을 따른다.
+ * 화면 머리: 나무 현판에 첫 화면으로 가는 흰 로고와 제목, 아래 단청 줄(학교 화면은 학교 색 끈). 이름의 Jacket은 처음 디자인
+ * (과잠)에서 왔고 클래스 이름과 함께 그대로 둔다.
  */
 export function JacketHeader({
   title,
@@ -34,13 +33,10 @@ export function JacketHeader({
   children,
 }: JacketHeaderProps) {
   const school = schoolColor && isHexColor(schoolColor) ? schoolColor : undefined;
-  // 로고는 흰색과 남색 두 가지뿐이라, 글자가 흰색인 바탕에만 흰 로고를 쓴다.
-  const lightText = !school || readableTextOn(school) === '#ffffff';
   const classes = [
     'ub-jacket',
     layout !== 'default' && `ub-jacket--${layout}`,
     school && 'ub-jacket--school',
-    !lightText && 'ub-jacket--light',
   ]
     .filter(Boolean)
     .join(' ');
@@ -48,7 +44,7 @@ export function JacketHeader({
     <header className={classes} style={school ? schoolThemeVars(school) : undefined}>
       <div className="ub-jacket__inner">
         <Link to={paths.home} aria-label="윱놀이 홈" className="ub-jacket__home">
-          <img src={lightText ? whiteLogo : navyLogo} alt="" className="ub-jacket__logo" />
+          <img src={whiteLogo} alt="" className="ub-jacket__logo" />
         </Link>
         {back && (
           <Link to={back.to} className="ub-jacket__back">
